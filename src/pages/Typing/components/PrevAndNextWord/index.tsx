@@ -1,20 +1,22 @@
 import { TypingContext, TypingStateActionType } from '../../store'
 import Tooltip from '@/components/Tooltip'
-import { currentDictInfoAtom, wordDictationConfigAtom } from '@/store'
-import { CTRL } from '@/utils'
+import { activeDictationConfigAtom, currentDictInfoAtom, hotkeyConfigAtom } from '@/store'
+import { withHotkey } from '@/utils/hotkeys'
 import { useAtomValue } from 'jotai'
 import { useCallback, useContext, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import IconPrev from '~icons/tabler/arrow-narrow-left'
 import IconNext from '~icons/tabler/arrow-narrow-right'
 
 export default function PrevAndNextWord({ type }: LastAndNextWordProps) {
+  const { t } = useTranslation()
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state, dispatch } = useContext(TypingContext)!
 
-  const wordDictationConfig = useAtomValue(wordDictationConfigAtom)
+  const wordDictationConfig = useAtomValue(activeDictationConfigAtom)
   const newIndex = useMemo(() => state.chapterData.index + (type === 'prev' ? -1 : 1), [state.chapterData.index, type])
   const word = state.chapterData.words[newIndex]
-  const shortCutKey = useMemo(() => (type === 'prev' ? `${CTRL} + Shift + ArrowLeft` : `${CTRL} + Shift + ArrowRight`), [type])
+  const hotkey = useAtomValue(hotkeyConfigAtom)[type === 'prev' ? 'prevWord' : 'nextWord']
   const currentLanguage = useAtomValue(currentDictInfoAtom).language
 
   const onClickWord = useCallback(() => {
@@ -38,26 +40,25 @@ export default function PrevAndNextWord({ type }: LastAndNextWordProps) {
   return (
     <>
       {word ? (
-        <Tooltip content={`快捷键: ${shortCutKey}`}>
+        <Tooltip content={withHotkey(t(type === 'prev' ? 'hotkeys.actions.prevWord' : 'hotkeys.actions.nextWord'), hotkey)}>
           <div
             onClick={onClickWord}
-            className="flex max-w-xs cursor-pointer select-none items-center text-gray-700 opacity-60 duration-200 ease-in-out hover:opacity-100 dark:text-gray-400"
+            className="flex max-w-xs cursor-pointer select-none items-center text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
           >
-            {type === 'prev' && <IconPrev className="mr-4 shrink-0 grow-0 text-2xl" />}
+            {type === 'prev' && <IconPrev className="mr-3 shrink-0 grow-0 text-xl" />}
 
             <div className={`grow-1 flex w-full flex-col ${type === 'next' ? 'items-end text-right' : ''}`}>
               <p
-                className={`font-mono text-2xl font-normal text-gray-700 dark:text-gray-400 ${
+                title={headWord}
+                className={`line-clamp-1 break-all font-mono text-xl font-normal ${
                   !wordDictationConfig.isOpen ? 'tracking-normal' : 'tracking-wider'
                 }`}
               >
                 {headWord}
               </p>
-              {state.isTransVisible && (
-                <p className="line-clamp-1 max-w-full text-sm font-normal text-gray-600 dark:text-gray-500">{word.trans.join('；')}</p>
-              )}
+              {state.isTransVisible && <p className="line-clamp-1 max-w-full text-sm font-normal">{word.trans.join('；')}</p>}
             </div>
-            {type === 'next' && <IconNext className="ml-4 shrink-0 grow-0 text-2xl" />}
+            {type === 'next' && <IconNext className="ml-3 shrink-0 grow-0 text-xl" />}
           </div>
         </Tooltip>
       ) : (

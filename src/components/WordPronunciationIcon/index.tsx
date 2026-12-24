@@ -1,32 +1,46 @@
 import { SoundIcon } from './SoundIcon'
+import Tooltip from '@/components/Tooltip'
 import usePronunciationSound from '@/hooks/usePronunciation'
 import type { Word } from '@/typings'
 import { useCallback, useEffect, useImperativeHandle } from 'react'
 import React from 'react'
+import { useTranslation } from 'react-i18next'
+
+/** The text to read aloud for a word. */
+export function getPronunciationText(word: Word, lang: string): string {
+  if (lang !== 'hapin') return word.name
+  // 哈萨克语西里尔文字
+  if (/[\u0400-\u04FF]/.test(word.notation || '')) return word.notation || ''
+  // 哈萨克语老文字
+  return word.trans[2]
+}
 
 export const WordPronunciationIcon = React.forwardRef<
   WordPronunciationIconRef,
-  { word: Word; lang: string; className?: string; iconClassName?: string; autoPlay?: boolean }
->(({ word, lang, className, iconClassName, autoPlay = false }, ref) => {
-  const currentWord = () => {
-    if (lang === 'hapin') {
-      if (/[\u0400-\u04FF]/.test(word.notation || '')) {
-        // 哈萨克语西里尔文字
-        return word.notation || ''
-      } else {
-        // 哈萨克语老文字
-        return word.trans[2]
-      }
-    } else {
-      return word.name
-    }
+  {
+    word: Word
+    lang: string
+    className?: string
+    iconClassName?: string
+    autoPlay?: boolean
+    canUsePreloaded?: boolean
+    label?: string
+    tooltip?: string
   }
-  const { play, stop, isPlaying } = usePronunciationSound(currentWord())
+>(({ word, lang, className, iconClassName, autoPlay = false, canUsePreloaded = false, label, tooltip }, ref) => {
+  const { t } = useTranslation()
+  const { play, stop, isPlaying, hasFailed, reload } = usePronunciationSound(
+    getPronunciationText(word, lang),
+    undefined,
+    word.notation,
+    canUsePreloaded,
+  )
 
   const playSound = useCallback(() => {
     stop()
+    if (hasFailed) reload()
     play()
-  }, [play, stop])
+  }, [hasFailed, play, reload, stop])
 
   useEffect(() => {
     return stop
@@ -43,22 +57,27 @@ export const WordPronunciationIcon = React.forwardRef<
     ref,
     () => ({
       play: playSound,
+      isPlaying: () => isPlaying,
     }),
-    [playSound],
+    [playSound, isPlaying],
   )
 
-  return (
+  const icon = (
     <SoundIcon
       animated={isPlaying}
       onClick={playSound}
-      className={`cursor-pointer text-gray-600 ${className}`}
+      className={`cursor-pointer text-gray-500 ${className}`}
       iconClassName={iconClassName}
+      error={hasFailed ? t('common.pronunciationFailed') : undefined}
+      label={label}
     />
   )
+  return tooltip ? <Tooltip content={hasFailed ? t('common.pronunciationFailed') : tooltip}>{icon}</Tooltip> : icon
 })
 
 WordPronunciationIcon.displayName = 'WordPronunciationIcon'
 
 export type WordPronunciationIconRef = {
   play: () => void
+  isPlaying: () => boolean
 }

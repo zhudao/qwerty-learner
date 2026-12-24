@@ -1,15 +1,22 @@
+import { useIsSkippingKnown } from './useIsSkippingKnown'
 import { CHAPTER_LENGTH } from '@/constants'
 import { currentChapterAtom, currentDictInfoAtom, reviewModeInfoAtom } from '@/store'
+import { isPracticeListId, wordBookPracticeAtom } from '@/store/wordBookAtom'
 import type { Word, WordWithIndex } from '@/typings/index'
-import { wordListFetcher } from '@/utils/wordListFetcher'
+import { isKnownWord, useAreKnownWordsReady } from '@/utils/db/known-words'
+import { toTransList, wordListFetcher } from '@/utils/wordListFetcher'
 import { useAtom, useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 import useSWR from 'swr'
 
 export type UseWordListResult = {
+  /** The words to practice, without the known ones. */
   words: WordWithIndex[]
+  /** All words of the chapter. */
+  chapterWords: WordWithIndex[]
   isLoading: boolean
   error: Error | undefined
+  retry: () => void
 }
 
 /**
@@ -20,45 +27,53 @@ export function useWordList(): UseWordListResult {
   const [currentChapter, setCurrentChapter] = useAtom(currentChapterAtom)
   const { isReviewMode, reviewRecord } = useAtomValue(reviewModeInfoAtom)
 
-  // Reset current chapter to 0, when currentChapter is greater than chapterCount.
-  if (currentChapter >= currentDictInfo.chapterCount) {
+  // Reset current chapter to 0, when currentChapter is greater than chapterCount, or is still -1 after a review.
+  if (currentChapter >= currentDictInfo.chapterCount || (currentChapter < 0 && !isReviewMode)) {
     setCurrentChapter(0)
   }
 
-  const isFirstChapter = !isReviewMode && currentDictInfo.id === 'cet4' && currentChapter === 0
-  const { data: wordList, error, isLoading } = useSWR(currentDictInfo.url, wordListFetcher)
+  const { words: listWords } = useAtomValue(wordBookPracticeAtom)
+  const isPracticeList = isPracticeListId(currentDictInfo.id)
 
-  const words: WordWithIndex[] = useMemo(() => {
+  const isFirstChapter = !isReviewMode && currentDictInfo.id === 'cet4' && currentChapter === 0
+  const { data: dictWordList, error, isLoading, mutate } = useSWR(isPracticeList ? null : currentDictInfo.url, wordListFetcher)
+  // These words do not come from the dictionary. Its arrival must not restart a chapter that the user already types.
+  const hasOwnWords = isFirstChapter || isReviewMode
+  const wordList = hasOwnWords ? undefined : isPracticeList ? listWords : dictWordList
+
+  const isSkippingKnown = useIsSkippingKnown()
+  const areKnownWordsReady = useAreKnownWordsReady()
+  const isWaiting = isSkippingKnown && !areKnownWordsReady
+
+  const chapterWords: WordWithIndex[] = useMemo(() => {
+    if (isWaiting) return []
+
     let newWords: Word[]
     if (isFirstChapter) {
       newWords = firstChapter
     } else if (isReviewMode) {
       newWords = reviewRecord?.words ?? []
     } else if (wordList) {
-      newWords = wordList.slice(currentChapter * CHAPTER_LENGTH, (currentChapter + 1) * CHAPTER_LENGTH)
+      const section = currentDictInfo.sections?.[currentChapter]
+      newWords = section
+        ? wordList.slice(section.start, section.end)
+        : wordList.slice(currentChapter * CHAPTER_LENGTH, (currentChapter + 1) * CHAPTER_LENGTH)
     } else {
       newWords = []
     }
 
     // 记录原始 index, 并对 word.trans 做兜底处理
-    return newWords.map((word, index) => {
-      let trans: string[]
-      if (Array.isArray(word.trans)) {
-        trans = word.trans.filter((item) => typeof item === 'string')
-      } else if (word.trans === null || word.trans === undefined || typeof word.trans === 'object') {
-        trans = []
-      } else {
-        trans = [String(word.trans)]
-      }
-      return {
-        ...word,
-        index,
-        trans,
-      }
-    })
-  }, [isFirstChapter, isReviewMode, wordList, reviewRecord?.words, currentChapter])
+    return newWords.map((word, index) => ({ ...word, index, trans: toTransList(word.trans) }))
+  }, [isWaiting, isFirstChapter, isReviewMode, wordList, reviewRecord?.words, currentChapter, currentDictInfo.sections])
 
-  return { words, isLoading, error }
+  // Known as of now. A word marked during the chapter must not restart it.
+  const { language } = currentDictInfo
+  const words = useMemo(
+    () => (isSkippingKnown ? chapterWords.filter((word) => !isKnownWord(word, language)) : chapterWords),
+    [chapterWords, isSkippingKnown, language],
+  )
+
+  return { words, chapterWords, isLoading, error, retry: () => void mutate() }
 }
 
 const firstChapter = [

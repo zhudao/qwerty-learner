@@ -1,66 +1,65 @@
 import Layout from '../../components/Layout'
+import AllKnown from './components/AllKnown'
+import BrandMenu from './components/BrandMenu'
+import DailyReviewButton from './components/DailyReview'
 import { DictChapterButton } from './components/DictChapterButton'
-import PronunciationSwitcher from './components/PronunciationSwitcher'
 import ResultScreen from './components/ResultScreen'
 import Speed from './components/Speed'
 import StartButton from './components/StartButton'
 import Switcher from './components/Switcher'
 import WordList from './components/WordList'
 import WordPanel from './components/WordPanel'
+import { useChapterProgress } from './hooks/useChapterProgress'
 import { useConfetti } from './hooks/useConfetti'
 import { useWordList } from './hooks/useWordList'
 import { TypingContext, TypingStateActionType, initialState, typingReducer } from './store'
-import { DonateCard } from '@/components/DonateCard'
+import { donationDialogAtom, useDonationInvite } from '@/components/Donation'
 import Header from '@/components/Header'
-import Tooltip from '@/components/Tooltip'
-import { idDictionaryMap } from '@/resources/dictionary'
-import { currentChapterAtom, currentDictIdAtom, isReviewModeAtom, randomConfigAtom, reviewModeInfoAtom } from '@/store'
-import { IsDesktop, isLegal } from '@/utils'
+import { PRIMARY_BUTTON } from '@/components/ui/styles'
+import { preloadPages } from '@/pages'
+import { currentChapterAtom, currentDictIdAtom, currentDictInfoAtom, infoPanelStateAtom, isReviewModeAtom, randomConfigAtom } from '@/store'
+import { openChapterAtom, savedPlaceAtom } from '@/store/dictPlaceAtom'
+import { isPracticeListId } from '@/store/wordBookAtom'
+import { isLegal } from '@/utils'
 import { useSaveChapterRecord } from '@/utils/db'
+import { isDialogOpen } from '@/utils/hotkeys'
 import { useMixPanelChapterLogUploader } from '@/utils/mixpanel'
-import { useAtom, useAtomValue, useSetAtom } from 'jotai'
+import { useAtomValue, useSetAtom } from 'jotai'
 import type React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useImmerReducer } from 'use-immer'
 
-const App: React.FC = () => {
-  const [state, dispatch] = useImmerReducer(typingReducer, structuredClone(initialState))
-  const [isLoading, setIsLoading] = useState<boolean>(true)
-  const { words } = useWordList()
+/** In milliseconds. */
+const MAX_TICK_DELAY = 5000
 
-  const [currentDictId, setCurrentDictId] = useAtom(currentDictIdAtom)
-  const setCurrentChapter = useSetAtom(currentChapterAtom)
+const App: React.FC = () => {
+  const { t } = useTranslation()
+  const [state, dispatch] = useImmerReducer(typingReducer, structuredClone(initialState))
+  const { words, chapterWords, isLoading: isLoadingDict, error, retry } = useWordList()
+  // Right after a switch, the state still holds the words of the previous dictionary. A copy of this in another
+  // state would lag behind, and a tap or key in between would be lost.
+  const isLoading = chapterWords.length === 0 || state.chapterData.words.length === 0
+
+  const currentDictId = useAtomValue(currentDictIdAtom)
+  const currentChapter = useAtomValue(currentChapterAtom)
+  const currentDictInfoId = useAtomValue(currentDictInfoAtom).id
+  const getSavedPlace = useAtomValue(savedPlaceAtom)
+  const openChapter = useSetAtom(openChapterAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const chapterLogUploader = useMixPanelChapterLogUploader(state)
   const saveChapterRecord = useSaveChapterRecord()
+  const getSavedProgress = useChapterProgress(chapterWords, state)
 
-  const reviewModeInfo = useAtomValue(reviewModeInfoAtom)
   const isReviewMode = useAtomValue(isReviewModeAtom)
-
-  useEffect(() => {
-    // 检测用户设备
-    if (!IsDesktop()) {
-      setTimeout(() => {
-        alert(
-          ' Qwerty Learner 目的为提高键盘工作者的英语输入效率，目前暂未适配移动端，希望您使用桌面端浏览器访问。如您使用的是 Ipad 等平板电脑设备，可以使用外接键盘使用本软件。',
-        )
-      }, 500)
-    }
-  }, [])
 
   // 在组件挂载和currentDictId改变时，检查当前字典是否存在，如果不存在，则将其重置为默认值
   useEffect(() => {
-    const id = currentDictId
-    if (!(id in idDictionaryMap)) {
-      setCurrentDictId('cet4')
-      setCurrentChapter(0)
-      return
+    // currentDictInfoAtom 找不到词典时会返回 cet4，此时两个 id 不一致
+    if (currentDictInfoId !== currentDictId) {
+      openChapter({ dictId: 'cet4', chapter: 0, progress: null, ...getSavedPlace('cet4') })
     }
-  }, [currentDictId, setCurrentChapter, setCurrentDictId])
-
-  const skipWord = useCallback(() => {
-    dispatch({ type: TypingStateActionType.SKIP_WORD })
-  }, [dispatch])
+  }, [currentDictId, currentDictInfoId, getSavedPlace, openChapter])
 
   useEffect(() => {
     const onBlur = () => {
@@ -73,15 +72,19 @@ const App: React.FC = () => {
     }
   }, [dispatch])
 
+  const isDonationOpen = useAtomValue(donationDialogAtom) !== null
+  const isInfoPanelOpen = Object.values(useAtomValue(infoPanelStateAtom)).some(Boolean) || isDonationOpen
   useEffect(() => {
-    state.chapterData.words?.length > 0 ? setIsLoading(false) : setIsLoading(true)
-  }, [state.chapterData.words])
+    if (isInfoPanelOpen) dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: false })
+  }, [isInfoPanelOpen, dispatch])
 
-  useEffect(() => {
+  // A layout effect, so that a key counts from the moment the word is on show.
+  useLayoutEffect(() => {
     // The result screen owns Enter and Space. A letter there must not resume the timer.
     if (state.isTyping || state.isFinished) return
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isDialogOpen()) return
       if (!isLoading && e.key !== 'Enter' && (isLegal(e.key) || e.key === ' ') && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true })
@@ -92,13 +95,22 @@ const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [state.isTyping, state.isFinished, isLoading, dispatch])
 
-  useEffect(() => {
+  // A layout effect, so that the words of the previous chapter are never on show for the new one: a key in between
+  // would go to the wrong word, or be lost when the new words arrive.
+  useLayoutEffect(() => {
     if (words !== undefined) {
-      const initialIndex = isReviewMode && reviewModeInfo.reviewRecord?.index ? reviewModeInfo.reviewRecord.index : 0
+      const savedProgress = getSavedProgress()
+      if (savedProgress) {
+        dispatch({
+          type: TypingStateActionType.SETUP_CHAPTER,
+          payload: { words: savedProgress.words, shouldShuffle: false, initialIndex: savedProgress.index, stats: savedProgress.stats },
+        })
+        return
+      }
 
       dispatch({
         type: TypingStateActionType.SETUP_CHAPTER,
-        payload: { words, shouldShuffle: randomConfig.isOpen, initialIndex },
+        payload: { words, shouldShuffle: randomConfig.isOpen },
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,44 +126,70 @@ const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.isFinished, state.isSavingRecord])
 
+  // The part of a second that a pause cuts off counts after it. Many short pauses would raise the speed otherwise.
+  const unfinishedSecondRef = useRef(0)
   useEffect(() => {
     // 启动计时器
-    let intervalId: number
-    if (state.isTyping) {
-      intervalId = window.setInterval(() => {
+    if (!state.isTyping) return
+    let lastTick = Date.now() - unfinishedSecondRef.current
+    let timer = 0
+    const wait = () => {
+      timer = window.setTimeout(() => {
+        const now = Date.now()
+        // A late timer catches up. After the computer slept, it does not.
+        lastTick = now - lastTick > MAX_TICK_DELAY ? now : lastTick + 1000
         dispatch({ type: TypingStateActionType.TICK_TIMER })
-      }, 1000)
+        wait()
+      }, Math.max(0, lastTick + 1000 - Date.now()))
     }
-    return () => clearInterval(intervalId)
+    wait()
+    return () => {
+      window.clearTimeout(timer)
+      unfinishedSecondRef.current = Math.min(Math.max(Date.now() - lastTick, 0), 999)
+    }
   }, [state.isTyping, dispatch])
 
-  useConfetti(state.isFinished)
+  useEffect(() => {
+    if (isLoadingDict) return
+    // The practice comes first: its words are there, and the first pronunciation has had time to start.
+    const timer = window.setTimeout(preloadPages, 1000)
+    return () => window.clearTimeout(timer)
+  }, [isLoadingDict])
+
+  useConfetti(state.isFinished && state.chapterData.correctCount > 0)
+  useDonationInvite(state)
+
+  const { words: practiceWords } = state.chapterData
+  const isAllKnown = chapterWords.length > 0 && words.length === 0 && practiceWords.length === 0
+  // Right after a switch, the state still holds the words of the previous chapter.
+  const skippedCount = chapterWords.includes(practiceWords[0]) ? chapterWords.length - practiceWords.length : 0
 
   return (
     <TypingContext.Provider value={{ state: state, dispatch }}>
-      {state.isFinished && <DonateCard />}
       {state.isFinished && <ResultScreen />}
       <Layout>
-        <Header>
+        <Header renderBrand={(className, content) => <BrandMenu className={className}>{content}</BrandMenu>}>
           <DictChapterButton />
-          <PronunciationSwitcher />
-          <Switcher />
-          <StartButton isLoading={isLoading} />
-          <Tooltip content="跳过该词">
-            <button
-              className={`${
-                state.isShowSkip ? 'bg-orange-400' : 'invisible w-0 bg-gray-300 px-0 opacity-0'
-              } my-btn-primary transition-all duration-300 `}
-              onClick={skipWord}
-            >
-              Skip
-            </button>
-          </Tooltip>
+          {!isReviewMode && !isPracticeListId(currentDictId) && <DailyReviewButton />}
+          <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+            <Switcher />
+            <StartButton isLoading={isLoading} />
+          </div>
         </Header>
-        <div className="container mx-auto flex h-full flex-1 flex-col items-center justify-center pb-5">
-          <div className="container relative mx-auto flex h-full flex-col items-center">
-            <div className="container flex flex-grow items-center justify-center">
-              {isLoading ? (
+        <div className="flex h-full w-full flex-1 flex-col items-center justify-center pb-4">
+          <div className="relative flex w-full flex-1 flex-col items-center">
+            <div className="flex w-full flex-grow items-center justify-center">
+              {isAllKnown ? (
+                <AllKnown key={currentChapter} total={chapterWords.length} />
+              ) : isLoading && error ? (
+                <div role="alert" className="flex flex-col items-center gap-2 text-center">
+                  <p className="text-lg font-medium text-gray-700 dark:text-gray-200">{t('practice.loadFailed')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('practice.loadFailedDetail')}</p>
+                  <button type="button" className={`mt-2 ${PRIMARY_BUTTON}`} onClick={retry}>
+                    {t('common.retry')}
+                  </button>
+                </div>
+              ) : isLoading ? (
                 <div className="flex flex-col items-center justify-center ">
                   <div
                     className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid  border-indigo-400 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"
@@ -159,14 +197,14 @@ const App: React.FC = () => {
                   ></div>
                 </div>
               ) : (
-                !state.isFinished && <WordPanel />
+                !state.isFinished && <WordPanel skippedCount={skippedCount} />
               )}
             </div>
-            <Speed />
+            {!state.isFinished && <Speed />}
           </div>
         </div>
       </Layout>
-      <WordList />
+      <WordList skippedCount={skippedCount} />
     </TypingContext.Provider>
   )
 }

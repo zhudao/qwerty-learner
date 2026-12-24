@@ -1,9 +1,10 @@
 import type { TErrorWordData } from '../hooks/useErrorWords'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ICON_BUTTON } from '@/components/ui/styles'
 import type { ColumnDef } from '@tanstack/react-table'
+import type { TFunction } from 'i18next'
 import PhArrowsDownUpFill from '~icons/ph/arrows-down-up-fill'
-import DeleteIcon from '~icons/weui/delete-filled'
+import IconTrash from '~icons/tabler/trash'
 
 export type ErrorColumn = {
   word: string
@@ -12,14 +13,14 @@ export type ErrorColumn = {
   errorChar: string[]
 }
 
-export const errorColumns = (onDelete: (word: string) => Promise<void>): ColumnDef<ErrorColumn>[] => [
+export const errorColumns = (onDelete: (word: string) => Promise<void>, t: TFunction): ColumnDef<ErrorColumn>[] => [
   {
     accessorKey: 'word',
     size: 100,
     header: ({ column }) => {
       return (
         <Button variant="ghost" className="p-0" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-          单词
+          {t('word.word')}
           <PhArrowsDownUpFill className="ml-1.5 h-4 w-4" />
         </Button>
       )
@@ -28,7 +29,7 @@ export const errorColumns = (onDelete: (word: string) => Promise<void>): ColumnD
   {
     accessorKey: 'trans',
     size: 500,
-    header: '释义',
+    header: t('word.translation'),
   },
   {
     accessorKey: 'errorCount',
@@ -36,7 +37,7 @@ export const errorColumns = (onDelete: (word: string) => Promise<void>): ColumnD
     header: ({ column }) => {
       return (
         <Button variant="ghost" className="p-0" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-          错误次数
+          {t('word.mistakes')}
           <PhArrowsDownUpFill className="ml-1.5 h-4 w-4" />
         </Button>
       )
@@ -47,7 +48,7 @@ export const errorColumns = (onDelete: (word: string) => Promise<void>): ColumnD
   },
   {
     accessorKey: 'errorChar',
-    header: '易错字母',
+    header: t('gallery.mistypedLetters'),
     size: 100,
     cell: ({ row }) => {
       return (
@@ -67,16 +68,15 @@ export const errorColumns = (onDelete: (word: string) => Promise<void>): ColumnD
     size: 40,
     cell: ({ row }) => {
       return (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger>
-              <DeleteIcon className="cursor-pointer" onClick={() => onDelete(row.original.word)} />
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Delete Records</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <button
+          type="button"
+          aria-label={t('errorBook.deleteWord', { word: row.original.word })}
+          title={t('errorBook.delete')}
+          className={ICON_BUTTON}
+          onClick={() => onDelete(row.original.word)}
+        >
+          <IconTrash className="h-[18px] w-[18px]" />
+        </button>
       )
     },
   },

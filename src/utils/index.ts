@@ -1,5 +1,7 @@
+import range from './range'
 import { CHAPTER_LENGTH } from '@/constants'
-import type { Howl } from 'howler'
+import i18n from '@/i18n'
+import type { Dictionary, DictionaryChapter, DictionarySection } from '@/typings'
 
 export * from './mixpanel'
 
@@ -59,29 +61,14 @@ export function straightenQuotes(value: string): string {
   return value.replace(/[\u2018\u2019\u201a\u201b]/g, "'").replace(/[\u201c\u201d\u201e\u201f]/g, '"')
 }
 
-export const IsDesktop = () => {
-  const userAgentInfo = navigator.userAgent
-  const Agents = ['Android', 'iPhone', 'SymbianOS', 'Windows Phone', 'iPad', 'iPod']
-
-  let flag = true
-  for (let v = 0; v < Agents.length; v++) {
-    if (userAgentInfo.indexOf(Agents[v]) > 0) {
-      flag = false
-      break
-    }
-  }
-  return flag
+// English keyboards have no key for é or ñ, so "e" completes café. Typing the accented letter works too.
+export function withoutAccent(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
 export const IS_MAC_OS = navigator.userAgent.indexOf('Macintosh') !== -1
 
 export const CTRL = IS_MAC_OS ? 'Control' : 'Ctrl'
-
-export function addHowlListener(howl: Howl, ...args: Parameters<Howl['on']>) {
-  howl.on(...args)
-
-  return () => howl.off(...args)
-}
 
 export function classNames(...classNames: Array<string | void | null>) {
   const finallyClassNames: string[] = []
@@ -108,9 +95,25 @@ export function calcChapterCount(length: number) {
   return Math.ceil(length / CHAPTER_LENGTH)
 }
 
-export function findCommonValues<T>(xs: T[], ys: T[]): T[] {
-  const set = new Set(ys)
-  return xs.filter((x) => set.has(x))
+/**
+ * Splits each chapter of a book into sections of at most CHAPTER_LENGTH words.
+ * A section never crosses into the next chapter.
+ */
+export function splitChapters(chapters: DictionaryChapter[]): DictionarySection[] {
+  let chapterStart = 0
+  return chapters.flatMap(({ title, length }, chapterIndex) => {
+    const start = chapterStart
+    chapterStart += length
+    return range(0, calcChapterCount(length), 1).map((index) => ({
+      name: `${chapterIndex + 1}.${index + 1} ${title}`,
+      start: start + index * CHAPTER_LENGTH,
+      end: start + Math.min((index + 1) * CHAPTER_LENGTH, length),
+    }))
+  })
+}
+
+export function getChapterName(dictionary: Pick<Dictionary, 'sections'>, index: number): string {
+  return dictionary.sections?.[index]?.name ?? i18n.t('chapter.name', { number: index + 1 })
 }
 
 export function toFixedNumber(number: number, fractionDigits: number) {
@@ -139,4 +142,9 @@ export function timeStamp2String(timestamp: number) {
   const timeString = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
 
   return `${dateString} ${timeString}`
+}
+
+/** Seconds as minutes and seconds, such as 01:05. */
+export function formatDuration(seconds: number): string {
+  return [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, '0')).join(':')
 }

@@ -1,10 +1,14 @@
 import atomForConfig from './atomForConfig'
+import { readStoredValue } from './readStoredValue'
 import { reviewInfoAtom } from './reviewInfoAtom'
+import { DAILY_REVIEW_ID, isPracticeListId, toPracticeListDictionary, wordBookPracticeAtom } from './wordBookAtom'
 import { DISMISS_START_CARD_DATE_KEY, defaultFontSizeConfig } from '@/constants'
 import { idDictionaryMap } from '@/resources/dictionary'
 import { correctSoundResources, keySoundResources, wrongSoundResources } from '@/resources/soundResource'
 import type {
+  ChapterProgress,
   Dictionary,
+  ErrorHandleType,
   InfoPanelState,
   LoopWordTimesOption,
   PhoneticType,
@@ -13,13 +17,16 @@ import type {
   WordDictationType,
 } from '@/typings'
 import type { ReviewRecord } from '@/utils/db/record'
+import { defaultsBeside } from '@/utils/hotkeys'
 import { atom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 
-export const currentDictIdAtom = atomWithStorage('currentDict', 'cet4')
+// The first render needs the saved place. Otherwise the word of another chapter shows for a moment, and the words
+// are set up again when the place arrives, which loses the letters typed until then.
+export const currentDictIdAtom = atomWithStorage('currentDict', readStoredValue('currentDict', 'cet4'))
 export const currentDictInfoAtom = atom<Dictionary>((get) => {
   const id = get(currentDictIdAtom)
-  let dict = idDictionaryMap[id]
+  let dict = isPracticeListId(id) ? toPracticeListDictionary(id, get(wordBookPracticeAtom).words) : idDictionaryMap[id]
   // 如果 dict 不存在，则返回 cet4. Typing 中会检查 DictId 是否存在，如果不存在则会重置为 cet4
   if (!dict) {
     dict = idDictionaryMap.cet4
@@ -27,7 +34,9 @@ export const currentDictInfoAtom = atom<Dictionary>((get) => {
   return dict
 })
 
-export const currentChapterAtom = atomWithStorage('currentChapter', 0)
+export const currentChapterAtom = atomWithStorage('currentChapter', readStoredValue('currentChapter', 0))
+
+export const chapterProgressAtom = atomWithStorage<ChapterProgress | null>('chapterProgress', null)
 
 export const loopWordConfigAtom = atomForConfig<{ times: LoopWordTimesOption }>('loopWordConfig', {
   times: 1,
@@ -72,11 +81,28 @@ export const randomConfigAtom = atomForConfig('randomConfig', {
 
 export const isShowPrevAndNextWordAtom = atomWithStorage('isShowPrevAndNextWord', true)
 
-export const isIgnoreCaseAtom = atomWithStorage('isIgnoreCase', true)
+export const isIgnoreCaseAtom = atomWithStorage('isIgnoreCase', readStoredValue('isIgnoreCase', true))
 
 export const isShowAnswerOnHoverAtom = atomWithStorage('isShowAnswerOnHover', true)
 
+// 'clear' starts the word over after a mistake. 'continue' keeps the input for the user to correct.
+export const errorHandleConfigAtom = atomForConfig('errorHandleConfig', {
+  type: 'clear' as ErrorHandleType,
+})
+
+export const wordCompletionPauseConfigAtom = atomForConfig('wordCompletionPauseConfig', {
+  isOpen: false,
+  /** milliseconds */
+  duration: 1000,
+  isOpenPronunciation: true,
+})
+
+export const hotkeyConfigAtom = atomForConfig('hotkeyConfig', defaultsBeside(readStoredValue('hotkeyConfig', {})))
+
 export const isTextSelectableAtom = atomWithStorage('isTextSelectable', false)
+
+// Display preference only; both spelling systems are always accepted as input.
+export const isKunreiShikiEnabledAtom = atomWithStorage('isKunreiShikiEnabled', readStoredValue('isKunreiShikiEnabled', false))
 
 export const reviewModeInfoAtom = reviewInfoAtom({
   isReviewMode: false,
@@ -96,7 +122,6 @@ export const isShowSkipAtom = atom(false)
 export const isInDevModeAtom = atom(false)
 
 export const infoPanelStateAtom = atom<InfoPanelState>({
-  donate: false,
   vsc: false,
   community: false,
   redBook: false,
@@ -107,6 +132,25 @@ export const wordDictationConfigAtom = atomForConfig('wordDictationConfig', {
   type: 'hideAll' as WordDictationType,
   openBy: 'auto' as WordDictationOpenBy,
 })
+
+/** A review has a switch of its own: typing a word that is in view does not show that the user remembers it. */
+export const dailyReviewConfigAtom = atomForConfig('dailyReviewConfig', {
+  isDictation: true,
+})
+
+/** The dictation as it applies to the current practice. */
+export const activeDictationConfigAtom = atom(
+  (get) => {
+    const config = get(wordDictationConfigAtom)
+    return get(currentDictIdAtom) === DAILY_REVIEW_ID ? { ...config, isOpen: get(dailyReviewConfigAtom).isDictation } : config
+  },
+  (get, set, isOpen: boolean) => {
+    if (get(currentDictIdAtom) === DAILY_REVIEW_ID) set(dailyReviewConfigAtom, (old) => ({ ...old, isDictation: isOpen }))
+    else set(wordDictationConfigAtom, (old) => (isOpen ? { ...old, isOpen, openBy: 'user' } : { ...old, isOpen }))
+  },
+)
+
+export const hasSeenReviewIntroAtom = atomWithStorage('hasSeenReviewIntro', readStoredValue('hasSeenReviewIntro', false))
 
 export const dismissStartCardDateAtom = atomWithStorage<Date | null>(DISMISS_START_CARD_DATE_KEY, null)
 

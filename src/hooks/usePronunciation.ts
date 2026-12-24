@@ -1,20 +1,17 @@
-import { pronunciationConfigAtom } from '@/store'
+import { pronunciationConfigAtom, pronunciationIsOpenAtom } from '@/store'
 import type { PronunciationType } from '@/typings'
-import { addHowlListener } from '@/utils'
-import { romajiToHiragana } from '@/utils/kana'
-import noop from '@/utils/noop'
-import type { Howl } from 'howler'
+import { kanaReading } from '@/utils/kana'
+import { Howl } from 'howler'
 import { useAtomValue } from 'jotai'
-import { useEffect, useMemo, useState } from 'react'
-import useSound from 'use-sound'
-import type { HookOptions } from 'use-sound/dist/types'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 const pronunciationApi = 'https://dict.youdao.com/dictvoice?audio='
 
 // Youdao returns HTTP 500 for parentheses, quotation marks, and an encoded "&".
 // Apostrophes inside a word, as in "don't", still pronounce.
 function spokenWord(word: string): string {
-  const withoutAmpersand = word.replace(/&/g, ' and ')
+  // Youdao has "b and b" but rejects "B and B".
+  const withoutAmpersand = word.includes('&') ? word.replace(/&/g, ' and ').toLowerCase() : word
   const withoutMarks = withoutAmpersand.replace(/[()（）「」"“”]/g, '')
   const withoutLooseQuotes = withoutMarks.replace(/['‘’]+/g, (marks, offset, text) => {
     const before = text[offset - 1] ?? ''
@@ -30,13 +27,13 @@ function spokenWord(word: string): string {
     .trim()
 }
 
-export function generateWordSoundSrc(word: string, pronunciation: Exclude<PronunciationType, false>): string {
+export function generateWordSoundSrc(word: string, pronunciation: Exclude<PronunciationType, false>, notation?: string): string {
   // Youdao rejects a slash. television/TV and aus/sprechen both 500.
   // Read the first spelling. The headword on screen is unchanged.
   const source = word.split('/')[0]
   const cleaned = spokenWord(source)
   if (!cleaned) return ''
-  const spoken = pronunciation === 'romaji' ? romajiToHiragana(cleaned) : cleaned
+  const spoken = pronunciation === 'romaji' ? kanaReading(cleaned, notation) : cleaned
 
   switch (pronunciation) {
     case 'uk':
@@ -61,70 +58,128 @@ export function generateWordSoundSrc(word: string, pronunciation: Exclude<Pronun
   }
 }
 
-export default function usePronunciationSound(word: string, isLoop?: boolean) {
+function createSound(src: string): Howl {
+  return new Howl({ src: [src], html5: true, format: ['mp3'] })
+}
+
+/**
+ * The sound of the next word. Browsers do not cache Youdao's files, so the word has to play
+ * this very sound: a second one for the same address would download the file again.
+ */
+let preloaded: { src: string; howl: Howl } | null = null
+
+function discardPreloadedSound() {
+  preloaded?.howl.unload()
+  preloaded = null
+}
+
+function preloadSound(src: string) {
+  if (preloaded?.src === src) return
+  discardPreloadedSound()
+
+  const howl = createSound(src)
+  preloaded = { src, howl }
+  // The word loads a failed sound again by itself, and handles the error.
+  howl.once('loaderror', () => {
+    if (preloaded?.howl === howl) discardPreloadedSound()
+  })
+}
+
+/** Hands the sound over. From then on, the caller unloads it. */
+function takePreloadedSound(src: string): Howl | null {
+  if (preloaded?.src !== src) return null
+  const { howl } = preloaded
+  preloaded = null
+  return howl
+}
+
+/** `canUsePreloaded` is for the word in practice only. Elsewhere, it would take the sound away from that word. */
+export default function usePronunciationSound(word: string, isLoop?: boolean, notation?: string, canUsePreloaded = false) {
   const pronunciationConfig = useAtomValue(pronunciationConfigAtom)
   const loop = useMemo(() => (typeof isLoop === 'boolean' ? isLoop : pronunciationConfig.isLoop), [isLoop, pronunciationConfig.isLoop])
   const [isPlaying, setIsPlaying] = useState(false)
 
-  const [play, { stop, sound }] = useSound(generateWordSoundSrc(word, pronunciationConfig.type), {
-    html5: true,
-    format: ['mp3'],
-    loop,
-    volume: pronunciationConfig.volume,
-    rate: pronunciationConfig.rate,
-  } as HookOptions)
+  // Youdao has らけっと but not ラケット. Retry a rejected notation as romaji.
+  const [rejectedSrc, setRejectedSrc] = useState('')
+  const [failedSrc, setFailedSrc] = useState('')
+  const notationSrc = generateWordSoundSrc(word, pronunciationConfig.type, notation)
+  const src = notationSrc === rejectedSrc ? generateWordSoundSrc(word, pronunciationConfig.type) : notationSrc
+
+  const [sound, setSound] = useState<Howl | null>(null)
+
+  // Every word gets its sound at once. Waiting for the first one to load would leave
+  // the page silent when that request is slow or fails.
+  useEffect(() => {
+    if (!src) return
+
+    const howl = (canUsePreloaded && takePreloadedSound(src)) || createSound(src)
+    const onStopped = () => setIsPlaying(false)
+    howl.on('play', () => setIsPlaying(true))
+    howl.on('end', onStopped)
+    howl.on('pause', onStopped)
+    howl.on('stop', onStopped)
+    howl.on('playerror', onStopped)
+    howl.on('load', () => setFailedSrc(''))
+    howl.on('loaderror', () => {
+      // Howler also reports errors of the audio device here, after the file has loaded.
+      if (howl.state() === 'loaded') return
+      setFailedSrc(src)
+      if (src === notationSrc) setRejectedSrc(src)
+    })
+    // A preloaded sound does not report that again.
+    if (howl.state() === 'loaded') setFailedSrc('')
+    setSound(howl)
+
+    return () => {
+      howl.off()
+      howl.unload()
+      setSound(null)
+      setIsPlaying(false)
+    }
+    // The settings are applied to the sound below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src])
 
   useEffect(() => {
-    if (!sound) return
-    sound.loop(loop)
-    return noop
+    sound?.loop(loop)
   }, [loop, sound])
 
   useEffect(() => {
-    if (!sound) return
-    const unListens: Array<() => void> = []
+    sound?.volume(pronunciationConfig.volume)
+    sound?.rate(pronunciationConfig.rate)
+  }, [pronunciationConfig.volume, pronunciationConfig.rate, sound])
 
-    unListens.push(addHowlListener(sound, 'play', () => setIsPlaying(true)))
-    unListens.push(addHowlListener(sound, 'end', () => setIsPlaying(false)))
-    unListens.push(addHowlListener(sound, 'pause', () => setIsPlaying(false)))
-    unListens.push(addHowlListener(sound, 'playerror', () => setIsPlaying(false)))
-
-    return () => {
-      setIsPlaying(false)
-      unListens.forEach((unListen) => unListen())
-      ;(sound as Howl).unload()
-    }
+  const play = useCallback(() => {
+    sound?.play()
   }, [sound])
 
-  return { play, stop, isPlaying }
+  const stop = useCallback(() => {
+    sound?.stop()
+  }, [sound])
+
+  const hasFailed = src !== '' && failedSrc === src
+  // Howler does not load a failed file again when it is played.
+  const reload = useCallback(() => sound?.load(), [sound])
+
+  return { play, stop, isPlaying, hasFailed, reload }
 }
 
-export function usePrefetchPronunciationSound(word: string | undefined) {
+/**
+ * Loads the pronunciation of the next word, so that it plays without a delay.
+ *
+ * Pass `isTyping` as false until practice starts: at the first key, Howler loads every existing
+ * sound again to unlock it, which would be a second request. A pause keeps the loaded sound.
+ */
+export function usePreloadPronunciationSound(word: string | undefined, notation: string | undefined, isTyping: boolean) {
   const pronunciationConfig = useAtomValue(pronunciationConfigAtom)
+  const isOpen = useAtomValue(pronunciationIsOpenAtom)
+  const src = word && isOpen ? generateWordSoundSrc(word, pronunciationConfig.type, notation) : ''
 
+  // When the word changes, the word itself takes its sound first: effects of children run before this one.
   useEffect(() => {
-    if (!word) return
+    if (!src) discardPreloadedSound()
+    else if (isTyping) preloadSound(src)
+  }, [src, isTyping])
 
-    const soundUrl = generateWordSoundSrc(word, pronunciationConfig.type)
-    if (soundUrl === '') return
-
-    const head = document.head
-    const isPrefetch = (Array.from(head.querySelectorAll('link[href]')) as HTMLLinkElement[]).some((el) => el.href === soundUrl)
-
-    if (!isPrefetch) {
-      const audio = new Audio()
-      audio.src = soundUrl
-      audio.preload = 'auto'
-
-      // gpt 说这这两行能尽可能规避下载插件被触发问题。 本地测试不加也可以，考虑到别的插件可能有问题，所以加上保险
-      audio.crossOrigin = 'anonymous'
-      audio.style.display = 'none'
-
-      head.appendChild(audio)
-
-      return () => {
-        head.removeChild(audio)
-      }
-    }
-  }, [pronunciationConfig.type, word])
+  useEffect(() => discardPreloadedSound, [])
 }

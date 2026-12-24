@@ -1,7 +1,7 @@
 import type { WordUpdateAction } from '../InputHandler'
 import { TypingContext } from '@/pages/Typing/store'
 import { isImeText, isLegal } from '@/utils'
-import { useCallback, useContext, useEffect } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
 
 export default function KeyEventHandler({
   updateInput,
@@ -13,8 +13,24 @@ export default function KeyEventHandler({
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state } = useContext(TypingContext)!
 
-  const onKeydown = useCallback(
-    (e: KeyboardEvent) => {
+  // The listeners stay in place while the word changes, and always call the latest handlers.
+  const handlersRef = useRef({ updateInput, onImeText })
+  useLayoutEffect(() => {
+    handlersRef.current = { updateInput, onImeText }
+  })
+
+  useLayoutEffect(() => {
+    if (!state.isTyping) return
+
+    const onKeydown = (e: KeyboardEvent) => {
+      if (e.key === 'Backspace' && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        // Some browsers go back a page on this key. An IME (229) and a text field keep their own use of it.
+        const isInField = e.target instanceof HTMLElement && e.target.matches('input, textarea, [contenteditable]')
+        if (e.keyCode !== 229 && !isInField) e.preventDefault()
+        handlersRef.current.updateInput({ type: 'delete', length: 1 })
+        return
+      }
+
       // Composition and auto-repeat are not committed letters.
       if (e.isComposing || e.keyCode === 229 || e.repeat) return
 
@@ -23,18 +39,13 @@ export default function KeyEventHandler({
       if (isLegal(char) && !e.altKey && !e.ctrlKey && !e.metaKey) {
         // Firefox uses these unmodified keys for find-as-you-type.
         if (char === "'" || char === '/') e.preventDefault()
-        updateInput({ type: 'add', value: char, event: e })
+        handlersRef.current.updateInput({ type: 'add', value: char, event: e })
       }
-    },
-    [updateInput],
-  )
-
-  useEffect(() => {
-    if (!state.isTyping) return
+    }
 
     // A committed IME string often never arrives as a keydown.
     const onCompositionEnd = (event: CompositionEvent) => {
-      if (isImeText(event.data)) onImeText?.()
+      if (isImeText(event.data)) handlersRef.current.onImeText?.()
     }
 
     window.addEventListener('keydown', onKeydown)
@@ -43,7 +54,7 @@ export default function KeyEventHandler({
       window.removeEventListener('keydown', onKeydown)
       window.removeEventListener('compositionend', onCompositionEnd)
     }
-  }, [onKeydown, onImeText, state.isTyping])
+  }, [state.isTyping])
 
   return <></>
 }

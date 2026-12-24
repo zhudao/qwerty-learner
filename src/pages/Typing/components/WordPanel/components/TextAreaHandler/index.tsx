@@ -1,10 +1,13 @@
 import type { WordUpdateAction } from '../InputHandler'
+import { hasTypedInTextAreaAtom } from '@/hooks/useNeedsKeyboard'
 import { TypingContext } from '@/pages/Typing/store'
-import type { FormEvent } from 'react'
+import { useSetAtom } from 'jotai'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { useCallback, useContext, useEffect, useRef } from 'react'
 
 export default function TextAreaHandler({ updateInput }: { updateInput: (updateObj: WordUpdateAction) => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const setHasTypedInTextArea = useSetAtom(hasTypedInTextAreaAtom)
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state } = useContext(TypingContext)!
 
@@ -21,11 +24,21 @@ export default function TextAreaHandler({ updateInput }: { updateInput: (updateO
   const onInput = (e: FormEvent<HTMLTextAreaElement>) => {
     const nativeEvent = e.nativeEvent as InputEvent
     if (!nativeEvent.isComposing && nativeEvent.data !== null) {
+      setHasTypedInTextArea(true)
       updateInput({ type: 'add', value: nativeEvent.data, event: e })
 
       if (textareaRef.current) {
         textareaRef.current.value = ''
       }
+    }
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // The textarea is always empty, so Backspace fires no input event.
+    if (e.key === 'Backspace' && !e.nativeEvent.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      // Some browsers go back a page when there is nothing to delete. An IME (229) keeps its own use of the key.
+      if (e.keyCode !== 229) e.preventDefault()
+      updateInput({ type: 'delete', length: 1 })
     }
   }
 
@@ -44,6 +57,7 @@ export default function TextAreaHandler({ updateInput }: { updateInput: (updateO
       autoFocus
       spellCheck="false"
       onInput={onInput}
+      onKeyDown={onKeyDown}
       onBlur={onBlur}
     ></textarea>
   )

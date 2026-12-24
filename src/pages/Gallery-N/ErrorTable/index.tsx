@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { SortingState } from '@tanstack/react-table'
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface DataTableProps {
   data: ErrorColumn[]
@@ -14,8 +15,9 @@ interface DataTableProps {
 }
 
 export function ErrorTable({ data, isLoading, error, onDelete }: DataTableProps) {
+  const { t } = useTranslation()
   const [sorting, setSorting] = useState<SortingState>([])
-  const columns = useMemo(() => errorColumns(onDelete), [onDelete])
+  const columns = useMemo(() => errorColumns(onDelete, t), [onDelete, t])
 
   const table = useReactTable({
     data,
@@ -30,9 +32,9 @@ export function ErrorTable({ data, isLoading, error, onDelete }: DataTableProps)
   })
 
   return (
-    <div className="h-full w-full rounded-md border p-1">
-      <Table className="h-full w-full" {...{}}>
-        <TableHeader className="sticky top-0 bg-white dark:bg-slate-900">
+    <div className="h-full w-full rounded-lg border border-gray-200 p-1 dark:border-gray-700">
+      <Table>
+        <TableHeader className="sticky top-0 bg-white dark:bg-gray-800">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -76,7 +78,7 @@ export function ErrorTable({ data, isLoading, error, onDelete }: DataTableProps)
           ) : (
             <TableRow>
               <TableCell colSpan={table.getAllColumns().length} className="h-[22rem] text-center">
-                {isLoading ? <LoadingUI /> : error ? '好像遇到错误啦！尝试刷新下' : '暂无数据, 快去练习吧！'}
+                {isLoading ? <LoadingUI /> : error ? t('gallery.loadFailed') : t('gallery.noMistakes')}
               </TableCell>
             </TableRow>
           )}

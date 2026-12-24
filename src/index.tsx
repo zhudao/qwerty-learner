@@ -1,22 +1,22 @@
 import Loading from './components/Loading'
+import PageErrorBoundary from './components/PageErrorBoundary'
+import { useIsPhoneWidth } from './hooks/useIsPhoneWidth'
+import './i18n'
 import './index.css'
-import { ErrorBook } from './pages/ErrorBook'
+import { AboutPage, AnalysisPage, EnglishAboutPage, ErrorBookPage, GalleryPage, KnownWordsPage, WordBookPage } from './pages'
 import { FriendLinks } from './pages/FriendLinks'
-import MobilePage from './pages/Mobile'
 import TypingPage from './pages/Typing'
+import { loadPolyfills } from './utils/polyfills'
 import { isOpenDarkModeAtom } from '@/store'
 import { Analytics } from '@vercel/analytics/react'
 import 'animate.css'
 import { useAtomValue } from 'jotai'
 import mixpanel from 'mixpanel-browser'
 import process from 'process'
-import React, { Suspense, lazy, useEffect, useState } from 'react'
-import 'react-app-polyfill/stable'
+import React, { Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-
-const AnalysisPage = lazy(() => import('./pages/Analysis'))
-const GalleryPage = lazy(() => import('./pages/Gallery-N'))
 
 if (process.env.NODE_ENV === 'production') {
   // for prod
@@ -27,44 +27,41 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 function Root() {
+  const { i18n } = useTranslation()
   const darkMode = useAtomValue(isOpenDarkModeAtom)
   useEffect(() => {
     darkMode ? document.documentElement.classList.add('dark') : document.documentElement.classList.remove('dark')
   }, [darkMode])
 
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 600)
-
-  useEffect(() => {
-    const handleResize = () => {
-      // Routes already switch on this flag. Reloading here drops the
-      // current practice and, on GitHub Pages, leaves the basename.
-      setIsMobile(window.innerWidth <= 600)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isPhoneWidth = useIsPhoneWidth()
+  const aboutPage = i18n.language === 'en' ? <EnglishAboutPage /> : <AboutPage />
 
   return (
     <React.StrictMode>
       <BrowserRouter basename={REACT_APP_DEPLOY_ENV === 'pages' ? '/qwerty-learner' : ''}>
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            {isMobile ? (
-              <Route path="/*" element={<Navigate to="/mobile" replace />} />
-            ) : (
-              <>
-                <Route index element={<TypingPage />} />
-                <Route path="/gallery" element={<GalleryPage />} />
-                <Route path="/analysis" element={<AnalysisPage />} />
-                <Route path="/error-book" element={<ErrorBook />} />
-                <Route path="/friend-links" element={<FriendLinks />} />
-                <Route path="/*" element={<Navigate to="/" />} />
-              </>
-            )}
-            <Route path="/mobile" element={isMobile ? <MobilePage /> : <Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <PageErrorBoundary>
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              {isPhoneWidth ? (
+                <Route path="/*" element={<Navigate to="/mobile" replace />} />
+              ) : (
+                <>
+                  <Route index element={<TypingPage />} />
+                  <Route path="/gallery" element={<GalleryPage />} />
+                  <Route path="/analysis" element={<AnalysisPage />} />
+                  <Route path="/error-book" element={<ErrorBookPage />} />
+                  <Route path="/word-book" element={<WordBookPage />} />
+                  <Route path="/known-words" element={<KnownWordsPage />} />
+                  <Route path="/friend-links" element={<FriendLinks />} />
+                  <Route path="/*" element={<Navigate to="/" />} />
+                </>
+              )}
+              <Route path="/about" element={aboutPage} />
+              {/* Where phones land. Unlike /about, it makes room for the practice once the window is wide enough. */}
+              <Route path="/mobile" element={isPhoneWidth ? aboutPage : <Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </PageErrorBoundary>
       </BrowserRouter>
       <Analytics />
     </React.StrictMode>
@@ -73,4 +70,6 @@ function Root() {
 
 const container = document.getElementById('root')
 
-container && createRoot(container).render(<Root />)
+loadPolyfills().then(() => {
+  container && createRoot(container).render(<Root />)
+})

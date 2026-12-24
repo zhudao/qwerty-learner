@@ -1,118 +1,109 @@
 import SettingScroll from './SettingScroll'
-import styles from './index.module.css'
-import { isIgnoreCaseAtom, isShowAnswerOnHoverAtom, isShowPrevAndNextWordAtom, isTextSelectableAtom, randomConfigAtom } from '@/store'
-import { Switch } from '@headlessui/react'
-import { useAtom } from 'jotai'
-import { useCallback } from 'react'
+import { SettingGroup, SettingSlider, SettingSwitch } from '@/components/ui/setting-row'
+import {
+  currentDictInfoAtom,
+  errorHandleConfigAtom,
+  hotkeyConfigAtom,
+  isIgnoreCaseAtom,
+  isKunreiShikiEnabledAtom,
+  isShowAnswerOnHoverAtom,
+  isShowPrevAndNextWordAtom,
+  isTextSelectableAtom,
+  pronunciationConfigAtom,
+  randomConfigAtom,
+  wordCompletionPauseConfigAtom,
+} from '@/store'
+import { formatHotkey } from '@/utils/hotkeys'
+import { useAtom, useAtomValue } from 'jotai'
+import { useTranslation } from 'react-i18next'
 
 export default function AdvancedSetting() {
+  const { t } = useTranslation()
   const [randomConfig, setRandomConfig] = useAtom(randomConfigAtom)
   const [isShowPrevAndNextWord, setIsShowPrevAndNextWord] = useAtom(isShowPrevAndNextWordAtom)
   const [isIgnoreCase, setIsIgnoreCase] = useAtom(isIgnoreCaseAtom)
   const [isTextSelectable, setIsTextSelectable] = useAtom(isTextSelectableAtom)
   const [isShowAnswerOnHover, setIsShowAnswerOnHover] = useAtom(isShowAnswerOnHoverAtom)
-
-  const onToggleRandom = useCallback(
-    (checked: boolean) => {
-      setRandomConfig((prev) => ({
-        ...prev,
-        isOpen: checked,
-      }))
-    },
-    [setRandomConfig],
-  )
-
-  const onToggleLastAndNextWord = useCallback(
-    (checked: boolean) => {
-      setIsShowPrevAndNextWord(checked)
-    },
-    [setIsShowPrevAndNextWord],
-  )
-
-  const onToggleIgnoreCase = useCallback(
-    (checked: boolean) => {
-      setIsIgnoreCase(checked)
-    },
-    [setIsIgnoreCase],
-  )
-
-  const onToggleTextSelectable = useCallback(
-    (checked: boolean) => {
-      setIsTextSelectable(checked)
-    },
-    [setIsTextSelectable],
-  )
-  const onToggleShowAnswerOnHover = useCallback(
-    (checked: boolean) => {
-      setIsShowAnswerOnHover(checked)
-    },
-    [setIsShowAnswerOnHover],
-  )
+  const [isKunreiShikiEnabled, setIsKunreiShikiEnabled] = useAtom(isKunreiShikiEnabledAtom)
+  const [errorHandleConfig, setErrorHandleConfig] = useAtom(errorHandleConfigAtom)
+  const [completionPauseConfig, setCompletionPauseConfig] = useAtom(wordCompletionPauseConfigAtom)
+  const currentLanguage = useAtomValue(currentDictInfoAtom).language
+  const isPronunciationOpen = useAtomValue(pronunciationConfigAtom).isOpen
+  const peekHotkey = useAtomValue(hotkeyConfigAtom).peek
 
   return (
     <SettingScroll>
-      <div className={styles.tabContent}>
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>章节乱序</span>
-          <span className={styles.sectionDescription}>开启后，每次练习章节中单词会随机排序。下一章节生效</span>
-          <div className={styles.switchBlock}>
-            <Switch checked={randomConfig.isOpen} onChange={onToggleRandom} className="switch-root">
-              <span aria-hidden="true" className="switch-thumb" />
-            </Switch>
-            <span className="text-right text-xs font-normal leading-tight text-gray-600">{`随机已${
-              randomConfig.isOpen ? '开启' : '关闭'
-            }`}</span>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>练习时展示上一个/下一个单词</span>
-          <span className={styles.sectionDescription}>开启后，练习中会在上方展示上一个/下一个单词</span>
-          <div className={styles.switchBlock}>
-            <Switch checked={isShowPrevAndNextWord} onChange={onToggleLastAndNextWord} className="switch-root">
-              <span aria-hidden="true" className="switch-thumb" />
-            </Switch>
-            <span className="text-right text-xs font-normal leading-tight text-gray-600">{`展示单词已${
-              isShowPrevAndNextWord ? '开启' : '关闭'
-            }`}</span>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>是否忽略大小写</span>
-          <span className={styles.sectionDescription}>开启后，输入时不区分大小写，如输入“hello”和“Hello”都会被认为是正确的</span>
-          <div className={styles.switchBlock}>
-            <Switch checked={isIgnoreCase} onChange={onToggleIgnoreCase} className="switch-root">
-              <span aria-hidden="true" className="switch-thumb" />
-            </Switch>
-            <span className="text-right text-xs font-normal leading-tight text-gray-600">{`忽略大小写已${
-              isIgnoreCase ? '开启' : '关闭'
-            }`}</span>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>是否允许选择文本</span>
-          <span className={styles.sectionDescription}>开启后，可以通过鼠标选择文本 </span>
-          <div className={styles.switchBlock}>
-            <Switch checked={isTextSelectable} onChange={onToggleTextSelectable} className="switch-root">
-              <span aria-hidden="true" className="switch-thumb" />
-            </Switch>
-            <span className="text-right text-xs font-normal leading-tight text-gray-600">{`选择文本已${
-              isTextSelectable ? '开启' : '关闭'
-            }`}</span>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <span className={styles.sectionLabel}>是否允许默写模式下显示提示</span>
-          <span className={styles.sectionDescription}>开启后，可以通过鼠标 hover 单词显示正确答案 </span>
-          <div className={styles.switchBlock}>
-            <Switch checked={isShowAnswerOnHover} onChange={onToggleShowAnswerOnHover} className="switch-root">
-              <span aria-hidden="true" className="switch-thumb" />
-            </Switch>
-            <span className="text-right text-xs font-normal leading-tight text-gray-600">{`显示提示已${
-              isShowAnswerOnHover ? '开启' : '关闭'
-            }`}</span>
-          </div>
-        </div>
-      </div>
+      <SettingGroup title={t('settings.advanced.input')}>
+        <SettingSwitch
+          label={t('settings.advanced.ignoreCase')}
+          description={t('settings.advanced.ignoreCaseDescription')}
+          checked={isIgnoreCase}
+          onChange={setIsIgnoreCase}
+        />
+        <SettingSwitch
+          label={t('settings.advanced.keepInput')}
+          description={t('settings.advanced.keepInputDescription')}
+          checked={errorHandleConfig.type === 'continue'}
+          onChange={(checked) => setErrorHandleConfig((old) => ({ ...old, type: checked ? 'continue' : 'clear' }))}
+        />
+        <SettingSwitch
+          label={t('settings.advanced.pause')}
+          description={t('settings.advanced.pauseDescription')}
+          checked={completionPauseConfig.isOpen}
+          onChange={(isOpen) => setCompletionPauseConfig((old) => ({ ...old, isOpen }))}
+        />
+        {completionPauseConfig.isOpen && (
+          <>
+            <SettingSlider
+              label={t('settings.advanced.pauseDuration')}
+              value={completionPauseConfig.duration}
+              min={500}
+              max={5000}
+              step={500}
+              format={(duration) => t('settings.advanced.seconds', { seconds: duration / 1000 })}
+              onChange={(duration) => setCompletionPauseConfig((old) => ({ ...old, duration }))}
+            />
+            <SettingSwitch
+              label={t('settings.advanced.pauseRead')}
+              description={isPronunciationOpen ? undefined : t('settings.advanced.pauseReadDisabled')}
+              checked={completionPauseConfig.isOpenPronunciation}
+              onChange={(isOpenPronunciation) => setCompletionPauseConfig((old) => ({ ...old, isOpenPronunciation }))}
+            />
+          </>
+        )}
+      </SettingGroup>
+
+      <SettingGroup title={t('settings.advanced.display')}>
+        <SettingSwitch label={t('settings.advanced.neighbors')} checked={isShowPrevAndNextWord} onChange={setIsShowPrevAndNextWord} />
+        <SettingSwitch
+          label={t('settings.advanced.showHint')}
+          description={
+            peekHotkey
+              ? t('settings.advanced.showHintDescriptionWithHotkey', { key: formatHotkey(peekHotkey) })
+              : t('settings.advanced.showHintDescription')
+          }
+          checked={isShowAnswerOnHover}
+          onChange={setIsShowAnswerOnHover}
+        />
+        <SettingSwitch label={t('settings.advanced.selectText')} checked={isTextSelectable} onChange={setIsTextSelectable} />
+        {currentLanguage === 'romaji' && (
+          <SettingSwitch
+            label={t('settings.advanced.useKunrei')}
+            description={t('settings.advanced.romajiDescription')}
+            checked={isKunreiShikiEnabled}
+            onChange={setIsKunreiShikiEnabled}
+          />
+        )}
+      </SettingGroup>
+
+      <SettingGroup title={t('settings.advanced.chapter')}>
+        <SettingSwitch
+          label={t('settings.advanced.random')}
+          description={t('settings.advanced.randomDescription')}
+          checked={randomConfig.isOpen}
+          onChange={(isOpen) => setRandomConfig((old) => ({ ...old, isOpen }))}
+        />
+      </SettingGroup>
     </SettingScroll>
   )
 }

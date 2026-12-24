@@ -1,14 +1,22 @@
+import { useRepeatChapter } from '../../hooks/useRepeatChapter'
 import { beginIgnoringRepeatSpace } from '../../repeatSpace'
 import { TypingContext, TypingStateActionType } from '../../store'
 import ShareButton from '../ShareButton'
-import { AuthorButton } from './AuthorButton'
-import ConclusionBar from './ConclusionBar'
+import MoreReviewButton from './MoreReviewButton'
 import RemarkRing from './RemarkRing'
+import ReviewMoreButton from './ReviewMoreButton'
 import WordChip from './WordChip'
 import styles from './index.module.css'
+import { useReviewResult, useReviewSummary } from './useReviewResult'
+import kai from '@/assets/kai.jpg'
+import { donationDialogAtom } from '@/components/Donation'
 import Tooltip from '@/components/Tooltip'
+import { COLORED_ICON_BUTTON, ICON_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/ui/styles'
+import { useListPractice } from '@/hooks/useListPractice'
+import { getDictionaryName } from '@/i18n/dictionary'
 import {
   currentChapterAtom,
+  currentDictIdAtom,
   currentDictInfoAtom,
   infoPanelStateAtom,
   isReviewModeAtom,
@@ -16,32 +24,71 @@ import {
   reviewModeInfoAtom,
   wordDictationConfigAtom,
 } from '@/store'
+import { DAILY_REVIEW_ID, ERROR_BOOK_ID, WORD_BOOK_ID } from '@/store/wordBookAtom'
 import type { InfoPanelType } from '@/typings'
-import { recordOpenInfoPanelAction } from '@/utils'
+import { formatDuration, getChapterName, recordOpenInfoPanelAction } from '@/utils'
+import { isDialogOpen } from '@/utils/hotkeys'
 import { Transition } from '@headlessui/react'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { useCallback, useContext, useEffect, useMemo } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import IexportWords from '~icons/icon-park-outline/excel'
-import IconCoffee from '~icons/mdi/coffee'
-import IconXiaoHongShu from '~icons/my-icons/xiaohongshu'
-import IconGithub from '~icons/simple-icons/github'
-import IconWechat from '~icons/simple-icons/wechat'
+import IconFire from '~icons/heroicons/fire-solid'
+import IconSkip from '~icons/heroicons/forward-solid'
+import IconThumbUp from '~icons/heroicons/hand-thumb-up-solid'
+import IconHeart from '~icons/heroicons/heart-solid'
+import IconDonationHouse from '~icons/my-icons/donation-house'
+import IconXiaoHongShu from '~icons/my-icons/xiaohongshu-outline'
+import IconGithub from '~icons/tabler/brand-github'
+import IconWechat from '~icons/tabler/brand-wechat'
+import IconDownload from '~icons/tabler/download'
 import IconX from '~icons/tabler/x'
 
+/** Space does nothing for this long after the results appear, in milliseconds. */
+const SPACE_GRACE_TIME = 600
+
+const panels = [
+  { type: 'redBook', icon: IconXiaoHongShu, className: 'h-[18px] w-[18px]', color: 'hover:text-red-500 dark:hover:text-red-400' },
+  {
+    type: 'donate',
+    icon: IconDonationHouse,
+    className: `h-[18px] w-[18px] ${styles.shake}`,
+    color: 'hover:text-amber-500 dark:hover:text-amber-400',
+  },
+  { type: 'community', icon: IconWechat, className: 'h-[18px] w-[18px]', color: 'hover:text-green-500 dark:hover:text-green-400' },
+] as const
+
+/** The page and the button text to go back to a list after its last chapter. */
+const LIST_PAGES: Record<string, { path: string; back: string } | undefined> = {
+  [WORD_BOOK_ID]: { path: '/word-book', back: 'wordBook.back' },
+  [ERROR_BOOK_ID]: { path: '/error-book', back: 'errorBook.back' },
+}
+
+/** The buttons below the results are larger than the ones in the settings. */
+const LARGE = '!h-10 !px-5 !text-[15px]'
+
 const ResultScreen = () => {
+  const { t } = useTranslation()
+  const shownAtRef = useRef(Date.now())
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state, dispatch } = useContext(TypingContext)!
 
   const setWordDictationConfig = useSetAtom(wordDictationConfigAtom)
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
+  const listPage = LIST_PAGES[currentDictInfo.id]
+  const isDailyReview = currentDictInfo.id === DAILY_REVIEW_ID
+  const reviewResult = useReviewResult()
+  const reviewSummary = useReviewSummary(reviewResult)
+  const { previous, goBack } = useListPractice()
   const [currentChapter, setCurrentChapter] = useAtom(currentChapterAtom)
   const setInfoPanelState = useSetAtom(infoPanelStateAtom)
+  const setDonationDialog = useSetAtom(donationDialogAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const navigate = useNavigate()
 
-  const setReviewModeInfo = useSetAtom(reviewModeInfoAtom)
+  const [{ returnTo }, setReviewModeInfo] = useAtom(reviewModeInfoAtom)
+  const setCurrentDictId = useSetAtom(currentDictIdAtom)
   const isReviewMode = useAtomValue(isReviewModeAtom)
 
   useEffect(() => {
@@ -70,124 +117,137 @@ const ResultScreen = () => {
         const ws = utils.json_to_sheet(exportData)
         const wb = utils.book_new()
         utils.book_append_sheet(wb, ws, 'Data')
-        writeFileXLSX(wb, `${currentDictInfo.name}第${currentChapter + 1}章.xlsx`)
+        writeFileXLSX(wb, `${getDictionaryName(currentDictInfo)} ${getChapterName(currentDictInfo, currentChapter)}.xlsx`)
       })
       .catch(() => {
         console.log('写入 xlsx 模块导入失败')
       })
-  }, [currentChapter, currentDictInfo.name, state.chapterData])
+  }, [currentChapter, currentDictInfo, state.chapterData])
 
   const wrongWords = useMemo(() => {
     return state.chapterData.userInputLogs
       .filter((log) => log.wrongCount > 0)
-      .map((log) => state.chapterData.words[log.index])
-      .filter((word) => word !== undefined)
+      .map((log) => ({ word: state.chapterData.words[log.index], wrongCount: log.wrongCount }))
+      .filter(({ word }) => word !== undefined)
+      .sort((a, b) => b.wrongCount - a.wrongCount)
   }, [state.chapterData.userInputLogs, state.chapterData.words])
 
   const isLastChapter = useMemo(() => {
     return currentChapter >= currentDictInfo.chapterCount - 1
   }, [currentChapter, currentDictInfo])
 
-  const correctRate = useMemo(() => {
-    const chapterLength = state.chapterData.words.length
-    const correctCount = chapterLength - wrongWords.length
-    return Math.floor((correctCount / chapterLength) * 100)
-  }, [state.chapterData.words.length, wrongWords.length])
+  const wordCount = state.chapterData.words.length
+  const practicedCount = state.chapterData.userInputLogs.filter((log) => log.correctCount > 0 || log.wrongCount > 0).length
+  // After a refresh, the words from before it are neither right nor wrong here.
+  const isPartial = state.isMissingStats && practicedCount < wordCount
+  const countedWords = isPartial ? practicedCount : wordCount
+  const correctRate = countedWords === 0 ? 1 : (countedWords - wrongWords.length) / countedWords
+  const [SummaryIcon, summary] =
+    practicedCount === 0
+      ? [IconSkip, t(isPartial ? 'result.allSkippedAfterResume' : 'result.allSkipped')]
+      : practicedCount < wordCount && wrongWords.length === 0
+      ? [IconHeart, t(isPartial ? 'result.noMistakesAfterResume' : 'result.noMistakes', { total: practicedCount })]
+      : wrongWords.length === 0
+      ? [IconHeart, t('result.allCorrect')]
+      : correctRate >= 0.85
+      ? [IconHeart, t('result.onlyWrong', { total: wrongWords.length })]
+      : correctRate >= 0.7
+      ? [IconThumbUp, t('result.someMistakes')]
+      : [IconFire, t('result.manyMistakes')]
 
-  const mistakeLevel = useMemo(() => {
-    if (correctRate >= 85) {
-      return 0
-    } else if (correctRate >= 70) {
-      return 1
-    } else {
-      return 2
-    }
-  }, [correctRate])
+  // Repeated at once, a review says nothing about how well the words are remembered.
+  const canRepeat = !isReviewMode && !isDailyReview
+  const repeatChapter = useRepeatChapter()
 
-  const timeString = useMemo(() => {
-    const seconds = state.timerData.time
-    const minutes = Math.floor(seconds / 60)
-    const minuteString = minutes < 10 ? '0' + minutes : minutes + ''
-    const restSeconds = seconds % 60
-    const secondString = restSeconds < 10 ? '0' + restSeconds : restSeconds + ''
-    return `${minuteString}:${secondString}`
-  }, [state.timerData.time])
+  /** Dictation from the results is for one chapter only. */
+  const closeAutoDictation = useCallback(() => {
+    setWordDictationConfig((old) => (old.isOpen && old.openBy === 'auto' ? { ...old, isOpen: false } : old))
+  }, [setWordDictationConfig])
 
   const repeatButtonHandler = useCallback(async () => {
-    if (isReviewMode) {
+    if (!canRepeat) {
       return
     }
 
-    setWordDictationConfig((old) => {
-      if (old.isOpen) {
-        if (old.openBy === 'auto') {
-          return { ...old, isOpen: false }
-        }
-      }
-      return old
-    })
-    dispatch({ type: TypingStateActionType.REPEAT_CHAPTER, shouldShuffle: randomConfig.isOpen })
-  }, [isReviewMode, setWordDictationConfig, dispatch, randomConfig.isOpen])
+    closeAutoDictation()
+    repeatChapter(randomConfig.isOpen)
+  }, [canRepeat, closeAutoDictation, repeatChapter, randomConfig.isOpen])
 
   const dictationButtonHandler = useCallback(async () => {
-    if (isReviewMode) {
+    if (!canRepeat) {
       return
     }
 
     setWordDictationConfig((old) => ({ ...old, isOpen: true, openBy: 'auto' }))
-    dispatch({ type: TypingStateActionType.REPEAT_CHAPTER, shouldShuffle: randomConfig.isOpen })
-  }, [isReviewMode, setWordDictationConfig, dispatch, randomConfig.isOpen])
+    repeatChapter(randomConfig.isOpen)
+  }, [canRepeat, setWordDictationConfig, repeatChapter, randomConfig.isOpen])
 
   const nextButtonHandler = useCallback(() => {
     if (isReviewMode) {
       return
     }
 
-    setWordDictationConfig((old) => {
-      if (old.isOpen) {
-        if (old.openBy === 'auto') {
-          return { ...old, isOpen: false }
-        }
-      }
-      return old
-    })
+    closeAutoDictation()
     if (!isLastChapter) {
       setCurrentChapter((old) => old + 1)
       dispatch({ type: TypingStateActionType.NEXT_CHAPTER })
+    } else if (isDailyReview && previous) {
+      goBack()
+    } else if (listPage) {
+      navigate(listPage.path)
+    } else {
+      navigate('/gallery')
     }
-  }, [dispatch, isLastChapter, isReviewMode, setCurrentChapter, setWordDictationConfig])
+  }, [dispatch, goBack, isDailyReview, isLastChapter, isReviewMode, listPage, navigate, previous, setCurrentChapter, closeAutoDictation])
+
+  const leaveReview = useCallback(() => {
+    if (returnTo) setCurrentDictId(returnTo.dictId)
+    setCurrentChapter(Math.max(returnTo?.chapter ?? 0, 0))
+    setReviewModeInfo((old) => ({ ...old, isReviewMode: false, returnTo: undefined }))
+  }, [returnTo, setCurrentChapter, setCurrentDictId, setReviewModeInfo])
 
   const exitButtonHandler = useCallback(() => {
     if (isReviewMode) {
-      setCurrentChapter(0)
-      setReviewModeInfo((old) => ({ ...old, isReviewMode: false }))
+      leaveReview()
+    } else if (isDailyReview && previous) {
+      goBack()
     } else {
-      dispatch({ type: TypingStateActionType.REPEAT_CHAPTER, shouldShuffle: false })
+      closeAutoDictation()
+      repeatChapter(false)
+      // Closing is not a start: the time begins with the first key.
+      dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: false })
     }
-  }, [dispatch, isReviewMode, setCurrentChapter, setReviewModeInfo])
+  }, [closeAutoDictation, dispatch, goBack, isDailyReview, isReviewMode, leaveReview, previous, repeatChapter])
 
   const onNavigateToGallery = useCallback(() => {
-    setCurrentChapter(0)
-    setReviewModeInfo((old) => ({ ...old, isReviewMode: false }))
+    leaveReview()
     navigate('/gallery')
-  }, [navigate, setCurrentChapter, setReviewModeInfo])
+  }, [leaveReview, navigate])
 
   useHotkeys(
     'enter',
     () => {
-      nextButtonHandler()
+      isReviewMode ? onNavigateToGallery() : nextButtonHandler()
     },
-    { preventDefault: true },
+    { preventDefault: true, ignoreEventWhen: isDialogOpen },
   )
+
+  useHotkeys('esc', (event) => {
+    // A dialog above the results closes itself on the same key.
+    if (!event.defaultPrevented && !isDialogOpen()) exitButtonHandler()
+  })
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (event.key !== ' ' && event.code !== 'Space') return
+      if (isDialogOpen()) return
 
       // Capture runs before Firefox chooses a new focus target for this key.
       event.preventDefault()
       event.stopImmediatePropagation()
+      // A Space meant for the last word must not throw the results away.
+      if (Date.now() - shownAtRef.current < SPACE_GRACE_TIME) return
       beginIgnoringRepeatSpace()
       void repeatButtonHandler()
     }
@@ -201,149 +261,195 @@ const ResultScreen = () => {
     () => {
       dictationButtonHandler()
     },
-    { preventDefault: true },
+    { preventDefault: true, ignoreEventWhen: isDialogOpen },
   )
 
   const handleOpenInfoPanel = useCallback(
     (modalType: InfoPanelType) => {
       recordOpenInfoPanelAction(modalType, 'resultScreen')
-      setInfoPanelState((state) => ({ ...state, [modalType]: true }))
+      if (modalType === 'donate') setDonationDialog({ source: 'resultScreen' })
+      else setInfoPanelState((state) => ({ ...state, [modalType]: true }))
     },
-    [setInfoPanelState],
+    [setDonationDialog, setInfoPanelState],
   )
 
   return (
     <div className="fixed inset-0 z-30 overflow-y-auto">
-      <div className="absolute inset-0 bg-gray-300 opacity-80 dark:bg-gray-600"></div>
-      <Transition
-        show={true}
-        enter="ease-in duration-300"
-        enterFrom="opacity-0"
-        enterTo="opacity-100"
-        leave="ease-out duration-100"
-        leaveFrom="opacity-100"
-        leaveTo="opacity-0"
-      >
-        <div className="flex h-screen items-center justify-center">
-          <div className="my-card fixed flex w-[90vw] max-w-6xl flex-col overflow-hidden rounded-3xl bg-white pb-14 pl-10 pr-5 pt-10 shadow-lg dark:bg-gray-800 md:w-4/5 lg:w-3/5">
-            <div className="text-center font-sans text-xl font-normal text-gray-900 dark:text-gray-400 md:text-2xl">
-              {`${currentDictInfo.name} ${isReviewMode ? '错题复习' : '第' + (currentChapter + 1) + '章'}`}
-            </div>
-            <button className="absolute right-7 top-5" onClick={exitButtonHandler}>
-              <IconX className="text-gray-400" />
+      <div className="fixed inset-0 bg-indigo-50/80 backdrop-blur-[2px] dark:bg-gray-900/80"></div>
+      <Transition show={true} appear enter="ease-out duration-200" enterFrom="opacity-0 scale-[0.98]" enterTo="opacity-100 scale-100">
+        <div className="relative flex min-h-screen items-center justify-center p-4">
+          <section
+            aria-label={t('result.label')}
+            className="relative w-full max-w-4xl rounded-3xl bg-white pb-9 pl-9 pr-5 pt-8 text-gray-900 shadow-2xl shadow-indigo-200/60 dark:bg-gray-800 dark:text-gray-100 dark:shadow-black/40"
+          >
+            <button
+              type="button"
+              className={`absolute right-5 top-5 ${ICON_BUTTON}`}
+              onClick={exitButtonHandler}
+              aria-label={t('common.close')}
+              title={isDailyReview ? t('common.close') : t(isReviewMode ? 'result.exitReview' : 'result.closeHint')}
+            >
+              <IconX className="h-5 w-5" />
             </button>
-            <div className="mt-10 flex flex-row gap-2 overflow-hidden">
-              <div className="flex flex-shrink-0 flex-grow-0 flex-col gap-3 px-4 sm:px-1 md:px-2 lg:px-4">
-                <RemarkRing remark={`${state.timerData.accuracy}%`} caption="正确率" percentage={state.timerData.accuracy} />
-                <RemarkRing remark={timeString} caption="章节耗时" />
-                <RemarkRing remark={state.timerData.wpm + ''} caption="WPM" />
+
+            <h2 className="px-10 text-center text-[22px] leading-8">
+              {getDictionaryName(currentDictInfo)}{' '}
+              {isReviewMode ? t('header.reviewMode') : !isDailyReview && getChapterName(currentDictInfo, currentChapter)}
+            </h2>
+            {isDailyReview && (
+              // The line keeps its height until the numbers are known.
+              <p className="mt-1 h-5 text-center text-sm text-gray-500 dark:text-gray-400">
+                {reviewResult && t('dailyReview.today', { total: reviewResult.todayCount, days: reviewResult.streak })}
+              </p>
+            )}
+
+            {/* In a low window the words and the rings shrink, so that the buttons below stay in view. */}
+            <div className="mt-7 flex gap-3 [--panel-height:clamp(15.5rem,calc(100vh-14.5rem),23rem)]">
+              <dl className="flex shrink-0 flex-col justify-between gap-3">
+                <RemarkRing
+                  value={practicedCount === 0 ? '–' : `${state.timerData.accuracy}%`}
+                  name={t('result.accuracy')}
+                  percentage={practicedCount === 0 ? 0 : state.timerData.accuracy}
+                />
+                <RemarkRing value={formatDuration(state.timerData.time)} name={t('result.time')} />
+                <RemarkRing value={`${state.timerData.wpm}`} name="WPM" />
+              </dl>
+
+              <div className="ml-4 flex h-[--panel-height] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-indigo-50 dark:bg-gray-700/50">
+                {wrongWords.length > 0 ? (
+                  <ul className="customized-scrollbar flex min-h-0 flex-1 flex-wrap content-start gap-3 overflow-y-auto p-6">
+                    {wrongWords.map(({ word, wrongCount }, index) => (
+                      <WordChip key={`${index}-${word.name}`} word={word} wrongCount={wrongCount} index={index} />
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="flex flex-1 items-center justify-center">
+                    <SummaryIcon className={`h-24 w-24 text-indigo-200 dark:text-indigo-400/40 ${styles.chip}`} />
+                  </div>
+                )}
+                <p className="flex min-h-[2.75rem] shrink-0 items-center gap-2 bg-indigo-200 px-5 py-2 text-[15px] font-medium text-gray-700 dark:bg-indigo-500/30 dark:text-gray-100">
+                  <SummaryIcon className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-300" />
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    {reviewSummary || summary}
+                    {isPartial && wrongWords.length > 0 && (
+                      <span className="text-[13px] font-normal">{t('result.countedAfterResume')}</span>
+                    )}
+                  </span>
+                </p>
               </div>
-              <div className="z-10 ml-6 flex-1 overflow-visible rounded-xl bg-indigo-50 dark:bg-gray-700">
-                <div className="customized-scrollbar z-20 ml-8 mr-1 flex h-80 flex-row flex-wrap content-start gap-4 overflow-y-auto overflow-x-hidden pr-7 pt-9">
-                  {wrongWords.map((word, index) => (
-                    <WordChip key={`${index}-${word.name}`} word={word} />
-                  ))}
-                </div>
-                <div className="align-center flex w-full flex-row justify-start rounded-b-xl bg-indigo-200 px-4 dark:bg-indigo-400">
-                  <ConclusionBar mistakeLevel={mistakeLevel} mistakeCount={wrongWords.length} />
-                </div>
-              </div>
-              <div className="ml-2 flex flex-col items-center justify-end gap-3 text-xl">
-                <AuthorButton />
-                {!isReviewMode && (
+
+              <div className="flex shrink-0 flex-col items-center justify-end gap-1">
+                <Tooltip content={t('result.author')} placement="left">
+                  <a className={ICON_BUTTON} href="https://kaiyi.cool" target="_blank" rel="noreferrer" aria-label={t('result.author')}>
+                    <img src={kai} alt="" className="h-6 w-6 rounded-full" />
+                  </a>
+                </Tooltip>
+                {canRepeat && (
                   <>
                     <ShareButton />
-                    <IexportWords fontSize={18} className="cursor-pointer text-gray-500" onClick={exportWords}></IexportWords>
+                    <Tooltip content={t('errorBook.export')} placement="left">
+                      <button className={ICON_BUTTON} type="button" onClick={exportWords} aria-label={t('errorBook.export')}>
+                        <IconDownload className="h-[18px] w-[18px]" />
+                      </button>
+                    </Tooltip>
                   </>
                 )}
-                <IconXiaoHongShu
-                  fontSize={15}
-                  className="cursor-pointer text-gray-500 hover:text-red-500 focus:outline-none"
-                  onClick={(e) => {
-                    handleOpenInfoPanel('redBook')
-                    e.currentTarget.blur()
-                  }}
-                />
-
-                <button
-                  onClick={(e) => {
-                    handleOpenInfoPanel('donate')
-                    e.currentTarget.blur()
-                  }}
-                  className="cursor-pointer"
-                  type="button"
-                  title="捐赠我们的项目"
-                >
-                  <IconCoffee fontSize={17} className={`text-gray-500 hover:text-amber-500  focus:outline-none ${styles.imgShake}`} />
-                </button>
-
-                <button
-                  onClick={(e) => {
-                    handleOpenInfoPanel('community')
-                    e.currentTarget.blur()
-                  }}
-                  className="cursor-pointer text-gray-500 dark:text-gray-400"
-                  type="button"
-                  title="加入我们的社区"
-                >
-                  <IconWechat fontSize={16} className="text-gray-500 hover:text-green-500 focus:outline-none" />
-                </button>
-
-                <a href="https://github.com/RealKai42/qwerty-learner" target="_blank" rel="noreferrer" className="leading-[0px]">
-                  <IconGithub fontSize={16} className="text-gray-500 hover:text-green-800 focus:outline-none" />
-                </a>
-              </div>
-            </div>
-            <div className="mt-10 flex w-full justify-center gap-5 px-5 text-xl">
-              {!isReviewMode && (
-                <>
-                  <Tooltip content="快捷键：shift + enter">
+                {panels.map(({ type, icon: Icon, className, color }) => (
+                  <Tooltip key={type} content={t(`footer.links.${type}`)} placement="left">
                     <button
-                      className="my-btn-primary h-12 border-2 border-solid border-gray-300 bg-white text-base text-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
                       type="button"
-                      onClick={dictationButtonHandler}
-                      title="默写本章节"
+                      className={`${COLORED_ICON_BUTTON} ${color}`}
+                      onClick={(e) => {
+                        handleOpenInfoPanel(type)
+                        e.currentTarget.blur()
+                      }}
+                      aria-label={t(`footer.links.${type}`)}
                     >
-                      默写本章节
+                      <Icon className={className} />
                     </button>
                   </Tooltip>
-                  <Tooltip content="快捷键：space">
-                    <button
-                      className="my-btn-primary h-12 border-2 border-solid border-gray-300 bg-white text-base text-gray-700 dark:border-gray-700 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-                      type="button"
-                      onClick={repeatButtonHandler}
-                      title="重复本章节"
-                    >
-                      重复本章节
+                ))}
+                <Tooltip content="GitHub" placement="left">
+                  <a
+                    className={ICON_BUTTON}
+                    href="https://github.com/RealKai42/qwerty-learner"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="GitHub"
+                  >
+                    <IconGithub className="h-[18px] w-[18px]" />
+                  </a>
+                </Tooltip>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 pr-4">
+              {canRepeat && (
+                <>
+                  <Tooltip content={t('result.space')}>
+                    <button className={`${OUTLINE_BUTTON} ${LARGE}`} type="button" onClick={repeatButtonHandler}>
+                      {t('result.repeat')}
+                    </button>
+                  </Tooltip>
+                  <Tooltip content="Shift + Enter">
+                    <button className={`${OUTLINE_BUTTON} ${LARGE}`} type="button" onClick={dictationButtonHandler}>
+                      {t('result.dictation')}
                     </button>
                   </Tooltip>
                 </>
               )}
-              {!isLastChapter && !isReviewMode && (
-                <Tooltip content="快捷键：enter">
-                  <button
-                    className={`{ isLastChapter ? 'cursor-not-allowed opacity-50' : ''} my-btn-primary h-12 text-base font-bold `}
-                    type="button"
-                    onClick={nextButtonHandler}
-                    title="下一章节"
-                  >
-                    下一章节
-                  </button>
-                </Tooltip>
+              {isDailyReview && !!reviewResult?.moreCount && (
+                <MoreReviewButton total={reviewResult.moreCount} className={`${OUTLINE_BUTTON} ${LARGE}`} />
               )}
-
-              {isReviewMode && (
+              {isReviewMode && <ReviewMoreButton className={`${OUTLINE_BUTTON} ${LARGE}`} />}
+              {isReviewMode ? (
                 <button
-                  className="my-btn-primary h-12 text-base font-bold"
+                  className={`gap-2 ${PRIMARY_BUTTON} ${LARGE}`}
                   type="button"
                   onClick={onNavigateToGallery}
-                  title="练习其他章节"
+                  aria-label={t('result.others')}
                 >
-                  练习其他章节
+                  {t('result.others')}
+                  <kbd className="font-sans text-xs font-normal opacity-75">Enter</kbd>
+                </button>
+              ) : isDailyReview && previous ? (
+                <button className={`gap-2 ${PRIMARY_BUTTON} ${LARGE}`} type="button" onClick={nextButtonHandler}>
+                  <span className="max-w-[16rem] truncate">{t('dailyReview.continue', { name: previous.name })}</span>
+                  <kbd className="font-sans text-xs font-normal opacity-75">Enter</kbd>
+                </button>
+              ) : isLastChapter && listPage ? (
+                <button
+                  className={`gap-2 ${PRIMARY_BUTTON} ${LARGE}`}
+                  type="button"
+                  onClick={nextButtonHandler}
+                  aria-label={t(listPage.back)}
+                >
+                  {t(listPage.back)}
+                  <kbd className="font-sans text-xs font-normal opacity-75">Enter</kbd>
+                </button>
+              ) : isLastChapter ? (
+                <button
+                  className={`gap-2 ${PRIMARY_BUTTON} ${LARGE}`}
+                  type="button"
+                  onClick={nextButtonHandler}
+                  aria-label={t('result.otherDictionary')}
+                >
+                  {t('result.otherDictionary')}
+                  <kbd className="font-sans text-xs font-normal opacity-75">Enter</kbd>
+                </button>
+              ) : (
+                <button
+                  className={`gap-2 ${PRIMARY_BUTTON} ${LARGE}`}
+                  type="button"
+                  onClick={nextButtonHandler}
+                  aria-label={t('result.next')}
+                >
+                  {t('result.next')}
+                  <kbd className="font-sans text-xs font-normal opacity-75">Enter</kbd>
                 </button>
               )}
             </div>
-          </div>
+          </section>
         </div>
       </Transition>
     </div>

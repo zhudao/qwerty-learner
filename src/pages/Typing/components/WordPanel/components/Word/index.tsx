@@ -1,56 +1,109 @@
 import type { WordUpdateAction } from '../InputHandler'
 import InputHandler from '../InputHandler'
+import Phonetic from '../Phonetic'
+import KnownWord from './KnownWord'
 import Letter from './Letter'
 import Notation from './Notation'
-import { TipAlert } from './TipAlert'
+import SaveWord from './SaveWord'
 import style from './index.module.css'
 import { initialWordState } from './type'
 import type { WordState } from './type'
-import Tooltip from '@/components/Tooltip'
 import type { WordPronunciationIconRef } from '@/components/WordPronunciationIcon'
 import { WordPronunciationIcon } from '@/components/WordPronunciationIcon'
+import { ICON_BUTTON } from '@/components/ui/styles'
 import { EXPLICIT_SPACE } from '@/constants'
+import { useActionHotkey, useHoldHotkey } from '@/hooks/useActionHotkey'
 import useKeySounds from '@/hooks/useKeySounds'
 import { isRepeatSpacePending } from '@/pages/Typing/repeatSpace'
 import { TypingContext, TypingStateActionType } from '@/pages/Typing/store'
 import {
+  activeDictationConfigAtom,
   currentChapterAtom,
   currentDictInfoAtom,
+  errorHandleConfigAtom,
+  hotkeyConfigAtom,
   isIgnoreCaseAtom,
+  isKunreiShikiEnabledAtom,
   isShowAnswerOnHoverAtom,
   isTextSelectableAtom,
+  phoneticConfigAtom,
+  pronunciationConfigAtom,
   pronunciationIsOpenAtom,
-  wordDictationConfigAtom,
+  wordCompletionPauseConfigAtom,
 } from '@/store'
 import type { Word } from '@/typings'
-import { CTRL, getUtcStringForMixpanel, isImeText, straightenQuotes } from '@/utils'
+import { getUtcStringForMixpanel, isImeText, straightenQuotes, withoutAccent } from '@/utils'
 import { useSaveWordRecord } from '@/utils/db'
+import { formatHotkey, withHotkey } from '@/utils/hotkeys'
+import { hepburnToKunreiShiki, matchRomajiInput } from '@/utils/kana'
 import { useAtomValue } from 'jotai'
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useImmer } from 'use-immer'
+
+/** How long a finished word waits for its pronunciation to end, on top of the pause, in milliseconds. */
+const MAX_SOUND_WAIT = 3000
+
+/** Sentences longer than this use smaller letters, so that they stay within a few lines. */
+const LONG_TEXT_LENGTH = 40
+
+/** Each part keeps the space that follows it. */
+function splitAtSpaces(text: string): { text: string; start: number }[] {
+  const parts: { text: string; start: number }[] = []
+  let start = 0
+  while (start < text.length) {
+    const space = text.indexOf(EXPLICIT_SPACE, start)
+    const end = space === -1 ? text.length : space + 1
+    parts.push({ text: text.slice(start, end), start })
+    start = end
+  }
+  return parts
+}
 
 const vowelLetters = ['A', 'E', 'I', 'O', 'U']
 
-export default function WordComponent({ word, onFinish }: { word: Word; onFinish: () => void }) {
+function getHeadword(word: Word, isKunreiShiki: boolean): string {
+  try {
+    const headword = word.name.replace(/ /g, EXPLICIT_SPACE).replace(/…/g, '..')
+    return isKunreiShiki ? hepburnToKunreiShiki(headword) : headword
+  } catch (e) {
+    console.error('word.name is not a string', word)
+    return ''
+  }
+}
+
+type WordComponentProps = {
+  word: Word
+  onFinish: () => void
+  onMarkedKnown: (word: Word) => void
+}
+
+export default function WordComponent({ word, onFinish, onMarkedKnown }: WordComponentProps) {
+  const { t } = useTranslation()
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state, dispatch } = useContext(TypingContext)!
+  const phoneticConfig = useAtomValue(phoneticConfigAtom)
   const [wordState, setWordState] = useImmer<WordState>(structuredClone(initialWordState))
 
-  const wordDictationConfig = useAtomValue(wordDictationConfigAtom)
+  const wordDictationConfig = useAtomValue(activeDictationConfigAtom)
   const isTextSelectable = useAtomValue(isTextSelectableAtom)
   const isIgnoreCase = useAtomValue(isIgnoreCaseAtom)
+  const canCorrectInput = useAtomValue(errorHandleConfigAtom).type === 'continue'
+  const completionPauseConfig = useAtomValue(wordCompletionPauseConfigAtom)
   const isShowAnswerOnHover = useAtomValue(isShowAnswerOnHoverAtom)
+  const hotkeyConfig = useAtomValue(hotkeyConfigAtom)
   const saveWordRecord = useSaveWordRecord()
   // const wordLogUploader = useMixPanelWordLogUploader(state)
   const [playKeySound, playBeepSound, playHintSound] = useKeySounds()
   const pronunciationIsOpen = useAtomValue(pronunciationIsOpenAtom)
+  const isLoopPronunciation = useAtomValue(pronunciationConfigAtom).isLoop
   const [isHoveringWord, setIsHoveringWord] = useState(false)
   const currentLanguage = useAtomValue(currentDictInfoAtom).language
   const currentLanguageCategory = useAtomValue(currentDictInfoAtom).languageCategory
+  const isKunreiShikiEnabled = useAtomValue(isKunreiShikiEnabledAtom)
   const currentChapter = useAtomValue(currentChapterAtom)
 
-  const [showTipAlert, setShowTipAlert] = useState(false)
+  const [isOftenWrong, setIsOftenWrong] = useState(false)
   const [showImeTip, setShowImeTip] = useState(false)
   const imeTipTimerRef = useRef<number>()
   // These languages are typed in Latin or ASCII. A CJK IME character is noise
@@ -66,11 +119,21 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
   useEffect(() => {
     return () => window.clearTimeout(imeTipTimerRef.current)
   }, [])
+
+  useEffect(() => setIsOftenWrong(false), [word])
+
   const wordPronunciationIconRef = useRef<WordPronunciationIconRef>(null)
+  /** The input length that has been judged. A shorter input means that the user deleted letters. */
+  const judgedLengthRef = useRef(0)
+  const isPausedOnFinishRef = useRef(false)
+  /** Set while the finished word stays on show and practice is running. */
+  const finishPauseRef = useRef<(() => void) | null>(null)
+  const onFinishRef = useRef(onFinish)
+  onFinishRef.current = onFinish
   const saveWordRecordRef = useRef(saveWordRecord)
   saveWordRecordRef.current = saveWordRecord
   const pendingRecordRef = useRef({
-    word: word.name,
+    word,
     wrongCount: 0,
     letterTimeArray: [] as number[],
     letterMistake: {} as WordState['letterMistake'],
@@ -81,18 +144,21 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     if (pending.saved || pending.wrongCount <= 0) return
     pending.saved = true
     saveWordRecordRef.current({
-      word: pending.word,
+      word: pending.word.name,
       wrongCount: pending.wrongCount,
       letterTimeArray: pending.letterTimeArray.slice(),
       letterMistake: structuredClone(pending.letterMistake),
     })
   }
 
-  useEffect(() => {
+  // From here on, everything that a key changes is a layout effect. It settles before the next key:
+  // a later effect would lose or misjudge a letter when the page renders slowly.
+  useLayoutEffect(() => {
     const pending = pendingRecordRef.current
-    if (pending.word !== word.name) {
+    // Two words in a row can have the same name, so the names are not compared.
+    if (pending.word !== word) {
       pendingRecordRef.current = {
-        word: word.name,
+        word,
         wrongCount: 0,
         letterTimeArray: [],
         letterMistake: {},
@@ -102,7 +168,7 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     }
 
     pendingRecordRef.current = {
-      word: word.name,
+      word,
       wrongCount: wordState.wrongCount,
       letterTimeArray: wordState.letterTimeArray,
       letterMistake: wordState.letterMistake,
@@ -110,36 +176,35 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     }
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       savePendingRecord()
     }
-  }, [state.chapterData.index, word.name])
+  }, [state.chapterData.index, word])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Skipping the last word finishes the chapter without changing its name.
     if (!state.isFinished) return
     savePendingRecord()
   }, [state.isFinished])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // run only when word changes
-    let headword = ''
-    try {
-      headword = word.name.replace(new RegExp(' ', 'g'), EXPLICIT_SPACE)
-      headword = headword.replace(new RegExp('…', 'g'), '..')
-    } catch (e) {
-      console.error('word.name is not a string', word)
-      headword = ''
-    }
-
+    const headword = getHeadword(word, currentLanguage === 'romaji' && isKunreiShikiEnabled)
     const newWordState = structuredClone(initialWordState)
     newWordState.displayWord = headword
     newWordState.letterStates = new Array(headword.length).fill('normal')
     newWordState.startTime = getUtcStringForMixpanel()
     newWordState.randomLetterVisible = headword.split('').map(() => Math.random() > 0.4)
     setWordState(newWordState)
-  }, [word, setWordState])
+  }, [word, setWordState, currentLanguage, isKunreiShikiEnabled])
+
+  const isWaitingForCorrection =
+    canCorrectInput &&
+    !wordState.isFinished &&
+    wordState.displayWord.length > 0 &&
+    wordState.inputWord.length >= wordState.displayWord.length &&
+    wordState.letterStates.includes('wrong')
 
   const updateInput = useCallback(
     (updateAction: WordUpdateAction) => {
@@ -151,7 +216,33 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
             return
           }
 
+          if (wordState.isFinished) {
+            // The word is on show before the next one. Space moves on at once.
+            if (updateAction.value === ' ') {
+              updateAction.event.preventDefault()
+              finishPauseRef.current?.()
+            }
+            return
+          }
+
           if (wordState.hasWrong) return
+          // A full word with a mistake waits for Backspace.
+          if (isWaitingForCorrection) {
+            if (updateAction.value === ' ') updateAction.event.preventDefault()
+            playBeepSound()
+            return
+          }
+
+          // Space skips the pause. Pressed a moment late, it is not a mistake in the next word.
+          if (
+            completionPauseConfig.isOpen &&
+            updateAction.value === ' ' &&
+            wordState.inputWord.length === 0 &&
+            wordState.displayWord[0] !== EXPLICIT_SPACE
+          ) {
+            updateAction.event.preventDefault()
+            return
+          }
 
           if (updateAction.value === ' ') {
             updateAction.event.preventDefault()
@@ -165,11 +256,33 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
           }
           break
 
+        case 'delete':
+          if (!canCorrectInput || wordState.isFinished) return
+
+          setWordState((state) => {
+            if (state.inputWord.length === 0) return
+            state.inputWord = state.inputWord.slice(0, -updateAction.length)
+            const start = state.inputWord.length
+            state.letterStates = state.letterStates.map((letterState, index) => (index < start ? letterState : 'normal'))
+            state.letterTimeArray = state.letterTimeArray.slice(0, start)
+          })
+          break
+
         default:
           console.warn('unknown update type', updateAction)
       }
     },
-    [wordState.hasWrong, setWordState],
+    [
+      canCorrectInput,
+      completionPauseConfig.isOpen,
+      isWaitingForCorrection,
+      playBeepSound,
+      wordState.hasWrong,
+      wordState.isFinished,
+      wordState.inputWord.length,
+      wordState.displayWord,
+      setWordState,
+    ],
   )
 
   const handleUpdateInput = useCallback(
@@ -201,33 +314,45 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     setIsHoveringWord(checked)
   }, [])
 
-  useHotkeys(
-    'tab',
-    () => {
-      handleHoverWord(true)
-    },
-    { enableOnFormTags: true, preventDefault: true },
-    [],
-  )
+  // In dictation, a word that needs a look at the answer is not remembered.
+  const isPeekedRef = useRef(false)
+  useLayoutEffect(() => {
+    isPeekedRef.current = false
+  }, [word])
+  useLayoutEffect(() => {
+    if (isHoveringWord && isShowAnswerOnHover && wordDictationConfig.isOpen && state.isTyping && !wordState.isFinished) {
+      isPeekedRef.current = true
+    }
+  }, [word, isHoveringWord, isShowAnswerOnHover, wordDictationConfig.isOpen, state.isTyping, wordState.isFinished])
 
-  useHotkeys(
-    'tab',
-    () => {
-      handleHoverWord(false)
-    },
-    { enableOnFormTags: true, keyup: true, preventDefault: true },
-    [],
-  )
-  useHotkeys(
-    'ctrl+j',
-    () => {
-      if (state.isTyping) {
-        wordPronunciationIconRef.current?.play()
-      }
-    },
-    [state.isTyping],
-    { enableOnFormTags: true, preventDefault: true },
-  )
+  // A word that was on show at first was not typed from memory, even when dictation is on at its end.
+  const wasShownRef = useRef(false)
+  useLayoutEffect(() => {
+    wasShownRef.current = false
+  }, [word])
+  useLayoutEffect(() => {
+    if (!wordDictationConfig.isOpen && state.isTyping && !wordState.isFinished) wasShownRef.current = true
+  }, [word, wordDictationConfig.isOpen, state.isTyping, wordState.isFinished])
+
+  // The time of a pause is not typing time.
+  const pausedAtRef = useRef<number>()
+  useLayoutEffect(() => {
+    if (!state.isTyping) {
+      pausedAtRef.current = Date.now()
+      return
+    }
+    if (pausedAtRef.current === undefined) return
+    const pause = Date.now() - pausedAtRef.current
+    pausedAtRef.current = undefined
+    setWordState((state) => {
+      state.letterTimeArray = state.letterTimeArray.map((time) => time + pause)
+    })
+  }, [state.isTyping, setWordState])
+
+  useHoldHotkey('peek', handleHoverWord)
+  useActionHotkey('pronounce', () => {
+    if (state.isTyping) wordPronunciationIconRef.current?.play()
+  })
 
   const getLetterVisible = useCallback(
     (index: number) => {
@@ -236,12 +361,12 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
       if (wordDictationConfig.isOpen) {
         if (wordDictationConfig.type === 'hideAll') return false
 
-        const letter = wordState.displayWord[index]
+        const letter = withoutAccent(wordState.displayWord[index]).toUpperCase()
         if (wordDictationConfig.type === 'hideVowel') {
-          return vowelLetters.includes(letter.toUpperCase()) ? false : true
+          return !vowelLetters.includes(letter)
         }
         if (wordDictationConfig.type === 'hideConsonant') {
-          return vowelLetters.includes(letter.toUpperCase()) ? true : false
+          return vowelLetters.includes(letter)
         }
         if (wordDictationConfig.type === 'randomHide') {
           return wordState.randomLetterVisible[index]
@@ -260,8 +385,12 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     ],
   )
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const inputLength = wordState.inputWord.length
+    const isDeleting = inputLength < judgedLengthRef.current
+    judgedLengthRef.current = inputLength
+    if (isDeleting) return
+
     /**
      * TODO: 当用户输入错误时，会报错
      * Cannot update a component (`App`) while rendering a different component (`WordComponent`). To locate the bad setState() call inside `WordComponent`, follow the stack trace as described in https://reactjs.org/link/setstate-in-render
@@ -276,17 +405,35 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     const correctChar = wordState.displayWord[inputLength - 1]
     let isEqual = false
     if (inputChar != undefined && correctChar != undefined) {
-      isEqual = isIgnoreCase ? inputChar.toLowerCase() === correctChar.toLowerCase() : inputChar === correctChar
+      const isSame = (expected: string) => (isIgnoreCase ? inputChar.toLowerCase() === expected.toLowerCase() : inputChar === expected)
+      isEqual = isSame(correctChar) || (currentLanguage === 'en' && isSame(withoutAccent(correctChar)))
     }
+
+    const hasMistakeBefore = canCorrectInput && wordState.letterStates.slice(0, inputLength - 1).includes('wrong')
+    // After a mistake the input is no longer valid romaji, so the next letters are compared one by one.
+    // Match against the word itself. The displayed word follows the spelling typed so far.
+    const matchedSpelling =
+      currentLanguage === 'romaji' && !hasMistakeBefore
+        ? matchRomajiInput(getHeadword(word, isKunreiShikiEnabled), wordState.inputWord, isIgnoreCase)
+        : null
+    if (currentLanguage === 'romaji' && !hasMistakeBefore) isEqual = matchedSpelling !== null
+    const displayWord = matchedSpelling ?? wordState.displayWord
 
     if (isEqual) {
       // 输入正确时
       setWordState((state) => {
+        if (matchedSpelling !== null) {
+          state.displayWord = matchedSpelling
+          state.letterStates = matchedSpelling.split('').map((_, index) => (index < inputLength ? 'correct' : 'normal'))
+          while (state.randomLetterVisible.length < matchedSpelling.length) {
+            state.randomLetterVisible.push(Math.random() > 0.4)
+          }
+        }
         state.letterTimeArray.push(Date.now())
         state.correctCount += 1
       })
 
-      if (inputLength >= wordState.displayWord.length) {
+      if (inputLength >= displayWord.length && !hasMistakeBefore) {
         // 完成输入时
         setWordState((state) => {
           state.letterStates[inputLength - 1] = 'correct'
@@ -307,10 +454,14 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
       playBeepSound()
       setWordState((state) => {
         state.letterStates[inputLength - 1] = 'wrong'
-        state.hasWrong = true
         state.hasMadeInputWrong = true
         state.wrongCount += 1
-        state.letterTimeArray = []
+        if (canCorrectInput) {
+          state.letterTimeArray.push(Date.now())
+        } else {
+          state.hasWrong = true
+          state.letterTimeArray = []
+        }
 
         if (state.letterMistake[inputLength - 1]) {
           state.letterMistake[inputLength - 1].push(inputChar)
@@ -318,12 +469,12 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
           state.letterMistake[inputLength - 1] = [inputChar]
         }
 
-        const currentState = JSON.parse(JSON.stringify(state))
-        dispatch({ type: TypingStateActionType.REPORT_WRONG_WORD, payload: { letterMistake: currentState.letterMistake } })
+        // Only the new mistake: the chapter adds it to the ones it already has.
+        dispatch({ type: TypingStateActionType.REPORT_WRONG_WORD, payload: { letterMistake: { [inputLength - 1]: [inputChar] } } })
       })
 
       if (currentChapter === 0 && state.chapterData.index === 0 && wordState.wrongCount >= 3) {
-        setShowTipAlert(true)
+        setIsOftenWrong(true)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -345,7 +496,7 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
     }
   }, [wordState.hasWrong, setWordState])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!wordState.isFinished) return
 
     dispatch({ type: TypingStateActionType.SET_IS_SAVING_RECORD, payload: true })
@@ -357,17 +508,64 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
         wrongCount: wordState.wrongCount,
         letterTimeArray: wordState.letterTimeArray,
         letterMistake: wordState.letterMistake,
+        isPeeked: isPeekedRef.current,
+        dictation: wordDictationConfig.isOpen && !wasShownRef.current ? wordDictationConfig.type : undefined,
       })
     }
-    onFinish()
+    if (!completionPauseConfig.isOpen) {
+      onFinish()
+      return
+    }
+
+    isPausedOnFinishRef.current = true
+    dispatch({ type: TypingStateActionType.SET_IS_WORD_ON_SHOW, payload: true })
+    if (completionPauseConfig.isOpenPronunciation) wordPronunciationIconRef.current?.play()
+    return () => {
+      isPausedOnFinishRef.current = false
+      dispatch({ type: TypingStateActionType.SET_IS_WORD_ON_SHOW, payload: false })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wordState.isFinished])
+
+  useEffect(() => {
+    // The word stays while practice is paused, and the wait starts over when practice continues.
+    if (!wordState.isFinished || !isPausedOnFinishRef.current || !state.isTyping) return
+
+    let timer = 0
+    const finish = () => {
+      finishPauseRef.current = null
+      window.clearTimeout(timer)
+      onFinishRef.current()
+    }
+    const canWaitForSound = completionPauseConfig.isOpenPronunciation && !isLoopPronunciation
+    const deadline = Date.now() + completionPauseConfig.duration + MAX_SOUND_WAIT
+    const finishAfterSound = () => {
+      // The next word would cut the pronunciation off.
+      if (canWaitForSound && wordPronunciationIconRef.current?.isPlaying() && Date.now() < deadline) {
+        timer = window.setTimeout(finishAfterSound, 100)
+        return
+      }
+      finish()
+    }
+    timer = window.setTimeout(finishAfterSound, completionPauseConfig.duration)
+    finishPauseRef.current = finish
+    return () => {
+      finishPauseRef.current = null
+      window.clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wordState.isFinished, state.isTyping])
 
   useEffect(() => {
     if (wordState.wrongCount >= 4) {
       dispatch({ type: TypingStateActionType.SET_IS_SKIP, payload: true })
     }
   }, [wordState.wrongCount, dispatch])
+
+  let hint = ''
+  if (isWaitingForCorrection) hint = t('practice.correctMistake')
+  else if (showImeTip) hint = t('practice.imeTip')
+  else if (isOftenWrong && !wordState.isFinished) hint = t('practice.wrongRepeatedly')
 
   return (
     <>
@@ -379,42 +577,64 @@ export default function WordComponent({ word, onFinish }: { word: Word; onFinish
         {['romaji', 'hapin'].includes(currentLanguage) && word.notation && <Notation notation={word.notation} />}
         <div
           className={`tooltip-info relative w-fit bg-transparent p-0 leading-normal shadow-none dark:bg-transparent ${
-            wordDictationConfig.isOpen ? 'tooltip' : ''
+            wordDictationConfig.isOpen && isShowAnswerOnHover ? 'tooltip' : ''
           }`}
-          data-tip="按 Tab 快捷键显示完整单词"
+          data-tip={hotkeyConfig.peek ? t('practice.showWord', { key: formatHotkey(hotkeyConfig.peek) }) : t('practice.showWordOnHover')}
         >
           <div
             onMouseEnter={() => handleHoverWord(true)}
             onMouseLeave={() => handleHoverWord(false)}
-            className={`flex items-center ${isTextSelectable && 'select-all'} justify-center ${wordState.hasWrong ? style.wrong : ''}`}
+            className={`flex flex-wrap items-center ${isTextSelectable && 'select-all'} justify-center ${
+              wordState.hasWrong ? style.wrong : ''
+            }`}
           >
-            {wordState.displayWord.split('').map((t, index) => {
-              return <Letter key={`${index}-${t}`} letter={t} visible={getLetterVisible(index)} state={wordState.letterStates[index]} />
-            })}
+            {splitAtSpaces(wordState.displayWord).map(({ text, start }) => (
+              // A sentence breaks between its words. One word that is wider than the page breaks inside.
+              <span key={start} className="inline-flex max-w-full flex-wrap">
+                {text.split('').map((letter, offset) => {
+                  const index = start + offset
+                  return (
+                    <Letter
+                      key={`${index}-${letter}`}
+                      letter={letter}
+                      visible={getLetterVisible(index)}
+                      state={wordState.letterStates[index]}
+                      isSmall={wordState.displayWord.length > LONG_TEXT_LENGTH}
+                    />
+                  )
+                })}
+              </span>
+            ))}
           </div>
+        </div>
+        <div className="flex min-h-[2rem] items-center justify-center gap-1.5">
+          {phoneticConfig.isOpen && <Phonetic word={word} />}
           {pronunciationIsOpen && (
-            <div className="absolute -right-12 top-1/2 h-9 w-9 -translate-y-1/2 transform ">
-              <Tooltip content={`快捷键${CTRL} + J`}>
-                <WordPronunciationIcon
-                  word={word}
-                  lang={currentLanguage}
-                  autoPlay={state.isTyping}
-                  ref={wordPronunciationIconRef}
-                  className="h-full w-full"
-                />
-              </Tooltip>
-            </div>
+            <WordPronunciationIcon
+              word={word}
+              lang={currentLanguage}
+              autoPlay={state.isTyping}
+              canUsePreloaded
+              ref={wordPronunciationIconRef}
+              label={t('common.playPronunciation')}
+              tooltip={withHotkey(t('common.playPronunciation'), hotkeyConfig.pronounce)}
+              className={ICON_BUTTON}
+              iconClassName="h-[18px] w-[18px]"
+            />
           )}
+          <SaveWord word={word} isTyping={state.isTyping} />
+          <KnownWord word={word} isTyping={state.isTyping} onMarked={onMarkedKnown} />
         </div>
       </div>
-      <TipAlert className="fixed bottom-10 right-3" show={showTipAlert} setShow={setShowTipAlert} />
-      <TipAlert
-        className="fixed bottom-10 left-4"
-        show={showImeTip}
-        setShow={setShowImeTip}
-        title="请关闭输入法"
-        description="这次输入已忽略，不计错，练习也不会暂停。"
-      />
+      {hint && (
+        // Placed below the translation by the word panel, so that the word does not move.
+        <p
+          role="status"
+          className="absolute left-1/2 top-full mt-3 w-max max-w-[calc(100vw-4rem)] -translate-x-1/2 text-center text-sm text-gray-500 dark:text-gray-400"
+        >
+          {hint}
+        </p>
+      )}
     </>
   )
 }

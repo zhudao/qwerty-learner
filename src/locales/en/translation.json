@@ -1,0 +1,813 @@
+{
+  "app": {
+    "pageTitle": "Qwerty Learner — Vocabulary and typing practice for keyboard workers"
+  },
+  "chapter": {
+    "name": "Chapter {{number}}"
+  },
+  "common": {
+    "close": "Close",
+    "closeDialog": "Close dialog",
+    "wordCount": "{{total}} words",
+    "retry": "Try again",
+    "backToPractice": "Back to practice",
+    "previous": "Previous",
+    "next": "Next",
+    "playPronunciation": "Play pronunciation",
+    "pronunciationFailed": "The pronunciation could not be loaded. Check your connection",
+    "pageFailed": "This page could not be loaded",
+    "pageFailedDetail": "Check your connection, then refresh. Your practice records are safe.",
+    "reload": "Refresh"
+  },
+  "donate": {
+    "reasons": {
+      "receipt": {
+        "title": "Your total: ¥0. Open source and non-profit.",
+        "detail": "I pay for the servers and maintain it for free. Your support helps the next learner get a ¥0 receipt.",
+        "thanks": "The next learner's receipt will still say ¥0.\nYou are part of that.",
+        "about": "Open source · Non-profit",
+        "words": "{{words, number}} words",
+        "free": "¥0",
+        "membership": "Membership",
+        "ads": "Ads watched",
+        "noAds": "0",
+        "server": "Servers",
+        "developer": "Developer pays",
+        "total": "Your total"
+      },
+      "server": {
+        "title": "Open source and non-profit, not free to run.",
+        "detail": "I pay for the servers and maintain it for free. Your support goes to the servers first.",
+        "thanks": "Your support goes to the servers first.\nThis picture was made for you. The next one may be different.",
+        "running": "Qwerty is running, day {{days, number}}",
+        "server": "Servers",
+        "developer": "Paid by the developer",
+        "upkeep": "Maintenance",
+        "spareTime": "Spare time, unpaid",
+        "income": "Ads and memberships",
+        "none": "¥0"
+      },
+      "light": {
+        "title": "Open source, non-profit, lit by its users.",
+        "detail": "I pay for the servers and maintain it for free. With each supporter, it stays lit a little longer.",
+        "thanks": "The light we kept for you is on.\nThis picture was made for you. The next one may be different.",
+        "label": "This one is for you"
+      },
+      "again": {
+        "title": "Qwerty has stayed free for {{days, number}} more days since your support.",
+        "titleToday": "Thank you for your support. Your light is still on.",
+        "detail": "Thank you. It is still open source and non-profit, and I still pay for the servers. If you like, you can add another light.",
+        "detailToday": "Qwerty is still open source and non-profit, and I still pay for the servers.",
+        "thanks": "It is good to have you here.\nThis picture was made for you. The next one may be different."
+      }
+    },
+    "manual": {
+      "title": "Add a light to the town",
+      "detail": "The town grows as you practice."
+    },
+    "scenes": {
+      "dictionary": {
+        "title": "You finished {{name}}",
+        "detail": "All {{chapters}} chapters, from start to end. Congratulations!"
+      },
+      "words": {
+        "title": "{{words, number}} words lit up a town",
+        "detail": "In {{days, number}} days, typed letter by letter."
+      },
+      "streak": {
+        "title": "{{streak}} days in a row",
+        "detail": "That is not easy, and you did it."
+      },
+      "days": {
+        "title": "Day {{days, number}} of practice",
+        "detail": "You have practiced {{words, number}} words so far."
+      },
+      "accuracy": {
+        "title": "Accuracy up by {{gain}} points",
+        "detail": "{{before}}% on average in the {{count}} chapters before, {{now}}% in this one."
+      },
+      "speed": {
+        "title": "{{gain}}% faster",
+        "detail": "{{before}} WPM on average in the {{count}} chapters before, {{now}} in this one."
+      },
+      "perfect": {
+        "title": "Not a single mistake",
+        "detail": "All {{words}} words right the first time."
+      },
+      "chapters": {
+        "title": "{{chapters, number}} chapters done",
+        "detail": "You typed every one of them."
+      }
+    },
+    "chooseAmount": "Choose an amount (RMB)",
+    "custom": "Any",
+    "amounts": {
+      "6": "¥6, a small lamp",
+      "12": "¥12, a lit window",
+      "36": "¥36, a lit house",
+      "50": "¥50, a lighthouse and a special picture",
+      "66": "¥66, a lighthouse and a special picture",
+      "custom": "Enter the amount when you pay"
+    },
+    "alipay": "Alipay",
+    "weChat": "WeChat",
+    "later": "Not now",
+    "confirm": "I donated",
+    "mute": "Do not remind me for {{days}} days",
+    "thanks": "The light is on. Thank you!",
+    "saveCard": "Save the picture",
+    "done": "Done",
+    "openCard": "View my picture",
+    "hint": "You get a picture to keep. It may be different every time.",
+    "goodbye": "No problem. The town keeps a light on for you.",
+    "picture": "Picture to keep",
+    "saveFailed": "The picture was not saved. Please try again.",
+    "longPress": "Press and hold the picture to save it.",
+    "phone": {
+      "payWithAlipay": "Pay ¥{{amount}} with Alipay",
+      "openAlipay": "Open Alipay and enter an amount",
+      "weChat": "For WeChat, open this link on a computer and scan the code there. WeChat may not accept a code from your photos.",
+      "scan": "Or scan with another phone:",
+      "otherBrowser": "If Alipay does not open, open this page in the browser of your phone."
+    },
+    "manualOnPhone": {
+      "title": "Add a light to the town",
+      "detail": "Every donation lights up a lamp."
+    }
+  },
+  "footer": {
+    "vscodeDescription": "We built a VS Code extension based on your suggestions. Start it in any file with one click and practice whenever you like. Words appear in the status bar, and the extension intercepts your typing so the open document is not changed.",
+    "vscodeGithub": "GitHub project",
+    "vscodeMarketplace": "VS Code Marketplace",
+    "communityJoin": "In our user group you can talk to the developers, share your experience and suggestions, help us improve, and hear about updates early.",
+    "communityInvite": "Your feedback is what keeps us improving. Join the group and help us build a better Qwerty Learner!",
+    "communityThanks": "Thank you again for your support!",
+    "redBookFollow": "Follow us on Xiaohongshu for news and updates, and to share your experience and suggestions with us.",
+    "redBookInvite": "Your feedback is what keeps us improving. Follow our Xiaohongshu account and help us build a better Qwerty Learner!",
+    "redBookScan": "Tip: In Xiaohongshu, open “Me”, tap ☰ in the top left corner, then choose Scan",
+    "about": "Qwerty Learner is an open source project that aims to offer a reliable, high-quality typing practice tool.",
+    "vscodeTitle": "VS Code extension",
+    "communityTitle": "User community",
+    "redBookTitle": "Xiaohongshu community",
+    "links": {
+      "about": "About Qwerty Learner",
+      "redBook": "Xiaohongshu",
+      "community": "WeChat group",
+      "vsc": "VS Code extension",
+      "donate": "Support us",
+      "email": "Email",
+      "friendLinks": "Friend links",
+      "chinaMirror": "China mirror"
+    }
+  },
+  "analysis": {
+    "title": "Statistics",
+    "empty": "No practice data yet",
+    "emptyDetail": "Finish a chapter to see your words, your speed and your accuracy here.",
+    "loading": "Reading your practice records…",
+    "loadFailedDetail": "Refresh the page to try again.",
+    "seconds": "{{value}} s",
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "groups": {
+      "words": "Words",
+      "practice": "Practice",
+      "speed": "Speed",
+      "keyboard": "Keyboard"
+    },
+    "dotsLabel": "A dot for every word you have practiced",
+    "stage": {
+      "0": "To review",
+      "1": "Learning",
+      "2": "Learned"
+    },
+    "stageDetail": {
+      "0": "Not yet right again on a later day, or mistyped since",
+      "1": "Right again on a later day, not learned yet",
+      "2": "Right again after at least 1, 2, 4 and 7 days in turn"
+    },
+    "words": {
+      "title": "Words practiced: {{total}}",
+      "remembered": "{{total}} were right again on a later day. ",
+      "note": "Every dot is a word, in the order you first practiced them.",
+      "stages": "A word is learned once it was right at once after at least 1, 2, 4 and 7 days in turn. A mistake or a look at the answer starts it over. Typing a word you can see counts too."
+    },
+    "totals": {
+      "letters": "Letters typed",
+      "time": "Time in finished practice",
+      "hours": "hours",
+      "minutes": "minutes",
+      "clean": "Words never mistyped"
+    },
+    "growth": {
+      "title": "How your words added up",
+      "added": "New words in the past four weeks: {{total}}",
+      "note": "The lower layer is the words that were right again on a later day.",
+      "tip": "{{date}}\nPracticed: {{total}}\nLearning: {{learning}}, learned: {{remembered}}"
+    },
+    "recall": {
+      "title": "After {{gap}}, {{share}} are still right",
+      "note": "How often a word was right at once after some days without it, typed by sight or from memory.",
+      "gaps": ["1 day", "2 to 3 days", "4 to 7 days", "8 to 15 days", "16 to 30 days", "over a month"],
+      "shortGaps": ["1 d", "2–3 d", "4–7 d", "8–15 d", "16–30 d", "30+ d"],
+      "tip": "After {{gap}}\n{{share}} of {{total}} were right at once"
+    },
+    "chapters": {
+      "title": "Your dictionaries",
+      "note": "Every square is a chapter. The stronger the color, the more words were right at once. Click one to practice it.",
+      "count": "{{done}} / {{total}} chapters",
+      "unfinished": "Not finished yet",
+      "share": "{{share}} of the words right at once",
+      "showAll": "Show all {{total}}"
+    },
+    "calendar": {
+      "label": "Practice calendar, choose a day with the arrow keys",
+      "words": "Words practiced: {{total}}",
+      "none": "No practice"
+    },
+    "day": {
+      "today": "Today",
+      "words": "Words: {{total}}",
+      "minutes": ", {{total}} min in finished practice",
+      "review": "{{name}} (review)",
+      "chapters": "{{name}}, {{total}} chapters",
+      "mistakes": "Mistyped"
+    },
+    "practice": {
+      "title": "Days with practice: {{total}}",
+      "note": "Since {{date}}.",
+      "recent": " Days in the past week: {{days}}.",
+      "range": "Time range",
+      "pastYear": "Past year"
+    },
+    "hours": {
+      "mostly": "You mostly practice from {{start}} to {{end}}",
+      "most": "Your busiest hours: {{start}} to {{end}}",
+      "note": "{{share}} of your words are from these hours. A larger circle means more words.",
+      "words": "Words typed: {{total}}"
+    },
+    "speed": {
+      "empty": "Speed and accuracy",
+      "emptyNote": "After a few more weeks, your progress will show up here.",
+      "faster": "{{value}} WPM faster than at first",
+      "recent": "Your recent speed is {{value}} WPM",
+      "change": "{{first}} on average in your first {{weeks}} weeks, {{recent}} in the latest {{weeks}}. ",
+      "note": "WPM is words per minute, as on the results screen.",
+      "weekly": "Speed by week",
+      "best": "Your best week had {{value}} WPM. Weeks with fewer than 20 words are left out.",
+      "week": "Week of {{date}}"
+    },
+    "accuracy": {
+      "title": "Accuracy",
+      "better": "Your accuracy went up",
+      "betterToo": "Your accuracy went up too",
+      "note": "{{first}} on average in your first {{weeks}} weeks, {{recent}} in the latest {{weeks}}."
+    },
+    "pairs": {
+      "title": "Fastest pair: {{fast}}, slowest pair: {{slow}}",
+      "note": "The usual time from the first letter to the second one.",
+      "fast": "Fastest",
+      "slow": "Slowest"
+    },
+    "pauses": {
+      "title": "You pause inside these words",
+      "note": "A longer line is a longer pause. Only longer words that you practiced at least twice.",
+      "tip": "{{time}} on average"
+    },
+    "hands": {
+      "0": "Left ",
+      "1": "Right "
+    },
+    "fingers": ["pinky", "ring", "middle", "index", "index", "middle", "ring", "pinky"],
+    "keys": {
+      "mode": "What the keyboard shows",
+      "missRate": "Mistakes",
+      "time": "Slow keys",
+      "missed": "{{letter}} is your most mistyped key",
+      "missedNote": "About {{total}} in 100 are wrong. ",
+      "missedFinger": "By standard touch typing, the finger that slips most often: {{finger}}.",
+      "slowest": "{{letter}} is your slowest key",
+      "slowestNote": "It usually takes {{time}} after the letter before it. ",
+      "slowestFinger": "By standard touch typing, the slowest finger: {{finger}}.",
+      "fewMistakes": "Very few mistakes",
+      "fewMistakesNote": "A letter with 3 or more mistakes will be marked here.",
+      "tip": "{{total}} times in your words\nAbout {{rate}} wrong, usually {{time}}",
+      "rare": "Not typed often enough yet"
+    },
+    "mixUps": {
+      "title": "Keys you mix up",
+      "note": "The right key is on the left, the one you hit on the right.",
+      "count": "{{total}}×"
+    },
+    "mistakes": {
+      "title": "Words you mistyped",
+      "note": "Most mistakes first, without the words you have learned.",
+      "tip": "Mistakes: {{total}}",
+      "practice": "Practice these {{total}}"
+    }
+  },
+  "word": {
+    "word": "Word",
+    "translation": "Translation",
+    "mistakes": "Mistakes",
+    "dictionary": "Dictionary"
+  },
+  "errorBook": {
+    "back": "Back to mistake book",
+    "preparing": "Preparing...",
+    "practiceFailed": "A dictionary could not be loaded. Check your connection and try again",
+    "nothingToPractice": "These words are no longer in their dictionaries, so they can't be practiced",
+    "exportFailed": "Export failed. Please try again",
+    "exporting": "Exporting...",
+    "export": "Export",
+    "loadFailed": "Failed to load data",
+    "averageTime": "Avg. time",
+    "practiceCount": "Practiced",
+    "correctCount": "Correct",
+    "sort": {
+      "label": "Sort by",
+      "desc": "Most mistakes",
+      "asc": "Fewest mistakes",
+      "none": "Practice time"
+    },
+    "empty": "No mistakes yet",
+    "emptyDetail": "Words you mistype while you practice are saved here.",
+    "deleted": "Deleted the practice records of “{{word}}”",
+    "openDetail": "View the details of {{word}}",
+    "detail": "Details of {{word}}",
+    "mistakeCount_one": "{{count}} mistake",
+    "mistakeCount_other": "{{count}} mistakes",
+    "deleteWord": "Delete the mistakes of {{word}}",
+    "delete": "Delete mistakes",
+    "pagination": "Previous and next mistakes",
+    "previousWord": "Previous mistake",
+    "nextWord": "Next mistake"
+  },
+  "friendLinks": {
+    "items": {
+      "ez": {
+        "title": "ez Vocabulary",
+        "description": "A minimalist app for learning English words, with a challenging recall mode. No sign-up needed: download it and start"
+      },
+      "kai": {
+        "description": "Kai's personal blog, with technical articles, thoughts on life and a few fun side projects"
+      },
+      "webWorker": {
+        "title": "Web Worker, a podcast for front-end developers",
+        "description": "A Chinese-language podcast where a few front-end developers chat about news, careers, technology choices and anything else related to web development."
+      }
+    },
+    "title": "Friend links",
+    "contact": "Want to add your link? Email "
+  },
+  "gallery": {
+    "continue": "Continue {{name}}",
+    "practiced": "{{times}}×",
+    "inProgress": "Word {{word}}",
+    "mistypedLetters": "Mistyped letters",
+    "loadFailed": "Something went wrong. Try refreshing the page",
+    "noMistakes": "No data yet. Go and practice!",
+    "chapters": "Chapters",
+    "mistakes": "Mistakes",
+    "review": "Review",
+    "request": {
+      "title": "Want to add more dictionaries?",
+      "button": "Find more dictionaries",
+      "description": "If you can code a little, follow our <guide>dictionary guide</guide> (in Chinese) to add a new dictionary to this open source project. Contributions are very welcome!"
+    },
+    "reviewCreatedAt": "Created {{time}}",
+    "reviewMistakeCount": "Mistyped words in this dictionary: {{total}}",
+    "startReview": "Start review",
+    "startNewReview": "Start new review",
+    "reviewDescription": "Each review has up to {{total}} words. Frequent and recent mistakes come first, and words you have since typed correctly come last.",
+    "continueReview": "Continue",
+    "disclaimer": "The dictionaries in this project come from open source projects and community contributors, free of charge. We are grateful to every contributor and respect their intellectual property. The data is for personal study and research only, and any commercial use is strictly prohibited. If you own the copyright to any of it and believe our use infringes your rights, please contact us at the email address at the bottom of the site. Once we receive a valid complaint, we will remove the content or seek permission as quickly as possible. We also ask everyone who uses the data to respect the rights of copyright holders and follow all applicable laws. We do our best to keep the data lawful and accurate, but we cannot guarantee its accuracy, completeness, legality or reliability. You use it at your own risk.",
+    "title": "Dictionaries",
+    "content": "Content",
+    "current": "Practicing",
+    "progress": "{{done}} of {{total}} chapters practiced",
+    "search": {
+      "label": "Search dictionaries",
+      "placeholder": "Search dictionaries, such as IELTS or CET-4",
+      "clear": "Esc to clear",
+      "count_one": "{{count}} dictionary",
+      "count_other": "{{count}} dictionaries",
+      "keys": "Arrow keys to choose, Enter to open",
+      "noResults": "No dictionaries for “{{query}}”",
+      "tryKnownName": "Try a part of it:",
+      "tryExample": "Try the name of an exam, a textbook or a publisher:",
+      "examples": "IELTS|TOEFL|CET-4|Python"
+    },
+    "start": "Start practice",
+    "startAgain": "Practice again",
+    "finished": "Finished",
+    "words": "Words: {{words}}, chapters: {{chapters}}",
+    "firstWords": "First words: ",
+    "next": {
+      "volume": "Next: {{name}}",
+      "day": "Next: {{name}}",
+      "level": "Next: {{name}}"
+    },
+    "recent": {
+      "label": "Recent practice",
+      "continue": "Continue",
+      "continueName": "Continue {{name}}"
+    },
+    "tabs": "What you learn",
+    "shelves": "Category",
+    "disclaimerTitle": "Sources and copyright of the dictionaries",
+    "wordSeparator": ", ",
+    "nameWithNote": "{{name}} ({{note}})"
+  },
+  "language": {
+    "en": "English",
+    "ja": "Japanese",
+    "de": "German",
+    "kk": "Kazakh",
+    "id": "Indonesian",
+    "code": "Code"
+  },
+  "header": {
+    "switchDictionary": "Switch dictionary",
+    "switchChapter": "Switch chapter",
+    "reviewMode": "Mistake review",
+    "openErrorBook": "Open mistake book",
+    "statistics": "View statistics",
+    "fingerPositionTitle": "Recommended finger positions",
+    "loopTimes": "Times to practice each word",
+    "loopInfinite": "Unlimited",
+    "keySound": "Key sounds",
+    "effectSound": "Sound effects",
+    "loop": "Repeat each word",
+    "errorBook": "Mistake book",
+    "darkMode": "Dark mode",
+    "fingerPosition": "Finger positions",
+    "more": "More",
+    "dictation": "Dictation",
+    "translation": "Translation",
+    "loopOff": "Once",
+    "loopCount": "{{times}} times",
+    "wordList": "Word list",
+    "closeWordList": "Close the word list"
+  },
+  "pronunciation": {
+    "closed": "Sound off",
+    "togglePhonetic": "Show phonetics",
+    "toggleWord": "Read words aloud",
+    "toggleTranslation": "Read translations aloud",
+    "toggleLoop": "Repeat pronunciation",
+    "accent": "Accent",
+    "tip": "Press {{key}} to hear it again",
+    "title": "Pronunciation and phonetics"
+  },
+  "accent": {
+    "us": "American",
+    "uk": "British",
+    "de": "German",
+    "romaji": "Romaji",
+    "hapin": "Hapin",
+    "zh": "Mandarin",
+    "ja": "Japanese",
+    "kk": "Kazakh",
+    "id": "Indonesian"
+  },
+  "result": {
+    "author": "About the author",
+    "onlyWrong": "Nice work! Words missed: {{total}}",
+    "allCorrect": "Nice work! All correct!",
+    "readWord": "Pronounce {{word}}",
+    "accuracy": "Accuracy",
+    "time": "Time",
+    "dictation": "Dictation",
+    "repeat": "Repeat chapter",
+    "next": "Next chapter",
+    "others": "Practice other chapters",
+    "reviewMore": "Review {{total}} more",
+    "label": "Results",
+    "otherDictionary": "Choose another dictionary",
+    "space": "Space",
+    "closeHint": "Close and start this chapter again",
+    "exitReview": "Exit the review",
+    "someMistakes": "A few small slips. You can do better next time!",
+    "manyMistakes": "A tough chapter. Another round will help!",
+    "allSkipped": "All words were skipped, so there is no score",
+    "noMistakes": "Words typed: {{total}}, without a mistake",
+    "allSkippedAfterResume": "No words were typed after you continued",
+    "noMistakesAfterResume": "Words typed after you continued: {{total}}, without a mistake",
+    "countedAfterResume": "Counts only the words since you continued"
+  },
+  "settings": {
+    "advanced": {
+      "random": "Shuffle words",
+      "randomDescription": "Takes effect from the next chapter",
+      "neighbors": "Previous and next words",
+      "ignoreCase": "Ignore case",
+      "ignoreCaseDescription": "“hello” and “Hello” are both correct",
+      "selectText": "Allow text selection",
+      "showHint": "Show answers in dictation mode",
+      "showHintDescription": "Hover over the word",
+      "romajiDescription": "Show si, ti, tu instead of shi, chi, tsu. You can type either one",
+      "useKunrei": "Use Kunrei-shiki romaji",
+      "keepInput": "Keep mistakes",
+      "keepInputDescription": "Fix a mistake with Backspace, and move on once every letter is correct",
+      "pause": "Pause after each word",
+      "pauseDescription": "Pause for a moment before the next word. Press Space to continue right away",
+      "pauseDuration": "Pause length",
+      "pauseRead": "Read the word again during the pause",
+      "seconds": "{{seconds}} s",
+      "pauseReadDisabled": "Word pronunciation is off. Turn it on to use this",
+      "input": "Typing",
+      "display": "Display",
+      "chapter": "Chapter",
+      "showHintDescriptionWithHotkey": "Hover over the word, or hold {{key}}"
+    },
+    "data": {
+      "exportDescription": "Your practice records, saved words and known words are only stored in this browser, so back them up regularly. Import the backup to move to another device or browser. Please do not edit the exported file.",
+      "importDescription": "Importing <strong>completely replaces</strong> your current data and cannot be undone.",
+      "exportButton": "Export",
+      "importButton": "Import",
+      "backup": "Backup",
+      "exportProgress": "Export progress",
+      "importProgress": "Import progress",
+      "confirm": "Replace your current data with “{{file}}”?",
+      "confirmRecords": "Word records: {{current}} now, {{backup}} in the backup.",
+      "confirmWordBook": "Saved words: {{current}} now, {{backup}} in the backup.",
+      "confirmNoWordBook": "The backup has no saved words, so your current ones are kept.",
+      "confirmKnownWords": "Known words: {{current}} now, {{backup}} in the backup.",
+      "confirmNoKnownWords": "The backup has no known words, so your current ones are kept.",
+      "confirmImport": "Replace and import",
+      "cancel": "Cancel",
+      "imported": "Import complete",
+      "invalidFile": "“{{file}}” could not be read. Choose a backup file exported from here (.gz). Your current data has not changed.",
+      "importFailed": "The import failed. Refresh the page and try again.",
+      "exportFailed": "The export failed. Please try again."
+    },
+    "sound": {
+      "word": "Word pronunciation",
+      "volume": "Volume",
+      "rate": "Speed",
+      "translation": "Translation pronunciation",
+      "keySoundType": "Key sound type",
+      "keySound": "Key sounds",
+      "effectSound": "Sound effects",
+      "playKeySound": "Play a sound for each key",
+      "playEffectSound": "Play a sound when a word is right or wrong",
+      "timbre": "Sound",
+      "preview": "Listen"
+    },
+    "view": {
+      "font": "Font size",
+      "reset": "Reset font sizes",
+      "foreign": "Word",
+      "translation": "Translation",
+      "language": "Interface language",
+      "theme": "Theme"
+    },
+    "open": "Open settings",
+    "tabs": {
+      "sound": "Sound",
+      "advanced": "Practice",
+      "view": "Appearance",
+      "data": "Data",
+      "hotkeys": "Shortcuts"
+    },
+    "title": "Settings"
+  },
+  "share": {
+    "slogans": [
+      {
+        "word": "FAST",
+        "sentence": "As fast as having an extra hand"
+      },
+      {
+        "word": "RAIN",
+        "sentence": "Your keystrokes fall like a thunderstorm"
+      },
+      {
+        "word": "BOLT",
+        "sentence": "A bolt of lightning racing across the keyboard"
+      },
+      {
+        "word": "GUST",
+        "sentence": "Hands as quick as a gust of wind"
+      },
+      {
+        "word": "TRUE",
+        "sentence": "Every keystroke hits the bullseye"
+      },
+      {
+        "word": "RUSH",
+        "sentence": "Typing at full throttle"
+      },
+      {
+        "word": "WIND",
+        "sentence": "Typing as fast as the wind"
+      },
+      {
+        "word": "NEAT",
+        "sentence": "Speed and accuracy, right on the mark."
+      },
+      {
+        "word": "FLOW",
+        "sentence": "Smooth and effortless, like a walk in the park"
+      },
+      {
+        "word": "DEFT",
+        "sentence": "Skillful moves nobody sees coming"
+      },
+      {
+        "word": "MAGE",
+        "sentence": "So fast it must be magic."
+      },
+      {
+        "word": "BEND",
+        "sentence": "As flexible as a snake."
+      },
+      {
+        "word": "SOAR",
+        "sentence": "Soaring over the keyboard like a bird."
+      },
+      {
+        "word": "WITS",
+        "sentence": "Words flow out like one witty line after another."
+      },
+      {
+        "word": "IRON",
+        "sentence": "Fast, accurate and immune to typos."
+      },
+      {
+        "word": "BOTH",
+        "sentence": "Speed and precision. Nothing can stop you."
+      },
+      {
+        "word": "LIVE",
+        "sentence": "Your words leap off the page."
+      }
+    ],
+    "save": "Save",
+    "slogan": "Vocabulary and typing practice for keyboard workers",
+    "button": "Share your result with friends"
+  },
+  "speed": {
+    "time": "Time",
+    "input": "Typed",
+    "correct": "Correct"
+  },
+  "start": {
+    "start": "Start",
+    "pause": "Pause",
+    "restart": "Restart",
+    "restarted": "Chapter restarted"
+  },
+  "dictation": {
+    "hideAll": "Hide all",
+    "hideVowel": "Hide vowels",
+    "hideConsonant": "Hide consonants",
+    "randomHide": "Hide at random",
+    "toggle": "Dictation mode",
+    "mode": "Mode"
+  },
+  "about": {
+    "start": "Start practicing",
+    "slogan": "Learn words as you type",
+    "freeFor": "Open source, non-profit, and free for {{days, number}} days."
+  },
+  "keyboard": {
+    "title": "Practice needs a keyboard",
+    "detail": "Connect one and press any key to start, or open this site on a computer.",
+    "wideTitle": "This window is too narrow",
+    "wideDetail": "Make it wider to start practicing.",
+    "browse": "Browse words",
+    "copyLink": "Copy the link",
+    "copyShort": "Copy link",
+    "copied": "Copied",
+    "copyFailed": "Press and hold the address"
+  },
+  "practice": {
+    "readTranslation": "Read translation aloud",
+    "showWord": "Hold {{key}} to show the whole word",
+    "start": "Press any key to start",
+    "continue": "Press any key to continue",
+    "skip": "Skip this word",
+    "showWordOnHover": "Hover over the word to show it",
+    "correctMistake": "Some letters are wrong. Press Backspace to fix them",
+    "wrongRepeatedly": "Still not right? Check the spelling and your input method, or turn off extensions that take the keyboard.",
+    "loadFailed": "The dictionary could not be loaded",
+    "loadFailedDetail": "Check your connection, then try again.",
+    "imeTip": "Turn off your input method (IME). That input was ignored and does not count as a mistake."
+  },
+  "hotkeys": {
+    "title": "Practice page shortcuts",
+    "description": "Click a shortcut, then press the new keys. Press Esc to cancel. Enter and the shortcuts on the results page cannot be changed.",
+    "recording": "Press the new keys",
+    "none": "Not set",
+    "clear": "Clear",
+    "clearAction": "Clear shortcut: {{action}}",
+    "changeAction": "Change shortcut: {{action}}, now {{key}}",
+    "reset": "Restore default shortcuts",
+    "tooltip": "{{text}} ({{key}})",
+    "actions": {
+      "peek": "Hold to show word and translation",
+      "pronounce": "Play pronunciation",
+      "toggleDictation": "Dictation mode",
+      "toggleTranslation": "Show translation",
+      "prevWord": "Previous word",
+      "nextWord": "Next word",
+      "toggleWordBook": "Save or remove word",
+      "toggleKnown": "Mark word as known or not"
+    },
+    "error": {
+      "fixed": "This key has a fixed use. Choose another one",
+      "needsModifier": "Combine letters, numbers and symbols with {{ctrl}}, {{alt}} or {{meta}}",
+      "browser": "Your browser uses this shortcut. Choose another one",
+      "used": "{{key}} is already used for “{{action}}”"
+    }
+  },
+  "wordBook": {
+    "title": "Saved words",
+    "open": "View saved words",
+    "add": "Save word",
+    "remove": "Remove from saved words",
+    "back": "Back to saved words",
+    "backTo": "Back to {{name}}",
+    "practice": "Practice",
+    "count_one": "{{count}} word",
+    "count_other": "{{count}} words",
+    "playWord": "Play the pronunciation of {{word}}",
+    "removeWord": "Remove {{word}}",
+    "removed": "Removed “{{word}}”",
+    "undo": "Undo",
+    "empty": "No saved words yet",
+    "emptyDetail": "While you practice, click the bookmark next to a word to save it here.",
+    "emptyDetailWithHotkey": "While you practice, click the bookmark next to a word or press {{key}} to save it here.",
+    "unavailable": "Your saved words could not be loaded",
+    "unavailableDetail": "Check that your browser lets this site store data, then refresh the page.",
+    "saveFailed": "The change was not saved. Check that your browser lets this site store data",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "code": "Code",
+      "romaji": "Japanese (romaji)",
+      "ja": "Japanese",
+      "zh": "Chinese",
+      "de": "German",
+      "kk": "Kazakh",
+      "hapin": "Kazakh (Hapin)",
+      "id": "Indonesian"
+    },
+    "pagination": "Pages",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "column": {
+      "notation": "Reading",
+      "usPhonetic": "US phonetics",
+      "ukPhonetic": "UK phonetics",
+      "addedAt": "Saved at"
+    },
+    "format": {
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV (.csv)"
+    }
+  },
+  "knownWords": {
+    "title": "Known words",
+    "add": "Mark as known",
+    "addHint": "Mark as known and skip from now on",
+    "remove": "No longer known",
+    "added": "Marked “{{word}}” as known. Later chapters will skip it",
+    "removed": "“{{word}}” is no longer known",
+    "skipped": "{{total}} words, {{skipped}} known ones skipped",
+    "allKnown": "You know all {{total}} words in this chapter",
+    "allKnownDetail": "Go on to the next chapter, or practice this one again.",
+    "practiceAnyway": "Practice anyway",
+    "count_one": "{{count}} word, skipped in all dictionaries",
+    "count_other": "{{count}} words, skipped in all dictionaries",
+    "empty": "No known words yet",
+    "emptyDetail": "While you practice, click the check mark next to a word. All dictionaries will skip it from then on.",
+    "emptyDetailWithHotkey": "While you practice, click the check mark next to a word or press {{key}}. All dictionaries will skip it from then on.",
+    "unavailable": "Your known words could not be loaded"
+  },
+  "dailyReview": {
+    "start": "Review {{total}} words",
+    "back": "Back",
+    "tooltip": "Words you have practiced, due today: {{total}}",
+    "note": "Type the word from its meaning. Hold {{key}} to see the answer, and the word comes back tomorrow",
+    "noteWithoutHotkey": "Type the word from its meaning. Point at the word to see the answer, and it comes back tomorrow",
+    "introTitle": "Review what you have learned",
+    "introDetail": "Words you have practiced come back after {{days}} days, and start over after a mistake or a look at the answer. Each review has up to 20 words, typed from their meaning. Your earlier practice counts too.",
+    "introKnown": "For a word you know well, click the check mark next to it, and it will not come back.",
+    "introClose": "Got it",
+    "separator": ", ",
+    "comma": ", ",
+    "failed": "{{total}} back tomorrow",
+    "later": "{{total}} back in {{days}} days",
+    "laterRange": "{{total}} back in {{min}}–{{max}} days",
+    "learned": "{{total}} learned",
+    "left": "{{total}} not reviewed yet",
+    "today": "Words today: {{total}} · Days in a row: {{days}}",
+    "continue": "Continue {{name}}"
+  },
+  "phonetic": {
+    "us": "US",
+    "uk": "UK"
+  }
+}

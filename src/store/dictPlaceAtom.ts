@@ -1,0 +1,117 @@
+import { readStoredValue } from './readStoredValue'
+import { isPracticeListId, wordBookPracticeAtom } from './wordBookAtom'
+import { idDictionaryMap } from '@/resources/dictionary'
+import { chapterProgressAtom, currentChapterAtom, currentDictIdAtom, reviewModeInfoAtom } from '@/store'
+import type { ChapterProgress } from '@/typings'
+import { getUTCUnixTimestamp } from '@/utils'
+import { atom } from 'jotai'
+
+/** Where the user is in a dictionary. */
+export type DictPlace = {
+  chapter: number
+  /** The word that the user stopped at, or `null` at the start of a chapter. */
+  progress: ChapterProgress | null
+}
+
+type SavedPlace = DictPlace & {
+  /** When the user left the dictionary, in seconds like the time of the practice records. */
+  leftAt: number
+}
+
+type SavedPlaces = Record<string, SavedPlace | undefined>
+
+const STORAGE_KEY = 'dictPlaces'
+
+/** Adds the places that another tab has saved. The latest place in each dictionary wins. */
+function withStoredPlaces(places: SavedPlaces): SavedPlaces {
+  const merged = { ...places }
+  Object.entries(readStoredValue<SavedPlaces | null>(STORAGE_KEY, null) ?? {}).forEach(([dictId, stored]) => {
+    const own = places[dictId]
+    if (stored && (!own || stored.leftAt >= own.leftAt)) merged[dictId] = stored
+  })
+  return merged
+}
+
+/**
+ * The places in the dictionaries that the user has left. The place in the current one stays in `currentDict`,
+ * `currentChapter` and `chapterProgress`, which older versions read too. Its entry here is out of date.
+ */
+const savedPlacesAtom = atom<SavedPlaces>(withStoredPlaces({}))
+savedPlacesAtom.onMount = (setPlaces) => {
+  const update = () => setPlaces(withStoredPlaces)
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) update()
+  }
+  update()
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}
+
+/**
+ * The dictionary that the user practices, and the place in it. A review and the practice of a word list only
+ * interrupt it: they give the place from before them.
+ */
+export const currentPlaceAtom = atom<(DictPlace & { dictId: string }) | undefined>((get) => {
+  const { isReviewMode, returnTo } = get(reviewModeInfoAtom)
+  const { dictId, chapter } = (isReviewMode ? returnTo : undefined) ?? { dictId: get(currentDictIdAtom), chapter: get(currentChapterAtom) }
+
+  // The chapter is -1 during a review.
+  if (dictId in idDictionaryMap) return chapter < 0 ? undefined : toPlace(dictId, chapter, get(chapterProgressAtom))
+
+  // A dictionary that was removed has no place, and the last list has nothing to do with it.
+  if (!isPracticeListId(dictId)) return undefined
+
+  const { previous } = get(wordBookPracticeAtom)
+  return previous && previous.dictId in idDictionaryMap ? toPlace(previous.dictId, previous.chapter, previous.progress) : undefined
+})
+
+/** The progress can belong to another dictionary, where the user typed last. */
+function toPlace(dictId: string, chapter: number, progress: ChapterProgress | null) {
+  return { dictId, chapter, progress: progress?.dictId === dictId ? progress : null }
+}
+
+/** The dictionaries with a saved place. */
+export const savedPlaceIdsAtom = atom((get) => {
+  const progress = get(chapterProgressAtom)
+  return [...Object.keys(get(savedPlacesAtom)), ...(progress ? [progress.dictId] : [])]
+})
+
+/** The saved place in a dictionary that is not the current one. */
+export const savedPlaceAtom = atom((get) => {
+  // Read outside of the function, so that the atom follows the places of other tabs.
+  const places = get(savedPlacesAtom)
+  return (dictId: string): (DictPlace & { leftAt?: number }) | undefined => {
+    const saved = places[dictId]
+    if (saved) return saved
+    // Versions without saved places keep the last stop also after a switch to another dictionary.
+    const progress = get(chapterProgressAtom)
+    return progress?.dictId === dictId ? { chapter: progress.chapter, progress } : undefined
+  }
+})
+
+/** Remember the place in the dictionary that the user leaves. */
+export const saveCurrentPlaceAtom = atom(null, (get, set) => {
+  const left = get(currentPlaceAtom)
+  if (!left) return
+  // Another tab may have saved a place since this page was opened.
+  const places: SavedPlaces = {
+    ...withStoredPlaces(get(savedPlacesAtom)),
+    [left.dictId]: { chapter: left.chapter, progress: left.progress, leftAt: getUTCUnixTimestamp() },
+  }
+  set(savedPlacesAtom, places)
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(places))
+  } catch {
+    // The storage is blocked or full. The places still last until the page is closed.
+  }
+})
+
+/** Go to a chapter, and remember the place in the dictionary that the user leaves. */
+export const openChapterAtom = atom(null, (get, set, { dictId, chapter, progress }: DictPlace & { dictId: string }) => {
+  if (get(currentPlaceAtom)?.dictId !== dictId) set(saveCurrentPlaceAtom)
+
+  set(reviewModeInfoAtom, (old) => ({ ...old, isReviewMode: false }))
+  set(currentDictIdAtom, dictId)
+  set(currentChapterAtom, chapter)
+  if (progress) set(chapterProgressAtom, progress)
+})

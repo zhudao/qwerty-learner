@@ -1,23 +1,23 @@
 import { TypingContext } from '../../store'
 import InfoBox from './InfoBox'
+import { formatDuration } from '@/utils'
 import { useContext } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export default function Speed() {
+  const { t } = useTranslation()
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { state } = useContext(TypingContext)!
-  const seconds = state.timerData.time % 60
-  const minutes = Math.floor(state.timerData.time / 60)
-  const secondsString = seconds < 10 ? '0' + seconds : seconds + ''
-  const minutesString = minutes < 10 ? '0' + minutes : minutes + ''
-  const inputNumber = state.chapterData.correctCount + state.chapterData.wrongCount
+  const { correctCount, wrongCount } = state.chapterData
 
   return (
-    <div className="my-card flex w-3/5 rounded-xl bg-white p-4 py-10 opacity-50 transition-colors duration-300 dark:bg-gray-800">
-      <InfoBox info={`${minutesString}:${secondsString}`} description="时间" />
-      <InfoBox info={inputNumber + ''} description="输入数" />
+    // The space below keeps the names of the footer icons off the numbers.
+    <div className="flex items-baseline justify-center gap-6 pb-5 md:gap-10">
+      <InfoBox info={formatDuration(state.timerData.time)} description={t('speed.time')} />
+      <InfoBox info={`${correctCount + wrongCount}`} description={t('speed.input')} />
       <InfoBox info={state.timerData.wpm + ''} description="WPM" />
-      <InfoBox info={state.chapterData.correctCount + ''} description="正确数" />
-      <InfoBox info={state.timerData.accuracy + ''} description="正确率" />
+      <InfoBox info={`${correctCount}`} description={t('speed.correct')} />
+      <InfoBox info={`${state.timerData.accuracy}%`} description={t('result.accuracy')} />
     </div>
   )
 }

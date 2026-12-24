@@ -16,6 +16,12 @@ module.exports = {
       parserOptions: { sourceType: 'script' },
     },
     {
+      files: ['src/**/*.js'],
+      env: { browser: true, es2021: true },
+      extends: ['eslint:recommended'],
+      parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    },
+    {
       files: ['vite.config.ts'],
       env: { node: true },
       extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
@@ -27,7 +33,7 @@ module.exports = {
       plugins: ['@typescript-eslint'],
     },
     {
-      files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts', 'test/**/*.tsx'],
+      files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts', 'test/**/*.tsx', 'tests/**/*.ts', 'tests/**/*.tsx'],
       env: { browser: true },
       extends: [
         'eslint:recommended',

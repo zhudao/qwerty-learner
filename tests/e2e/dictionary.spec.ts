@@ -1,90 +1,81 @@
-import { test, expect } from '@playwright/test'
+import { type Page, expect, readWord, test } from './setup'
 
-test.describe('Dictionary manage', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/')
-    await page.getByLabel('关闭提示').click()
+async function openGallery(page: Page) {
+  await page.getByText('CET-4').click()
+  await page.waitForURL('**/gallery')
+}
+
+async function chooseRadio(page: Page, name: string) {
+  const radio = page.getByRole('radio', { name, exact: true })
+  await expect(radio).not.toBeChecked()
+  await radio.click()
+  await expect(radio).toBeChecked()
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('opens on the default dictionary', async ({ page }) => {
+  await page.getByText('CET-4').hover()
+  await expect(page.getByText('词典切换')).toBeVisible()
+})
+
+test('switches the category', async ({ page }) => {
+  await openGallery(page)
+  await expect(page.getByRole('radio', { name: '四六级 · 考研', exact: true })).toBeChecked()
+  await expect(page.getByRole('radio', { name: '四六级', exact: true })).toBeChecked()
+
+  await chooseRadio(page, '考研')
+  await expect(page.getByRole('button', { name: /^考研 2024/ })).toBeVisible()
+
+  await chooseRadio(page, '雅思 · 托福')
+  await expect(page.getByRole('radio', { name: '雅思', exact: true })).toBeChecked()
+  await chooseRadio(page, 'GRE · GMAT')
+  await expect(page.getByRole('button', { name: /^GRE/ }).first()).toBeVisible()
+
+  await chooseRadio(page, '日语')
+  await expect(page.getByRole('button', { name: /^日语常见词/ }).first()).toBeVisible()
+  await chooseRadio(page, '编程')
+  await expect(page.getByRole('button', { name: /^Coder Dict/ })).toBeVisible()
+})
+
+test('switches the dictionary and the chapter from the gallery', async ({ page }) => {
+  await openGallery(page)
+  await page
+    .getByRole('button', { name: /六级巧记速记/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: /^第 2 章/ }).click()
+
+  await expect(page.getByRole('button', { name: '第 2 章', exact: true })).toBeVisible()
+  await expect(page.getByText('CET-4')).toHaveCount(0)
+})
+
+test('leaves the gallery without a change', async ({ page }) => {
+  await openGallery(page)
+  await page.getByRole('button', { name: '返回练习' }).click()
+  await expect(page.getByRole('button', { name: '开始', exact: true })).toBeVisible()
+  await expect(page.getByText('CET-4')).toBeVisible()
+})
+
+test('switches the chapter on the practice page', async ({ page }) => {
+  await page.getByRole('button', { name: '第 1 章', exact: true }).click()
+  await page.getByRole('option', { name: '第 2 章', exact: true }).click()
+  await expect(page.getByRole('button', { name: '第 2 章', exact: true })).toBeVisible()
+})
+
+test('groups the sections by the chapters of the book', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('currentDict', JSON.stringify('ielts-leonwang-22'))
+    // Chapter 1 has 227 words, so its 12th section holds the last 7.
+    localStorage.setItem('currentChapter', JSON.stringify(11))
   })
+  await page.reload()
+  await expect(page.getByRole('button', { name: '1.12 时间与存在' })).toBeVisible()
+  await expect.poll(() => readWord(page)).toBe('natural')
 
-  test('Homepage default dictionary', async ({ page }) => {
-    await expect(await page.getByText('CET-4').isVisible()).toBeTruthy()
-
-    await page.getByText('CET-4').hover()
-    await expect(await page.getByText('词典切换').isVisible()).toBeTruthy()
-  })
-
-  test('Switch language', async ({ page }) => {
-    await page.getByText('CET-4').click()
-    await page.waitForURL('**/gallery')
-
-    await expect(await page.getByRole('radio', { name: /^英语$/ }).getAttribute('aria-checked')).toBeTruthy()
-
-    await page.getByRole('radio', { name: /^日语$/ }).click()
-    await expect(await page.getByRole('radio', { name: /^日语$/ }).getAttribute('aria-checked')).toBeTruthy()
-    await expect(
-      await page
-        .getByRole('button', { name: /日语常见词/g })
-        .first()
-        .isVisible(),
-    ).toBeTruthy()
-
-    await page.getByRole('radio', { name: /^Code$/ }).click()
-    await expect(await page.getByRole('radio', { name: /^Code$/ }).getAttribute('aria-checked')).toBeTruthy()
-    await expect(
-      await page
-        .getByRole('button', { name: /Coder Dict/g })
-        .first()
-        .isVisible(),
-    ).toBeTruthy()
-  })
-
-  test('Switch category', async ({ page }) => {
-    await page.getByText('CET-4').click()
-    await page.waitForURL('**/gallery')
-
-    await expect(await page.getByRole('radio', { name: /^大学英语$/ }).getAttribute('aria-checked')).toBeTruthy()
-
-    await page.getByRole('radio', { name: /^考研$/ }).click()
-    await expect(await page.getByRole('radio', { name: /^考研$/ }).getAttribute('aria-checked')).toBeTruthy()
-    await expect(await page.getByRole('button', { name: /考研/g }).first().isVisible()).toBeTruthy()
-
-    await page.getByRole('radio', { name: /^GRE$/ }).click()
-    await expect(await page.getByRole('radio', { name: /^GRE$/ }).getAttribute('aria-checked')).toBeTruthy()
-    await expect(await page.getByRole('button', { name: /GRE/g }).first().isVisible()).toBeTruthy()
-  })
-
-  test('Switch dictionary', async ({ page }) => {
-    await page.getByText('CET-4').click()
-    await page.waitForURL('**/gallery')
-
-    await page
-      .getByRole('button', { name: /六级巧记速记/g })
-      .first()
-      .click()
-    await page.getByRole('heading', { name: '第 2 章' }).click()
-
-    await page.waitForURL('**/')
-    await expect(await page.getByRole('button', { name: '第 2 章' }).first().isVisible()).toBeTruthy()
-  })
-
-  test('Close dictionary settings', async ({ page }) => {
-    await page.getByText('CET-4').click()
-    await page.waitForURL('**/gallery')
-    // should use testId
-    await page.locator('main > div > svg').first().click()
-
-    await page.waitForURL('**/')
-    await expect(await page.getByText('Start').first().isVisible()).toBeTruthy()
-  })
-
-  test('Switch dictionary chapter', async ({ page }) => {
-    await page.getByText('第 1 章').first().hover()
-    await expect(await page.getByText('章节切换').isVisible()).toBeTruthy()
-
-    await page.getByText('第 1 章').click()
-    await page.getByRole('option', { name: '第 2 章' }).click()
-
-    await page.getByText('第 2 章').first().hover()
-    await expect(await page.getByText('章节切换').isVisible()).toBeTruthy()
-  })
+  await page.getByRole('button', { name: '1.12 时间与存在' }).click()
+  await page.getByRole('option', { name: '2.1 植物研究' }).click()
+  await expect.poll(() => readWord(page)).toBe('photosynthesis')
 })

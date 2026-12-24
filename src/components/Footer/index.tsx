@@ -1,38 +1,53 @@
-import { DonatingCard } from '../DonatingCard'
-import { StickerButton } from '../DonatingCard/components/StickerButton'
+import { DonationDialog, donationDialogAtom } from '../Donation'
 import redBookCode from '@/assets/redBook-code.jpg'
 import InfoPanel from '@/components/InfoPanel'
 import Tooltip from '@/components/Tooltip'
+import { COLORED_ICON_BUTTON, TEXT_LINK } from '@/components/ui/styles'
 import { infoPanelStateAtom } from '@/store'
 import type { InfoPanelType } from '@/typings'
 import { recordOpenInfoPanelAction } from '@/utils'
-import { useAtom } from 'jotai'
+import { useAtom, useSetAtom } from 'jotai'
+import type { ComponentType } from 'react'
 import type React from 'react'
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import IconMail from '~icons/material-symbols/mail'
-import IconCoffee2 from '~icons/mdi/coffee'
+import IconDonationHouse from '~icons/my-icons/donation-house'
 import IconXiaoHongShu from '~icons/my-icons/xiaohongshu'
-import RiLinksLine from '~icons/ri/links-line'
-import IconTwitter from '~icons/ri/twitter-fill'
-import IconGithub from '~icons/simple-icons/github'
-import IconVisualstudiocode from '~icons/simple-icons/visualstudiocode'
-import IconWechat2 from '~icons/simple-icons/wechat'
+import IconXiaoHongShuOutline from '~icons/my-icons/xiaohongshu-outline'
+import IconGithub from '~icons/tabler/brand-github'
+import IconVscode from '~icons/tabler/brand-vscode'
 import IconWechat from '~icons/tabler/brand-wechat'
-import IconCoffee from '~icons/tabler/coffee'
+import IconBrandX from '~icons/tabler/brand-x'
+import IconFlag from '~icons/tabler/flag-3'
+import IconInfo from '~icons/tabler/info-circle'
+import IconLink from '~icons/tabler/link'
+import IconMail from '~icons/tabler/mail'
 import IconTerminal2 from '~icons/tabler/terminal-2'
-import IconFlagChina from '~icons/twemoji/flag-china'
+
+const panels = [
+  { type: 'redBook', icon: IconXiaoHongShuOutline, color: 'hover:text-red-500 dark:hover:text-red-400' },
+  { type: 'community', icon: IconWechat, color: 'hover:text-green-600 dark:hover:text-green-400' },
+  { type: 'vsc', icon: IconVscode, color: 'hover:text-sky-600 dark:hover:text-sky-400' },
+  { type: 'donate', icon: IconDonationHouse, color: 'hover:text-amber-600 dark:hover:text-amber-400' },
+] as const
 
 const Footer: React.FC = () => {
+  const { t } = useTranslation()
   const [infoPanelState, setInfoPanelState] = useAtom(infoPanelStateAtom)
+  const setDonationDialog = useSetAtom(donationDialogAtom)
   const navigate = useNavigate()
+
+  // Going back in the browser leaves the page with its panel. The next page must not open with it.
+  useEffect(() => () => setInfoPanelState({ vsc: false, community: false, redBook: false }), [setInfoPanelState])
 
   const handleOpenInfoPanel = useCallback(
     (modalType: InfoPanelType) => {
       recordOpenInfoPanelAction(modalType, 'footer')
-      setInfoPanelState((state) => ({ ...state, [modalType]: true }))
+      if (modalType === 'donate') setDonationDialog({ source: 'footer' })
+      else setInfoPanelState((state) => ({ ...state, [modalType]: true }))
     },
-    [setInfoPanelState],
+    [setDonationDialog, setInfoPanelState],
   )
 
   const handleCloseInfoPanel = useCallback(
@@ -44,79 +59,45 @@ const Footer: React.FC = () => {
 
   return (
     <>
-      <InfoPanel
-        openState={infoPanelState.donate}
-        title="Buy us a coffee"
-        icon={IconCoffee}
-        buttonClassName="bg-amber-500 hover:bg-amber-400"
-        iconClassName="text-amber-500 bg-amber-100 dark:text-amber-300 dark:bg-amber-500"
-        onClose={() => handleCloseInfoPanel('donate')}
-      >
-        <p className="indent-4 text-sm text-gray-500 dark:text-gray-300">
-          非常感谢大家使用 Qwerty Learner，目前该网站使用业余时间在维护，为了保证网站能够持续地提供给大家高质量的服务，我们需要您的帮助！
-          <br />
-          您的捐款将有助于我们支付网站的运营成本，改进网站的功能和设计，并提高用户体验。
-          <br />
-        </p>
-        <br />
-        <p className="indent-4 text-sm text-gray-700 dark:text-gray-200">
-          我们相信，共同的努力可以让 Qwerty Learner 成为更好的学习平台，也相信您的支持将给予我们持续前进的动力。 感谢您的支持！
-        </p>
-        <br />
-        <p className="indent-4 text-sm text-gray-700 dark:text-gray-200">
-          为了感谢您的慷慨，单次 50 rmb 及以上的捐赠， 我们将回赠 Qwerty 的定制贴纸 5 枚<span className="text-xs">（仅限大陆地区）</span>
-          ，希望您可以跟朋友分享您的快乐
-        </p>
-        <div className="flex items-center justify-center py-2">
-          <StickerButton className="" />
-        </div>
-
-        <DonatingCard />
-      </InfoPanel>
+      <DonationDialog />
 
       <InfoPanel
         openState={infoPanelState.vsc}
-        title="VSCode 摸🐟插件"
+        title={t('footer.vscodeTitle')}
         icon={IconTerminal2}
         buttonClassName="bg-sky-500 hover:bg-sky-400"
         iconClassName="text-sky-500 bg-sky-100 dark:text-sky-300 dark:bg-sky-500"
         onClose={() => handleCloseInfoPanel('vsc')}
       >
-        <p className="text-sm text-gray-500  dark:text-gray-400">
-          我们根据大家的建议开发了 VSCode 插件，支持一键启动，随时开始背单词。
-          可以在任意文件中一键开启，开启后单词显示在状态栏中，且插件会拦截用户对文档的输入，不会影响到原始文档。
-        </p>
+        <p className="text-sm text-gray-500  dark:text-gray-400">{t('footer.vscodeDescription')}</p>
         <br /> <br />
         <a className="mr-5 underline dark:text-gray-300" href="https://github.com/RealKai42/qwerty-learner-vscode">
-          GitHub 项目
+          {t('footer.vscodeGithub')}
         </a>
         <a className="underline dark:text-gray-300" href="https://marketplace.visualstudio.com/items?itemName=Kaiyi.qwerty-learner">
-          VSCode 插件链接
+          {t('footer.vscodeMarketplace')}
         </a>
         <br />
       </InfoPanel>
 
       <InfoPanel
         openState={infoPanelState.community}
-        title="用户反馈社群"
+        title={t('footer.communityTitle')}
         icon={IconWechat}
         buttonClassName="bg-green-500 hover:bg-green-400"
         iconClassName="text-green-500 bg-green-100 dark:text-green-300 dark:bg-green-500"
         onClose={() => handleCloseInfoPanel('community')}
       >
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Qwerty Learner 是一个开源项目，旨在为用户提供高质量、可靠的打字练习工具。
+          {t('footer.about')}
           <br />
-          加入我们的用户社群后，您可以与我们的开发团队进行沟通，分享您的使用体验和建议，帮助我们改进产品，同时也能够及时了解我们的最新动态和更新内容。
+          {t('footer.communityJoin')}
           <br />
           <br />
         </p>
-        <p className="text-sm text-gray-700 dark:text-gray-200">
-          我们深信，与用户的良好互动和反馈是推动我们不断前进和提高的重要因素。因此，我们诚挚邀请您加入我们的社群，与我们一起打造更好的
-          「Qwerty Learner」！
-        </p>
+        <p className="text-sm text-gray-700 dark:text-gray-200">{t('footer.communityInvite')}</p>
         <br />
-        <p className="text-sm text-gray-500  dark:text-gray-400">再次感谢您的支持和关注！</p>
+        <p className="text-sm text-gray-500  dark:text-gray-400">{t('footer.communityThanks')}</p>
         <br />
         <img className="ml-1 w-2/6 " src="https://qwerty.kaiyi.cool/weChat-group.png" alt="weChat-group" />
         <br />
@@ -124,128 +105,105 @@ const Footer: React.FC = () => {
 
       <InfoPanel
         openState={infoPanelState.redBook}
-        title="小红书社群"
+        title={t('footer.redBookTitle')}
         icon={IconXiaoHongShu}
         buttonClassName="bg-red-500 hover:bg-red-400"
         iconClassName="text-red-500 bg-red-100 dark:text-red-600 dark:bg-red-500"
         onClose={() => handleCloseInfoPanel('redBook')}
       >
         <p className="text-sm text-gray-500  dark:text-gray-400">
-          Qwerty Learner 是一个开源项目，旨在为用户提供高质量、可靠的打字练习工具。
+          {t('footer.about')}
           <br />
-          关注小红书后，您可以获得开发团队的最新动态和更新内容，反馈您的使用体验和建议，帮助我们改进产品。
+          {t('footer.redBookFollow')}
           <br />
           <br />
         </p>
-        <p className="text-sm text-gray-700 dark:text-gray-200">
-          我们深信，与用户的良好互动和反馈是推动我们不断前进和提高的重要因素。因此，我们诚挚邀请您关注我们的小红书账号，与我们一起打造更好的
-          「Qwerty Learner」！
-        </p>
+        <p className="text-sm text-gray-700 dark:text-gray-200">{t('footer.redBookInvite')}</p>
         <br />
         <img className="ml-1 w-5/12 " src={redBookCode} alt="redBook" />
-        <p className="text-sm text-gray-500 dark:text-gray-400">Tips: 从小红书“我”的左上角点击 三 找到 扫一扫</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('footer.redBookScan')}</p>
         <br />
       </InfoPanel>
 
-      <footer className="mb-1 mt-4 flex w-full items-center justify-center gap-2.5 text-sm ease-in" onClick={(e) => e.currentTarget.blur()}>
-        <a href="https://github.com/RealKai42/qwerty-learner" target="_blank" rel="noreferrer" aria-label="前往 GitHub 项目主页">
-          <IconGithub fontSize={15} className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100" />
-        </a>
-
-        <button
-          className="cursor-pointer"
-          type="button"
-          onClick={(e) => {
-            handleOpenInfoPanel('redBook')
-            e.currentTarget.blur()
-          }}
-          aria-label="加入我们的小红书社群"
-        >
-          <IconXiaoHongShu fontSize={14} className="text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-500" />
-        </button>
-
-        <button
-          className="cursor-pointer focus:outline-none"
-          type="button"
-          onClick={(e) => {
-            handleOpenInfoPanel('community')
-            e.currentTarget.blur()
-          }}
-          aria-label="加入我们的微信用户群"
-        >
-          <IconWechat2 fontSize={16} className="text-gray-500 hover:text-green-500 dark:text-gray-400 dark:hover:text-green-500" />
-        </button>
-
-        <a href="https://twitter.com/real_kai42" target="_blank" title="x" rel="noreferrer">
-          <IconTwitter fontSize={16} className="text-gray-500 hover:text-[#1DA1F2] dark:text-gray-400 dark:hover:text-[#1DA1F2]" />
-        </a>
-        <button
-          className="cursor-pointer focus:outline-none "
-          type="button"
-          onClick={(e) => {
-            handleOpenInfoPanel('donate')
-            e.currentTarget.blur()
-          }}
-          aria-label="考虑捐赠我们"
-        >
-          <IconCoffee2 fontSize={16} className="text-gray-500 hover:text-amber-500 dark:text-gray-400 dark:hover:text-amber-500" />
-        </button>
-
-        <button
-          className="cursor-pointer focus:outline-none"
-          type="button"
-          onClick={(e) => {
-            handleOpenInfoPanel('vsc')
-            e.currentTarget.blur()
-          }}
-          aria-label="使用 Visual Studio Code 插件版 Qwerty Learner"
-        >
-          <IconVisualstudiocode fontSize={14} className="text-gray-500 hover:text-sky-500 dark:text-gray-400 dark:hover:text-sky-500" />
-        </button>
-
-        <a
-          href="mailto:me@kaiyi.cool"
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => e.currentTarget.blur()}
-          aria-label="发送邮件到 me@kaiyi.cool"
-        >
-          <IconMail fontSize={16} className="text-gray-500 hover:text-indigo-400 dark:text-gray-400 dark:hover:text-indigo-400" />
-        </a>
-        <a rel="noreferrer" className="cursor-pointer focus:outline-none" onClick={() => navigate('/friend-links')} aria-label="查看友链">
-          <RiLinksLine fontSize={14} className="text-gray-500 hover:text-indigo-400 dark:text-gray-400 dark:hover:text-indigo-400" />
-        </a>
-
-        <Tooltip content="中国大陆镜像">
-          <a href="https://kaiyiwing.gitee.io/qwerty-learner" target="_self" title="前往中国大陆镜像">
-            <IconFlagChina fontSize={16} />
-          </a>
-        </Tooltip>
-
-        <button
-          className="cursor-pointer text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          type="button"
-          onClick={(e) => {
-            handleOpenInfoPanel('donate')
-            e.currentTarget.blur()
-          }}
-        >
-          @ Qwerty Learner
-        </button>
-
-        <a
-          className="cursor-pointer text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          href="https://beian.miit.gov.cn"
-          target="_blank"
-          rel="noreferrer"
-        >
+      <footer className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 text-xs text-gray-500 dark:text-gray-400">
+        <div className="flex items-center gap-0.5">
+          <FooterIcon name={t('footer.links.about')} icon={IconInfo} onClick={() => navigate('/about')} />
+          <FooterIcon
+            name="GitHub"
+            icon={IconGithub}
+            color="hover:text-gray-900 dark:hover:text-gray-100"
+            href="https://github.com/RealKai42/qwerty-learner"
+          />
+          {panels.map(({ type, icon, color }) => (
+            <FooterIcon key={type} name={t(`footer.links.${type}`)} icon={icon} color={color} onClick={() => handleOpenInfoPanel(type)} />
+          ))}
+          <FooterIcon
+            name="X"
+            icon={IconBrandX}
+            color="hover:text-gray-900 dark:hover:text-gray-100"
+            href="https://twitter.com/real_kai42"
+          />
+          <FooterIcon name={t('footer.links.email')} icon={IconMail} href="mailto:me@kaiyi.cool" />
+          <FooterIcon name={t('footer.links.friendLinks')} icon={IconLink} onClick={() => navigate('/friend-links')} />
+          <FooterIcon
+            name={t('footer.links.chinaMirror')}
+            icon={IconFlag}
+            color="hover:text-red-500 dark:hover:text-red-400"
+            href="https://kaiyiwing.gitee.io/qwerty-learner"
+            target="_self"
+          />
+        </div>
+        <a className={TEXT_LINK} href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">
           鲁ICP备2022030649号
         </a>
-        <span className="select-none rounded bg-slate-200 px-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+        <span className="select-none">
           Build <span className="select-all">{LATEST_COMMIT_HASH}</span>
         </span>
       </footer>
     </>
+  )
+}
+
+type FooterIconProps = {
+  name: string
+  icon: ComponentType<{ className?: string }>
+  color?: string
+  onClick?: () => void
+  href?: string
+  target?: string
+}
+
+function FooterIcon({
+  name,
+  icon: Icon,
+  color = 'hover:text-indigo-600 dark:hover:text-indigo-300',
+  onClick,
+  href,
+  target = '_blank',
+}: FooterIconProps) {
+  // A control that keeps the focus after a click would take the next Space or Enter from the practice.
+  const className = `${COLORED_ICON_BUTTON} ${color}`
+  const icon = <Icon className="h-[18px] w-[18px]" />
+  return (
+    <Tooltip content={name}>
+      {href ? (
+        <a className={className} href={href} target={target} rel="noreferrer" aria-label={name} onClick={(e) => e.currentTarget.blur()}>
+          {icon}
+        </a>
+      ) : (
+        <button
+          type="button"
+          className={className}
+          onClick={(e) => {
+            onClick?.()
+            e.currentTarget.blur()
+          }}
+          aria-label={name}
+        >
+          {icon}
+        </button>
+      )}
+    </Tooltip>
   )
 }
 

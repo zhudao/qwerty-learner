@@ -1,5 +1,5 @@
 import { getUTCUnixTimestamp } from '../index'
-import type { Word } from '@/typings'
+import type { LanguageCategoryType, LanguageType, Word, WordDictationType } from '@/typings'
 
 export interface IWordRecord {
   word: string
@@ -14,6 +14,10 @@ export interface IWordRecord {
   wrongCount: number
   // 每个字母被错误输入成什么, index 为字母的索引, 数组内为错误的 e.key
   mistakes: LetterMistakes
+  // 默写时看过答案。没有索引，不需要升级数据库版本，旧版本会忽略
+  isPeeked?: boolean
+  // 默写的方式，看着单词输入时没有。和 isPeeked 一样没有索引
+  dictation?: WordDictationType
 }
 
 export interface LetterMistakes {
@@ -29,6 +33,8 @@ export class WordRecord implements IWordRecord {
   timing: number[]
   wrongCount: number
   mistakes: LetterMistakes
+  isPeeked?: boolean
+  dictation?: WordDictationType
 
   constructor(word: string, dict: string, chapter: number | null, timing: number[], wrongCount: number, mistakes: LetterMistakes) {
     this.word = word
@@ -107,7 +113,8 @@ export class ChapterRecord implements IChapterRecord {
   }
 
   get inputAccuracy() {
-    return Math.round((this.correctCount / this.correctCount + this.wrongCount) * 100)
+    const total = this.correctCount + this.wrongCount
+    return total > 0 ? Math.round((this.correctCount / total) * 100) : 0
   }
 
   get wordAccuracy() {
@@ -126,6 +133,8 @@ export interface IReviewRecord {
   isFinished: boolean
   // 单词列表, 根据复习算法生成和修改，可能会有重复值
   words: Word[]
+  // 单词的练习顺序，元素是单词在 words 中的 index。和 index 一起保存，旧版本保存的复习没有这一项
+  order?: number[]
 }
 
 export class ReviewRecord implements IReviewRecord {
@@ -135,6 +144,7 @@ export class ReviewRecord implements IReviewRecord {
   createTime: number
   isFinished: boolean
   words: Word[]
+  order?: number[]
 
   constructor(dict: string, words: Word[]) {
     this.dict = dict
@@ -182,4 +192,16 @@ export class RevisionWordRecord implements IRevisionWordRecord {
     this.dict = dict
     this.errorCount = errorCount
   }
+}
+
+/** A word the user saved. It holds the whole word, because a dictionary can change or be removed later. */
+export interface IWordBookEntry extends Word {
+  // '' instead of a missing notation, because it is part of the key
+  notation: string
+  language: LanguageType
+  languageCategory: LanguageCategoryType
+  // the dictionary the word was saved from
+  dict: string
+  // 单位为 ms
+  addedAt: number
 }

@@ -1,56 +1,30 @@
-import clamp from '@/utils/clamp'
-import classNames from 'classnames'
-import { useMemo } from 'react'
+import styles from './index.module.css'
 
-export type RemarkRingProps = {
-  remark: string
-  caption: string
-  /**
-   * `null` if the percentage is not appliable.
-   * Otherwise, this is an integer between 0 and 100.
-   */
-  percentage?: number | null
-  /**
-   * Default to 7 rem.
-   */
-  size?: number
+type RemarkRingProps = {
+  value: string
+  name: string
+  /** From 0 to 100. Without it the ring is only a frame. */
+  percentage?: number
 }
 
-const rootFontSize = parseInt(window.getComputedStyle(document.documentElement).getPropertyValue('font-size'))
-
-export default function RemarkRing({ remark, caption, percentage = null, size = 7 }: RemarkRingProps) {
-  const clipPath = useMemo((): string | undefined => {
-    if (percentage === null) {
-      return undefined
-    }
-    const clamped = clamp(percentage, 0, 100)
-    if (clamped === 100) {
-      return undefined
-    }
-    const alpha = Math.PI * 2 * (clamped / 100)
-    const r = (rootFontSize * size) / 2
-    const path = `M ${r},0 A ${r},${r} 0 ${clamped > 50 ? 1 : 0},1 ${r + Math.sin(alpha) * r},${r + -Math.cos(alpha) * r} L ${r},${r} Z`
-    return `path("${path}")`
-  }, [percentage, size])
+export default function RemarkRing({ value, name, percentage = 0 }: RemarkRingProps) {
   return (
-    <div
-      className={classNames(
-        'relative flex flex-shrink-0 flex-col items-center justify-center rounded-full border-8 border-indigo-200 bg-transparent dark:border-gray-700',
-      )}
-      style={{
-        width: `${size}rem`,
-        height: `${size}rem`,
-      }}
-    >
-      {percentage !== null && (
-        <div
-          className="absolute -inset-2 rounded-full border-8 border-indigo-400 bg-transparent dark:border-indigo-500"
-          style={{ clipPath }}
-          aria-hidden
-        />
-      )}
-      <span className="text-xl tabular-nums text-gray-800 dark:text-gray-300">{remark}</span>
-      <span className="text-sm font-medium text-gray-600 dark:text-gray-500">{caption}</span>
+    <div className="relative flex aspect-square h-[min(6.75rem,calc((var(--panel-height)-1.5rem)/3))] shrink-0 flex-col-reverse items-center justify-center">
+      <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 108 108" fill="none" strokeWidth="7" aria-hidden>
+        <circle className="stroke-indigo-200 dark:stroke-gray-600" cx="54" cy="54" r="50" />
+        {percentage > 0 && (
+          <circle
+            className={`stroke-indigo-500 dark:stroke-indigo-400 ${styles.ring}`}
+            cx="54"
+            cy="54"
+            r="50"
+            pathLength="100"
+            strokeDasharray={`${Math.min(percentage, 100)} 100`}
+          />
+        )}
+      </svg>
+      <dt className="text-[13px] text-gray-500 dark:text-gray-400">{name}</dt>
+      <dd className="text-xl font-medium tabular-nums text-gray-800 dark:text-gray-100">{value}</dd>
     </div>
   )
 }

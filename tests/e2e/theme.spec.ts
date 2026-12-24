@@ -1,24 +1,24 @@
-import { test, expect } from '@playwright/test'
+import { expect, test } from './setup'
 
-test.describe('Theme switch', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/')
-    await page.getByLabel('关闭提示').click()
-  })
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
 
-  test('Has theme switch button', async ({ page }) => {
-    await expect(await page.getByLabel('开关深色模式').isVisible()).toBeTruthy()
-  })
+test('switches between light and dark', async ({ page }) => {
+  const html = page.locator('html')
+  await page.getByRole('button', { name: '更多' }).click()
+  const toggle = page.getByRole('menuitemcheckbox', { name: '深色模式' })
+  await expect(html).not.toHaveClass(/dark/)
 
-  test('Theme mode switch', async ({ page }) => {
-    // light to dark
-    await page.getByLabel('开关深色模式').click()
-    await expect(await page.locator('html').getAttribute('class')).toBe('dark')
+  await toggle.click()
+  await expect(html).toHaveClass(/dark/)
 
-    await page.waitForTimeout(500)
+  await toggle.click()
+  await expect(html).not.toHaveClass(/dark/)
 
-    // dark to light
-    await page.getByLabel('开关深色模式').click()
-    await expect(await page.locator('html').getAttribute('class')).toBe('')
-  })
+  // Keys in the menu do not start practice.
+  await page.keyboard.press('a')
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeHidden()
+  await expect(page.getByText('按任意键开始')).toBeVisible()
 })
