@@ -46,9 +46,13 @@ export type WrongWordData = {
 }
 
 export type TypingState = {
+  /** Another number for each start of a chapter, also of the same one. A word that is saved late still belongs to its own. */
+  practiceId: number
   chapterData: ChapterData
   timerData: TimerData
   isTyping: boolean
+  /** The key that started practice. It can also be the letter that comes next. */
+  startKey?: string
   isFinished: boolean
   isShowSkip: boolean
   isTransVisible: boolean

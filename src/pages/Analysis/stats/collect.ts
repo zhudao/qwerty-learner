@@ -3,8 +3,9 @@ import { idDictionaryMap } from '@/resources/dictionary'
 import type { LanguageType } from '@/typings'
 import { db } from '@/utils/db'
 import type { IChapterRecord, IWordRecord } from '@/utils/db/record'
+import { getCurrentName } from '@/utils/renamedWords'
 import type { WordSchedule } from '@/utils/review/schedule'
-import { addRecord, getScheduleKey, toDay } from '@/utils/review/schedule'
+import { addRecord, correctTime, getScheduleKey, toDay } from '@/utils/review/schedule'
 
 /** How many records are read at once. Reading all of them would stop the page for long-time users. */
 const CHUNK_LENGTH = 5000
@@ -164,7 +165,8 @@ class WordCollector {
 
   add(record: IWordRecord) {
     const { stats } = this
-    const { word, dict, chapter, timeStamp, wrongCount, isPeeked } = record
+    const { dict, chapter, timeStamp, wrongCount, isPeeked } = record
+    const word = getCurrentName(dict, record.word)
     const time = new Date(timeStamp * 1000)
     const day = toDay(time)
 
@@ -173,6 +175,7 @@ class WordCollector {
     getOrCreate(dayStats.chapters, dict, () => new Set()).add(chapter ?? -1)
     if (wrongCount > 0) increase(dayStats.mistakes, word, wrongCount)
     stats.hours[getWeekday(day)][time.getHours()] += 1
+    // The times and mistakes belong to the letters that were typed, so to the spelling in the record.
     addKeys(stats, record)
 
     const week = getMonday(day)
@@ -189,7 +192,7 @@ class WordCollector {
       if (wrongCount === 0 && !isPeeked) recall.right += 1
     }
     if (!old) dayStats.newWordCount += 1
-    const schedule = addRecord(old, record, language)
+    const schedule = addRecord(old, { ...record, word }, language)
     this.words.set(key, schedule)
     if (old) this.stages[getStage(old)] -= 1
     this.stages[getStage(schedule)] += 1
@@ -207,7 +210,7 @@ class WordCollector {
 
 function addChapter(stats: Stats, { dict, chapter, timeStamp, time, wordCount, correctCount, wrongCount, ...record }: IChapterRecord) {
   // Every word was skipped, or the record is broken.
-  if (!(wordCount > 0 && time > 0 && Number.isFinite(timeStamp))) return
+  if (!(wordCount > 0 && time > 0)) return
   const day = toDay(new Date(timeStamp * 1000))
 
   const seconds = Math.min(time, wordCount * MAX_WORD_TIME)
@@ -234,17 +237,25 @@ export async function collectStats(): Promise<Stats> {
   const stats = createStats()
   const collector = new WordCollector(stats)
 
+  let lastTime: number | undefined
   for (let lastId = 0; ; ) {
     const records = (await db.wordRecords.where(':id').above(lastId).limit(CHUNK_LENGTH).toArray()) as (IWordRecord & { id: number })[]
     records.forEach((record) => {
       const repaired = repairWordRecord(record)
-      if (repaired) collector.add(repaired)
+      if (!repaired) return
+      lastTime = correctTime(repaired.timeStamp, lastTime)
+      if (lastTime !== undefined) collector.add({ ...repaired, timeStamp: lastTime })
     })
     if (records.length < CHUNK_LENGTH) break
     lastId = records[records.length - 1].id
   }
   collector.finish()
 
-  await db.chapterRecords.each((record) => addChapter(stats, record))
+  let lastChapterTime: number | undefined
+  await db.chapterRecords.each((record) => {
+    if (!Number.isFinite(record.timeStamp)) return
+    lastChapterTime = correctTime(record.timeStamp, lastChapterTime)
+    if (lastChapterTime !== undefined) addChapter(stats, { ...record, timeStamp: lastChapterTime })
+  })
   return stats
 }

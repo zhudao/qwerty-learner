@@ -3,32 +3,28 @@ import ExportButton from './ExportButton'
 import BackToDictionaryButton from '@/components/BackToDictionaryButton'
 import LanguageTabs from '@/components/LanguageTabs'
 import PageFrame, { EmptyMessage } from '@/components/PageFrame'
-import { PRIMARY_BUTTON } from '@/components/ui/styles'
+import PracticeListButtons from '@/components/PracticeListButtons'
+import { useBackToPractice } from '@/hooks/useBackToPractice'
+import { useLeaveOnEscape } from '@/hooks/useLeaveOnEscape'
 import { useListPractice } from '@/hooks/useListPractice'
 import { hotkeyConfigAtom } from '@/store'
 import { WORD_BOOK_ID } from '@/store/wordBookAtom'
 import { removeFromWordBook, restoreToWordBook, useWordBook } from '@/utils/db/word-book'
 import { formatHotkey } from '@/utils/hotkeys'
 import { useAtomValue } from 'jotai'
-import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 
 export default function WordBookPage() {
   const { t } = useTranslation()
   const allEntries = useWordBook()
-  const navigate = useNavigate()
   const hotkey = useAtomValue(hotkeyConfigAtom).toggleWordBook
   const { start, previous, goBack } = useListPractice()
 
   // Pronunciation and typing rules belong to a language, so each language is a list of its own.
   const { entries, languages, language, setSelectedLanguage } = useEntryLanguage(allEntries)
 
-  const close = () => navigate('/')
-  useHotkeys('esc', (e) => {
-    // The export menu closes itself on the same key.
-    if (!e.defaultPrevented) close()
-  })
+  const close = useBackToPractice()
+  useLeaveOnEscape(close)
 
   return (
     <PageFrame
@@ -40,9 +36,7 @@ export default function WordBookPage() {
           {entries.length > 0 && (
             <>
               <ExportButton entries={entries} />
-              <button type="button" className={PRIMARY_BUTTON} onClick={() => start(WORD_BOOK_ID, entries)}>
-                {t('wordBook.practice')}
-              </button>
+              <PracticeListButtons listId={WORD_BOOK_ID} onStart={() => start(WORD_BOOK_ID, entries)} />
             </>
           )}
         </>
@@ -60,6 +54,7 @@ export default function WordBookPage() {
       )}
 
       <EntryList
+        name="word-book"
         entries={entries}
         language={language}
         removeText={t('wordBook.remove')}

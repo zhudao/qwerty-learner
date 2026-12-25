@@ -8,21 +8,24 @@ import type { groupedWordRecords } from './type'
 import BackToDictionaryButton from '@/components/BackToDictionaryButton'
 import LanguageTabs from '@/components/LanguageTabs'
 import PageFrame, { EmptyMessage } from '@/components/PageFrame'
+import PracticeListButtons from '@/components/PracticeListButtons'
 import UndoToast from '@/components/UndoToast'
 import SelectBox from '@/components/ui/select-box'
-import { PRIMARY_BUTTON } from '@/components/ui/styles'
+import { useBackToPractice } from '@/hooks/useBackToPractice'
+import { useLeaveOnEscape } from '@/hooks/useLeaveOnEscape'
 import { useListPractice } from '@/hooks/useListPractice'
+import { usePageMemory, useScrollMemory } from '@/hooks/usePageMemory'
 import { idDictionaryMap } from '@/resources/dictionary'
 import { currentDictInfoAtom } from '@/store'
+import { showNotice } from '@/store/noticeAtom'
 import { ERROR_BOOK_ID } from '@/store/wordBookAtom'
 import type { LanguageType } from '@/typings'
-import { db, useDeleteWordRecord } from '@/utils/db'
+import { db, subscribeToLateMistakes, useDeleteMistakes } from '@/utils/db'
 import type { IWordRecord, WordRecord } from '@/utils/db/record'
+import { getCurrentName } from '@/utils/renamedWords'
 import { useAtom, useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 
 type ISortType = 'asc' | 'desc' | 'none'
 
@@ -39,7 +42,7 @@ export default function ErrorBook() {
 
   // As in the word book, each language is a list of its own, because typing rules belong to a language.
   const currentLanguage = useAtomValue(currentDictInfoAtom).language
-  const [selectedLanguage, setSelectedLanguage] = useState<LanguageType>()
+  const [selectedLanguage, setSelectedLanguage] = usePageMemory<LanguageType | undefined>('error-book/language', undefined)
   const languages = useMemo(() => Array.from(new Set(groupedRecords?.map(getLanguage))), [groupedRecords])
   const language = [selectedLanguage, currentLanguage].find((item) => item && languages.includes(item)) ?? languages[0]
   const languageRecords = useMemo(
@@ -47,25 +50,18 @@ export default function ErrorBook() {
     [groupedRecords, language],
   )
 
-  const [currentPage, setCurrentPage] = useState(1)
+  const [currentPage, setCurrentPage] = usePageMemory('error-book/page', 1)
   const totalPages = Math.ceil(languageRecords.length / ITEM_PER_PAGE)
-  const [sortType, setSortType] = useState<ISortType>('desc')
-  const navigate = useNavigate()
+  const [sortType, setSortType] = usePageMemory<ISortType>('error-book/sort', 'desc')
   const [currentRowDetail, setCurrentRowDetail] = useAtom(currentRowDetailAtom)
   // Going back in the browser leaves the page with its details. They must not be open on the next visit.
   useEffect(() => () => setCurrentRowDetail(null), [setCurrentRowDetail])
-  const { deleteWordRecord, restoreWordRecords } = useDeleteWordRecord()
+  const { deleteMistakes, restoreWordRecords } = useDeleteMistakes()
   const [deleted, setDeleted] = useState<{ group: groupedWordRecords; records: IWordRecord[] }>()
 
-  const onBack = useCallback(() => {
-    navigate('/')
-  }, [navigate])
+  const onBack = useBackToPractice()
 
-  useHotkeys('esc', (event) => {
-    // The export menu and the word details close themselves on the same key.
-    if (event.defaultPrevented || currentRowDetail) return
-    onBack()
-  })
+  useLeaveOnEscape(onBack)
 
   useEffect(() => {
     if (!deleted) return
@@ -78,7 +74,7 @@ export default function ErrorBook() {
       if (page < 1 || page > totalPages) return
       setCurrentPage(page)
     },
-    [totalPages],
+    [setCurrentPage, totalPages],
   )
 
   const setSort = useCallback(
@@ -86,7 +82,7 @@ export default function ErrorBook() {
       setSortType(sortType)
       setPage(1)
     },
-    [setPage],
+    [setPage, setSortType],
   )
 
   const sortedRecords = useMemo(() => {
@@ -107,6 +103,8 @@ export default function ErrorBook() {
   }, [currentPage, sortedRecords])
 
   useEffect(() => {
+    // The records are still being read.
+    if (!groupedRecords) return
     if (totalPages === 0) {
       setCurrentPage(1)
       return
@@ -114,9 +112,11 @@ export default function ErrorBook() {
     if (currentPage > totalPages) {
       setCurrentPage(totalPages)
     }
-  }, [currentPage, totalPages])
+  }, [currentPage, groupedRecords, setCurrentPage, totalPages])
 
-  useEffect(() => {
+  const scrollRef = useScrollMemory<HTMLUListElement>('error-book', `${language}-${sortType}-${currentPage}`)
+
+  const loadRecords = useCallback(() => {
     db.wordRecords
       .where('wrongCount')
       .above(0)
@@ -125,10 +125,11 @@ export default function ErrorBook() {
         const groupsByKey = new Map<string, groupedWordRecords>()
 
         records.forEach((record) => {
-          const key = JSON.stringify([record.word, record.dict])
+          const word = getCurrentName(record.dict, record.word)
+          const key = JSON.stringify([word, record.dict])
           let group = groupsByKey.get(key)
           if (!group) {
-            group = { word: record.word, dict: record.dict, records: [], wrongCount: 0 }
+            group = { word, dict: record.dict, records: [], wrongCount: 0 }
             groupsByKey.set(key, group)
           }
           group.records.push(record as WordRecord)
@@ -146,21 +147,24 @@ export default function ErrorBook() {
       })
   }, [])
 
+  useEffect(() => {
+    loadRecords()
+    return subscribeToLateMistakes(loadRecords)
+  }, [loadRecords])
+
   const handleDelete = async (group: groupedWordRecords) => {
     const { word, dict } = group
-    // Deleting also removes the attempts without a mistake, which the group does not hold.
-    const records = await db.wordRecords.where({ word, dict }).toArray()
-    const deletedCount = await deleteWordRecord(word, dict)
-    if (!deletedCount) return
+    const records = await deleteMistakes(word, dict)
+    if (records.length === 0) return
 
-    setGroupedRecords((prev) => prev?.filter((record) => record !== group))
+    setGroupedRecords((prev) => prev?.filter((record) => record.word !== word || record.dict !== dict))
     setDeleted({ group, records })
   }
 
   const undoDelete = async () => {
     if (!deleted) return
     await restoreWordRecords(deleted.records)
-    setGroupedRecords((prev) => [...(prev ?? []), deleted.group])
+    loadRecords()
     setDeleted(undefined)
   }
 
@@ -182,10 +186,10 @@ export default function ErrorBook() {
       const words = await loadPracticeWords(sortedRecords)
       if (!isOpenRef.current) return
       if (words.length > 0) start(ERROR_BOOK_ID, words)
-      else alert(t('errorBook.nothingToPractice'))
+      else showNotice(t('errorBook.nothingToPractice'))
     } catch (error) {
       console.error('Failed to start the practice:', error)
-      if (isOpenRef.current) alert(t('errorBook.practiceFailed'))
+      if (isOpenRef.current) showNotice(t('errorBook.practiceFailed'))
     } finally {
       setIsPreparing(false)
     }
@@ -209,9 +213,7 @@ export default function ErrorBook() {
                   onChange={setSort}
                 />
                 <DropdownExport renderRecords={sortedRecords} />
-                <button type="button" className={PRIMARY_BUTTON} disabled={!canPractice || isPreparing} onClick={startPractice}>
-                  {t(isPreparing ? 'errorBook.preparing' : 'wordBook.practice')}
-                </button>
+                <PracticeListButtons listId={ERROR_BOOK_ID} isPreparing={isPreparing} disabled={!canPractice} onStart={startPractice} />
               </>
             )}
           </>
@@ -231,7 +233,9 @@ export default function ErrorBook() {
           // The key returns to the top when the page changes.
           <ul
             key={`${language}-${sortType}-${currentPage}`}
-            className="customized-scrollbar -mx-2.5 mt-5 flex-1 select-text divide-y divide-gray-200 overflow-y-auto border-t border-gray-200 dark:divide-gray-800 dark:border-gray-800"
+            ref={scrollRef}
+            tabIndex={-1}
+            className="customized-scrollbar -mx-2.5 mt-5 flex-1 select-text divide-y divide-gray-200 overflow-y-auto border-t border-gray-200 outline-none dark:divide-gray-800 dark:border-gray-800"
           >
             {renderRecords.map((record) => (
               <ErrorRow key={`${record.dict}-${record.word}`} record={record} onDelete={() => handleDelete(record)} />
@@ -243,7 +247,7 @@ export default function ErrorBook() {
           {deleted && <UndoToast text={t('errorBook.deleted', { word: deleted.group.word })} onUndo={undoDelete} />}
         </div>
       </PageFrame>
-      {currentRowDetail && <RowDetail currentRowDetail={currentRowDetail} allRecords={sortedRecords} />}
+      <RowDetail currentRowDetail={currentRowDetail} allRecords={sortedRecords} />
     </>
   )
 }

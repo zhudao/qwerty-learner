@@ -6,35 +6,42 @@ import RecentDictionaries from './RecentDictionaries'
 import ShelfBrowser from './ShelfBrowser'
 import type { DictPractice } from './hooks/useDictPractices'
 import { useDictPractices } from './hooks/useDictPractices'
-import { hasSearchText, searchDictionaries } from './searchDictionaries'
+import { useIsForSentences } from './hooks/useOpenChapter'
+import { hasSearchText, prepareSearch, searchDictionaries } from './searchDictionaries'
 import type { ShelfPosition } from './shelves'
-import { getShelfPosition } from './shelves'
+import { getShelfPosition, isListed } from './shelves'
 import PageFrame from '@/components/PageFrame'
+import type { PageLocationState } from '@/hooks/useBackToPractice'
+import { useBackToPractice, useNextPageState } from '@/hooks/useBackToPractice'
+import { useLeaveOnEscape } from '@/hooks/useLeaveOnEscape'
 import { currentDictInfoAtom } from '@/store'
 import { currentPlaceAtom } from '@/store/dictPlaceAtom'
+import { sentenceDictIdAtom } from '@/store/sentenceAtom'
+import { goBack } from '@/utils/goBack'
 import { isControlFocused, isDialogOpen } from '@/utils/hotkeys'
 import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+type GalleryLocationState = PageLocationState & { openedDictId?: string }
 
 const NO_PRACTICES = new Map<string, DictPractice>()
 
 export default function GalleryPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const currentPlace = useAtomValue(currentPlaceAtom)
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
-  const currentDictId = currentPlace?.dictId ?? currentDictInfo.id
+  const isForSentences = useIsForSentences()
+  const sentenceDictId = useAtomValue(sentenceDictIdAtom)
+  const currentDictId = isForSentences ? sentenceDictId : currentPlace?.dictId ?? currentDictInfo.id
   const practices = useDictPractices()
   // The current dictionary is read from the storage after the first render.
   const [chosenPosition, setChosenPosition] = useState<ShelfPosition>()
   const position = chosenPosition ?? getShelfPosition(currentDictId)
 
-  const onBack = useCallback(() => {
-    navigate('/')
-  }, [navigate])
+  const onBack = useBackToPractice()
 
   const [searchText, setSearchText] = useState('')
   const [query, setQuery] = useState('')
@@ -43,7 +50,22 @@ export default function GalleryPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const isSearching = hasSearchText(query)
-  const results = useMemo(() => searchDictionaries(query), [query])
+  const results = useMemo(
+    () => searchDictionaries(query).filter(({ id }) => isListed(id, practices ?? NO_PRACTICES, currentDictId)),
+    [query, practices, currentDictId],
+  )
+
+  const isReady = practices !== undefined
+  useEffect(() => {
+    if (!isReady) return
+    // Safari has no idle callback.
+    if (!window.requestIdleCallback) {
+      const timer = window.setTimeout(prepareSearch, 200)
+      return () => window.clearTimeout(timer)
+    }
+    const handle = window.requestIdleCallback(prepareSearch, { timeout: 1000 })
+    return () => window.cancelIdleCallback(handle)
+  }, [isReady])
 
   const search = useCallback((text: string) => {
     setSearchText(text)
@@ -73,23 +95,30 @@ export default function GalleryPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  useHotkeys('enter,esc', (event) => {
-    // Esc closes an open dictionary first, and Enter presses the focused control.
-    if (event.defaultPrevented || isDialogOpen() || (event.key === 'Enter' && isControlFocused())) return
+  useLeaveOnEscape(() => (searchText ? search('') : onBack()))
+  useHotkeys('enter', (event) => {
+    // Enter presses the focused control.
+    if (event.defaultPrevented || isDialogOpen() || isControlFocused() || !isSearching) return
     event.preventDefault()
-    if (event.key === 'Escape' && searchText) search('')
-    else if (event.key === 'Enter' && isSearching) {
-      if (getFirstResult()) openFirstResult()
-      else inputRef.current?.focus()
-    } else onBack()
+    if (getFirstResult()) openFirstResult()
+    else inputRef.current?.focus()
   })
 
-  const [openedDictId, setOpenedDictId] = useState<string>()
+  // An open dictionary has its own place in the history, so that the back button of the browser only closes it.
+  const navigate = useNavigate()
+  const { pathname, state } = useLocation()
+  const nextPageState = useNextPageState()
+  const openedDictId = (state as GalleryLocationState | null)?.openedDictId
+  const showDictionary = (dictId: string | undefined) => {
+    if (!dictId) goBack(navigate, 1)
+    // Another volume takes the place of the one on show.
+    else navigate(pathname, { replace: true, state: { ...state, openedDictId: dictId } })
+  }
   const openerRef = useRef<Element | null>(null)
-  const openDictionary = useCallback((dictId: string) => {
+  const openDictionary = (dictId: string) => {
     openerRef.current = document.activeElement
-    setOpenedDictId(dictId)
-  }, [])
+    navigate(pathname, { state: { ...nextPageState, openedDictId: dictId } })
+  }
 
   return (
     <PageFrame title={t('gallery.title')} actions={<DictRequest />} onClose={onBack}>
@@ -138,7 +167,7 @@ export default function GalleryPage() {
           </>
         )}
       </div>
-      <DictDialog dictId={openedDictId} openerRef={openerRef} onChange={setOpenedDictId} />
+      <DictDialog dictId={openedDictId} openerRef={openerRef} onChange={showDictionary} />
     </PageFrame>
   )
 }

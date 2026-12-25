@@ -1,32 +1,34 @@
 import Layout from '../../components/Layout'
 import AllKnown from './components/AllKnown'
-import BrandMenu from './components/BrandMenu'
-import DailyReviewButton from './components/DailyReview'
-import { DictChapterButton } from './components/DictChapterButton'
+import PracticeHeader from './components/PracticeHeader'
 import ResultScreen from './components/ResultScreen'
+import SaveFailureNotice from './components/SaveFailureNotice'
 import Speed from './components/Speed'
-import StartButton from './components/StartButton'
-import Switcher from './components/Switcher'
 import WordList from './components/WordList'
 import WordPanel from './components/WordPanel'
 import { useChapterProgress } from './hooks/useChapterProgress'
 import { useConfetti } from './hooks/useConfetti'
 import { useWordList } from './hooks/useWordList'
-import { TypingContext, TypingStateActionType, initialState, typingReducer } from './store'
-import { donationDialogAtom, useDonationInvite } from '@/components/Donation'
-import Header from '@/components/Header'
+import { showChapter } from './shownChapter'
+import { TypingStateActionType, initialState, typingReducer } from './store'
+import TypingProvider from './store/TypingProvider'
+import { donationDialogAtom, useChapterInvite } from '@/components/Donation'
+import PageContent from '@/components/PageContent'
+import PracticeSidebar from '@/components/PracticeSidebar'
 import { PRIMARY_BUTTON } from '@/components/ui/styles'
+import { useStableCallback } from '@/hooks/useStableCallback'
 import { preloadPages } from '@/pages'
 import { currentChapterAtom, currentDictIdAtom, currentDictInfoAtom, infoPanelStateAtom, isReviewModeAtom, randomConfigAtom } from '@/store'
+import { restoreCountAtom } from '@/store/backupStateAtom'
 import { openChapterAtom, savedPlaceAtom } from '@/store/dictPlaceAtom'
-import { isPracticeListId } from '@/store/wordBookAtom'
 import { isLegal } from '@/utils'
 import { useSaveChapterRecord } from '@/utils/db'
-import { isDialogOpen } from '@/utils/hotkeys'
+import { isDialogOpen, isKeyForControl, leaveControl } from '@/utils/hotkeys'
 import { useMixPanelChapterLogUploader } from '@/utils/mixpanel'
+import { moveMisfiledRecords } from '@/utils/review/moveMisfiledRecords'
 import { useAtomValue, useSetAtom } from 'jotai'
 import type React from 'react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useImmerReducer } from 'use-immer'
 
@@ -47,11 +49,15 @@ const App: React.FC = () => {
   const getSavedPlace = useAtomValue(savedPlaceAtom)
   const openChapter = useSetAtom(openChapterAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
+  const isReviewMode = useAtomValue(isReviewModeAtom)
   const chapterLogUploader = useMixPanelChapterLogUploader(state)
   const saveChapterRecord = useSaveChapterRecord()
   const getSavedProgress = useChapterProgress(chapterWords, state)
 
-  const isReviewMode = useAtomValue(isReviewModeAtom)
+  // The word that a chapter goes on with, when the user has come back to it from another one.
+  const [resumedIndex, setResumedIndex] = useState<number>()
+
+  const restoreCount = useAtomValue(restoreCountAtom)
 
   // 在组件挂载和currentDictId改变时，检查当前字典是否存在，如果不存在，则将其重置为默认值
   useEffect(() => {
@@ -84,10 +90,10 @@ const App: React.FC = () => {
     if (state.isTyping || state.isFinished) return
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isDialogOpen()) return
+      if (isDialogOpen() || isKeyForControl(e)) return
       if (!isLoading && e.key !== 'Enter' && (isLegal(e.key) || e.key === ' ') && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
-        dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true })
+        dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true, key: e.key })
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -95,11 +101,18 @@ const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [state.isTyping, state.isFinished, isLoading, dispatch])
 
+  useLayoutEffect(() => {
+    if (state.isTyping) leaveControl()
+  }, [state.isTyping])
+
   // A layout effect, so that the words of the previous chapter are never on show for the new one: a key in between
   // would go to the wrong word, or be lost when the new words arrive.
   useLayoutEffect(() => {
     if (words !== undefined) {
       const savedProgress = getSavedProgress()
+      const isFromOtherChapter = showChapter(isReviewMode ? 'review' : `${currentDictId}/${currentChapter}`)
+      // The words of the same chapter can be set up again while the message is on show.
+      setResumedIndex((old) => (isFromOtherChapter || old === savedProgress?.index ? savedProgress?.index : undefined))
       if (savedProgress) {
         dispatch({
           type: TypingStateActionType.SETUP_CHAPTER,
@@ -114,17 +127,34 @@ const App: React.FC = () => {
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words])
+  }, [words, restoreCount])
 
+  // The user went on with this chapter in another tab. Going on from the old word here would lose that place.
+  const followOtherTabRef = useRef<() => void>()
+  followOtherTabRef.current = () => {
+    if (state.isTyping || state.isFinished) return
+    const saved = getSavedProgress()
+    if (!saved) return
+    dispatch({
+      type: TypingStateActionType.SETUP_CHAPTER,
+      payload: { words: saved.words, shouldShuffle: false, initialIndex: saved.index, stats: saved.stats },
+    })
+  }
   useEffect(() => {
-    // 当用户完成章节后且完成 word Record 数据保存，记录 chapter Record 数据,
-    if (state.isFinished && !state.isSavingRecord) {
-      chapterLogUploader()
-      saveChapterRecord(state)
+    const onStorage = ({ key }: StorageEvent) => {
+      if (key === 'chapterProgress') followOtherTabRef.current?.()
     }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
+  // A layout effect, so that Enter right after the last letter does not open the next chapter first.
+  useLayoutEffect(() => {
+    if (!state.isFinished) return
+    saveChapterRecord(state)
+    chapterLogUploader()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.isFinished, state.isSavingRecord])
+  }, [state.isFinished])
 
   // The part of a second that a pause cuts off counts after it. Many short pauses would raise the speed otherwise.
   const unfinishedSecondRef = useRef(0)
@@ -152,32 +182,41 @@ const App: React.FC = () => {
   useEffect(() => {
     if (isLoadingDict) return
     // The practice comes first: its words are there, and the first pronunciation has had time to start.
-    const timer = window.setTimeout(preloadPages, 1000)
+    const timer = window.setTimeout(() => {
+      preloadPages()
+      moveMisfiledRecords().catch((error) => console.error('整理练习记录时出错：', error))
+    }, 1000)
     return () => window.clearTimeout(timer)
   }, [isLoadingDict])
 
   useConfetti(state.isFinished && state.chapterData.correctCount > 0)
-  useDonationInvite(state)
+  useChapterInvite(state)
 
   const { words: practiceWords } = state.chapterData
   const isAllKnown = chapterWords.length > 0 && words.length === 0 && practiceWords.length === 0
   // Right after a switch, the state still holds the words of the previous chapter.
   const skippedCount = chapterWords.includes(practiceWords[0]) ? chapterWords.length - practiceWords.length : 0
 
+  const getState = useStableCallback(() => state)
+  // The same element, so that a key does not render the sidebar.
+  const sidebar = useMemo(
+    () => (
+      <PracticeSidebar>
+        <WordList skippedCount={skippedCount} />
+      </PracticeSidebar>
+    ),
+    [skippedCount],
+  )
+
   return (
-    <TypingContext.Provider value={{ state: state, dispatch }}>
+    <TypingProvider state={state} dispatch={dispatch}>
       {state.isFinished && <ResultScreen />}
+      <SaveFailureNotice />
       <Layout>
-        <Header renderBrand={(className, content) => <BrandMenu className={className}>{content}</BrandMenu>}>
-          <DictChapterButton />
-          {!isReviewMode && !isPracticeListId(currentDictId) && <DailyReviewButton />}
-          <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-            <Switcher />
-            <StartButton isLoading={isLoading} />
-          </div>
-        </Header>
-        <div className="flex h-full w-full flex-1 flex-col items-center justify-center pb-4">
-          <div className="relative flex w-full flex-1 flex-col items-center">
+        <PracticeHeader isLoading={isLoading} getState={getState} resumedIndex={resumedIndex} />
+        <div className="relative flex h-full w-full flex-1 flex-col items-center justify-center pb-4">
+          {sidebar}
+          <PageContent className="relative flex w-full flex-1 flex-col items-center" isReady={isAllKnown || !isLoading || !!error}>
             <div className="flex w-full flex-grow items-center justify-center">
               {isAllKnown ? (
                 <AllKnown key={currentChapter} total={chapterWords.length} />
@@ -201,11 +240,10 @@ const App: React.FC = () => {
               )}
             </div>
             {!state.isFinished && <Speed />}
-          </div>
+          </PageContent>
         </div>
       </Layout>
-      <WordList skippedCount={skippedCount} />
-    </TypingContext.Provider>
+    </TypingProvider>
   )
 }
 

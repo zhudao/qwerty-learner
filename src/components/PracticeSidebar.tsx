@@ -1,0 +1,155 @@
+import SidebarMark from './SidebarMark'
+import { useNextPageState, usePracticePath } from '@/hooks/useBackToPractice'
+import { AnalysisPage, ErrorBookPage, SentencePage, WordBookPage } from '@/pages'
+import { recordAnalysisAction, recordErrorBookAction } from '@/utils'
+import type { ComponentType, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router-dom'
+import IconSentences from '~icons/tabler/align-left'
+import IconBookmarks from '~icons/tabler/bookmarks'
+import IconChartBar from '~icons/tabler/chart-bar'
+import IconWords from '~icons/tabler/letter-case'
+import IconNotebook from '~icons/tabler/notebook'
+
+const ITEM =
+  'relative flex h-[52px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] leading-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 max-lg:[&:lang(en)]:text-[10px] lg:text-xs lg:leading-none'
+const ITEM_OFF = 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
+const ITEM_ON = 'font-semibold text-gray-900 dark:text-gray-100'
+const ICON = 'h-5 w-5 shrink-0'
+const SEPARATOR = 'my-1 h-px w-8 shrink-0 bg-gray-200 dark:bg-gray-700'
+
+const PRACTICES = [
+  { name: 'words', path: '/', Icon: IconWords, preload: undefined },
+  { name: 'sentences', path: '/sentences', Icon: IconSentences, preload: SentencePage.preload },
+] as const
+
+const PAGES = [
+  {
+    path: '/error-book',
+    Icon: IconNotebook,
+    text: 'sidebar.errorBook',
+    label: 'header.openErrorBook',
+    preload: ErrorBookPage.preload,
+    record: () => recordErrorBookAction('open'),
+  },
+  {
+    path: '/word-book',
+    Icon: IconBookmarks,
+    text: 'sidebar.wordBook',
+    label: 'wordBook.open',
+    preload: WordBookPage.preload,
+    record: undefined,
+  },
+  {
+    path: '/analysis',
+    Icon: IconChartBar,
+    text: 'sidebar.statistics',
+    label: 'header.statistics',
+    preload: AnalysisPage.preload,
+    record: () => recordAnalysisAction('open'),
+  },
+] as const
+
+/** Pages that belong to the practice they were opened from, which stays marked. */
+const PRACTICE_SUBPAGES = ['/gallery', '/known-words']
+
+/**
+ * What there is to practice, and the pages beside it. It is in the same place on all of them. It lies over the empty
+ * edge of the practice, which stays in the middle of the window. The parent has to be positioned.
+ */
+export default function PracticeSidebar({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation()
+  const { pathname, state } = useLocation()
+  const practicePath = usePracticePath()
+  const nextPageState = useNextPageState()
+
+  return (
+    <div className="absolute inset-y-0 left-0 z-20 flex w-12 flex-col items-center gap-1 overflow-y-auto px-0.5 pt-2 [scrollbar-width:none] lg:w-[76px] lg:px-2 max-lg:[&:lang(en)]:w-14">
+      <nav aria-label={t('sentence.switch.label')} className="flex w-full shrink-0 flex-col gap-1">
+        {PRACTICES.map(({ name, path, Icon, preload }) => (
+          <SidebarLink
+            key={path}
+            to={path}
+            Icon={Icon}
+            text={t(`sentence.switch.${name}`)}
+            current={pathname === path ? 'page' : practicePath === path && PRACTICE_SUBPAGES.includes(pathname) ? 'true' : undefined}
+            preload={preload}
+          />
+        ))}
+      </nav>
+      <span aria-hidden="true" className={SEPARATOR} />
+      <nav aria-label={t('sidebar.pages')} className="flex w-full shrink-0 flex-col gap-1">
+        {PAGES.map(({ path, Icon, text, label, preload, record }) => (
+          <SidebarLink
+            key={path}
+            to={path}
+            Icon={Icon}
+            text={t(text)}
+            label={t(label)}
+            current={pathname === path ? 'page' : undefined}
+            // The page that opens leads back to this practice. The page on show keeps its own way.
+            state={pathname === path ? state : nextPageState}
+            preload={preload}
+            onClick={pathname === path ? undefined : record}
+          />
+        ))}
+      </nav>
+      {/* A tool of the page on show, not another page. */}
+      {children && <span aria-hidden="true" className={SEPARATOR} />}
+      {children}
+    </div>
+  )
+}
+
+type SidebarLinkProps = {
+  to: string
+  Icon: ComponentType<{ className?: string }>
+  /** A word or two, to fit under the icon. */
+  text: string
+  label?: string
+  current: 'page' | 'true' | undefined
+  state?: object
+  preload?: () => Promise<unknown>
+  onClick?: () => void
+}
+
+function SidebarLink({ to, Icon, text, label, current, state, preload, onClick }: SidebarLinkProps) {
+  return (
+    <Link
+      to={to}
+      state={state}
+      aria-label={label}
+      title={label}
+      aria-current={current}
+      // Without a connection, the page is loaded again when it is opened.
+      onPointerEnter={() => preload?.().catch(() => undefined)}
+      onClick={(e) => {
+        // The focus would take the next Space or Enter from the practice.
+        e.currentTarget.blur()
+        onClick?.()
+      }}
+      className={`${ITEM} ${current ? ITEM_ON : ITEM_OFF}`}
+    >
+      {current && <SidebarMark path={to} />}
+      <Icon className={`${ICON} ${current ? 'text-indigo-600 dark:text-indigo-300' : ''}`} />
+      <span>{text}</span>
+    </Link>
+  )
+}
+
+type SidebarButtonProps = {
+  Icon: ComponentType<{ className?: string }>
+  /** A word or two, to fit under the icon. */
+  text: string
+  label: string
+  onClick: () => void
+}
+
+export function SidebarButton({ Icon, text, label, onClick }: SidebarButtonProps) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} className={`${ITEM} ${ITEM_OFF}`}>
+      <Icon className={ICON} />
+      <span>{text}</span>
+    </button>
+  )
+}

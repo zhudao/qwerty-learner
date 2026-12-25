@@ -1,6 +1,6 @@
 {
   "app": {
-    "pageTitle": "Qwerty Learner — Vocabulary and typing practice for keyboard workers"
+    "pageTitle": "Qwerty Learner — Words learning and English muscle memory training software designed for keyboard workers"
   },
   "chapter": {
     "name": "Chapter {{number}}"
@@ -97,10 +97,27 @@
       "chapters": {
         "title": "{{chapters, number}} chapters done",
         "detail": "You typed every one of them."
+      },
+      "sentences": {
+        "title": "{{sentences, number}} sentences lit up a town",
+        "detail": "You typed them word by word."
+      },
+      "sentenceDays": {
+        "title": "Day {{days, number}} of practice",
+        "detail": "You have typed {{sentences, number}} sentences so far."
+      },
+      "perfectSentences": {
+        "title": "Not a single mistake",
+        "detail": "All {{words}} sentences right the first time."
+      },
+      "sentenceSteps": {
+        "title": "{{sentences, number}} sentences done",
+        "detail": "You typed every one of them."
       }
     },
     "chooseAmount": "Choose an amount (RMB)",
     "custom": "Any",
+    "changeAmount": "Change",
     "amounts": {
       "6": "¥6, a small lamp",
       "12": "¥12, a lit window",
@@ -109,6 +126,8 @@
       "66": "¥66, a lighthouse and a special picture",
       "custom": "Enter the amount when you pay"
     },
+    "scan": "Scan to pay {{amount}}",
+    "scanCustom": "Scan with your phone. {{amount}}",
     "alipay": "Alipay",
     "weChat": "WeChat",
     "later": "Not now",
@@ -156,8 +175,7 @@
       "vsc": "VS Code extension",
       "donate": "Support us",
       "email": "Email",
-      "friendLinks": "Friend links",
-      "chinaMirror": "China mirror"
+      "friendLinks": "Friend links"
     }
   },
   "analysis": {
@@ -331,7 +349,7 @@
     },
     "empty": "No mistakes yet",
     "emptyDetail": "Words you mistype while you practice are saved here.",
-    "deleted": "Deleted the practice records of “{{word}}”",
+    "deleted": "Deleted the mistakes in “{{word}}”",
     "openDetail": "View the details of {{word}}",
     "detail": "Details of {{word}}",
     "mistakeCount_one": "{{count}} mistake",
@@ -453,7 +471,7 @@
     "closed": "Sound off",
     "togglePhonetic": "Show phonetics",
     "toggleWord": "Read words aloud",
-    "toggleTranslation": "Read translations aloud",
+    "toggleTranslation": "Show a button to read translations",
     "toggleLoop": "Repeat pronunciation",
     "accent": "Accent",
     "tip": "Press {{key}} to hear it again",
@@ -493,10 +511,16 @@
     "noMistakes": "Words typed: {{total}}, without a mistake",
     "allSkippedAfterResume": "No words were typed after you continued",
     "noMistakesAfterResume": "Words typed after you continued: {{total}}, without a mistake",
-    "countedAfterResume": "Counts only the words since you continued"
+    "countedAfterResume": "Counts only the words since you continued",
+    "backupReminder": "Your {{total}} practice records are only stored in this browser. Save a copy to be safe.",
+    "backupReminderSafari": "Your {{total}} practice records are only stored in this browser. Safari may clear them after a long time away.",
+    "backupLater": "Not now",
+    "backupDone": "Saved. You can find it in the downloads of your browser, and use it to go on with another computer."
   },
   "settings": {
     "advanced": {
+      "example": "Example sentences",
+      "exampleDescription": "Shown under the translation, for CET-4 at the moment",
       "random": "Shuffle words",
       "randomDescription": "Takes effect from the next chapter",
       "neighbors": "Previous and next words",
@@ -521,25 +545,44 @@
       "showHintDescriptionWithHotkey": "Hover over the word, or hold {{key}}"
     },
     "data": {
-      "exportDescription": "Your practice records, saved words and known words are only stored in this browser, so back them up regularly. Import the backup to move to another device or browser. Please do not edit the exported file.",
-      "importDescription": "Importing <strong>completely replaces</strong> your current data and cannot be undone.",
-      "exportButton": "Export",
-      "importButton": "Import",
       "backup": "Backup",
-      "exportProgress": "Export progress",
-      "importProgress": "Import progress",
-      "confirm": "Replace your current data with “{{file}}”?",
-      "confirmRecords": "Word records: {{current}} now, {{backup}} in the backup.",
-      "confirmWordBook": "Saved words: {{current}} now, {{backup}} in the backup.",
-      "confirmNoWordBook": "The backup has no saved words, so your current ones are kept.",
-      "confirmKnownWords": "Known words: {{current}} now, {{backup}} in the backup.",
-      "confirmNoKnownWords": "The backup has no known words, so your current ones are kept.",
-      "confirmImport": "Replace and import",
+      "recordCount": "{{total}} practice records",
+      "neverBackedUp": "Not backed up yet",
+      "backedUpToday": "Last backup: today",
+      "backedUpAgo": "Last backup: {{days}} days ago",
+      "onlyHere": "Only stored in this browser",
+      "exportLabel": "Back up to a file",
+      "exportDescription": "Practice records, saved words, known words, your place in each dictionary and your settings, all in one file.",
+      "exportButton": "Save a copy",
+      "exported": "Saved. You can find it in the downloads of your browser.",
+      "exportFailed": "The backup failed. Please try again.",
+      "exportProgress": "Backup progress",
+      "importLabel": "Restore from a backup",
+      "importDescription": "Joins the backup with your current records. Nothing is lost on either side.",
+      "importButton": "Choose a file",
+      "importProgress": "Merge progress",
+      "confirm": "Join the records of both sides?",
+      "confirmFile": "{{file}}, saved on {{date}}",
+      "current": "Now",
+      "inBackup": "In the backup",
+      "shared": "In both",
+      "merged": "Together",
+      "records": "{{total}}",
+      "newSavedWords": "Adds {{total}} saved words.",
+      "newKnownWords": "Adds {{total}} known words.",
+      "newSentences": "Adds {{total}} sentence records.",
+      "deletedComeBack": "Mistakes or words that you have deleted come back if the backup still has them.",
+      "takeState": "Also use the settings and the current dictionary of the backup",
+      "confirmImport": "Merge",
       "cancel": "Cancel",
-      "imported": "Import complete",
-      "invalidFile": "“{{file}}” could not be read. Choose a backup file exported from here (.gz). Your current data has not changed.",
-      "importFailed": "The import failed. Refresh the page and try again.",
-      "exportFailed": "The export failed. Please try again."
+      "imported": "Merged. {{total}} new records.",
+      "importedOther": "Merged.",
+      "importedSentences": "{{total}} new sentence records.",
+      "nothingNew": "Everything in the backup is already here. Nothing has changed.",
+      "undone": "Everything is as it was before the merge.",
+      "undoFailed": "The merge is not completely undone. Please try again.",
+      "invalidFile": "“{{file}}” could not be read. Choose a backup file saved from here (.gz). Your current data has not changed.",
+      "importFailed": "The merge did not finish. Your records are all still here. Please try again."
     },
     "sound": {
       "word": "Word pronunciation",
@@ -644,7 +687,6 @@
       }
     ],
     "save": "Save",
-    "slogan": "Vocabulary and typing practice for keyboard workers",
     "button": "Share your result with friends"
   },
   "speed": {
@@ -656,7 +698,9 @@
     "start": "Start",
     "pause": "Pause",
     "restart": "Restart",
-    "restarted": "Chapter restarted"
+    "restarted": "Chapter restarted",
+    "resumed": "Continuing at word {{number}}",
+    "fromBeginning": "Start over"
   },
   "dictation": {
     "hideAll": "Hide all",
@@ -668,7 +712,7 @@
   },
   "about": {
     "start": "Start practicing",
-    "slogan": "Learn words as you type",
+    "slogan": "Words learning and English muscle memory training software designed for keyboard workers",
     "freeFor": "Open source, non-profit, and free for {{days, number}} days."
   },
   "keyboard": {
@@ -681,6 +725,11 @@
     "copyShort": "Copy link",
     "copied": "Copied",
     "copyFailed": "Press and hold the address"
+  },
+  "saveFailure": {
+    "words": "Practice records not saved: {{total}}",
+    "place": "Your settings and place are not saved, and are lost when you close the page",
+    "detail": "Check that the browser lets this site store data, and that the disk has free space."
   },
   "practice": {
     "readTranslation": "Read translation aloud",
@@ -729,6 +778,7 @@
     "remove": "Remove from saved words",
     "back": "Back to saved words",
     "backTo": "Back to {{name}}",
+    "goOn": "Continue",
     "practice": "Practice",
     "count_one": "{{count}} word",
     "count_other": "{{count}} words",
@@ -767,6 +817,14 @@
       "xlsx": "Excel (.xlsx)",
       "csv": "CSV (.csv)"
     }
+  },
+  "example": {
+    "hide": "Hide examples",
+    "hidden": "Examples hidden. Turn them on in Settings - Practice",
+    "ai": "AI-generated",
+    "aiDetail": "Written by AI, so it may contain mistakes",
+    "tatoeba": "From Tatoeba: English by {{author}}, Chinese by {{zhAuthor}} (CC BY 2.0 FR)",
+    "tatoebaEdited": "From Tatoeba: English by {{author}}, Chinese by {{zhAuthor}} (CC BY 2.0 FR, modified)"
   },
   "knownWords": {
     "title": "Known words",
@@ -809,5 +867,102 @@
   "phonetic": {
     "us": "US",
     "uk": "UK"
+  },
+  "sidebar": {
+    "pages": "My records",
+    "errorBook": "Mistakes",
+    "wordBook": "Saved",
+    "statistics": "Stats",
+    "wordList": "List"
+  },
+  "sentence": {
+    "switch": {
+      "label": "What to practice",
+      "words": "Words",
+      "sentences": "Sentences"
+    },
+    "group": "Group {{number}}",
+    "switchGroup": "Switch group",
+    "typed": "Typed before",
+    "empty": "No example sentences in this dictionary yet",
+    "emptyDetail": "Choose another dictionary, or type the sentences of CET-4. Most English dictionaries have sentences.",
+    "chooseDictionary": "Choose a dictionary",
+    "openDefault": "Type the CET-4 sentences",
+    "loadFailed": "Couldn't load the sentences",
+    "parts": {
+      "review": "Review",
+      "copy": "Copy",
+      "again": "Fill in the blanks",
+      "retry": "Once more",
+      "single": {
+        "copy": "Copy",
+        "cloze": "Fill in the blanks",
+        "translation": "Translation only",
+        "dictation": "Dictation"
+      }
+    },
+    "hint": {
+      "button": "Hints: {{name}}",
+      "label": "How much to show",
+      "auto": "Auto",
+      "autoDetail": "Copy first, then fill in the blanks, and only the translation the next day",
+      "copy": "Copy",
+      "copyDetail": "The sentence stays in view",
+      "cloze": "Fill in the blanks",
+      "clozeDetail": "The key words are hidden",
+      "translation": "Translation only",
+      "translationDetail": "Come up with the whole sentence",
+      "dictation": "Dictation",
+      "dictationDetail": "Listen only. The translation comes at the end",
+      "dictationNoVoice": "Sentences cannot be read aloud right now"
+    },
+    "settings": {
+      "title": "Sentence settings",
+      "readAloud": "Read aloud",
+      "readAloudHint": "Press {{key}} to listen at any time",
+      "readAloudHintNoKey": "The speaker at the top reads it too",
+      "readAloudWords": "This computer cannot read whole sentences, so each word is read as you type it. An English voice from the system settings reads whole sentences",
+      "readAloudNoVoice": "Sentences cannot be read aloud right now. Check the network, or add an English voice in the system settings",
+      "keep": "Keep input after a mistake",
+      "keepOff": "A mistake now clears the word",
+      "keepOn": "Correct it with Backspace, or go on with Space",
+      "strict": "Type punctuation and capitals",
+      "strictOff": "Now you can leave them out",
+      "strictOn": "Every mark and capital letter counts",
+      "keys": "Shortcuts",
+      "peek": "Hold to see the current word",
+      "lines": "Previous or next sentence. A click works too",
+      "skip": "Skip the sentence"
+    },
+    "readAloud": "Read the sentence aloud",
+    "noVoice": "This sentence cannot be read aloud right now. Check the network. With an English voice from the system settings, it also works offline.",
+    "noVoiceForDictation": "This sentence cannot be read aloud right now, so there is nothing to write down. Check the network, or type from the translation for now.",
+    "useTranslation": "Type from the translation",
+    "space": "Space",
+    "nextLine": "Next",
+    "showResult": "See the results",
+    "focus": "Click here to go on typing",
+    "saveFailed": "Your browser couldn't save the last result. It may be out of space, or not allowed to save. Keep this page open.",
+    "saveAgain": "Try again",
+    "saved": "Saved",
+    "result": {
+      "title": "Group finished",
+      "perfect": "Group finished without a mistake",
+      "retryTitle": "Typed once more",
+      "skipped": "You skipped the whole group",
+      "sentences": "sentences",
+      "clean": "right at once",
+      "trouble": "Words that held you up",
+      "mistakes": "Mistakes: {{total}}",
+      "peeked": "Looked at the answer",
+      "slow": "Took a while",
+      "tomorrow": "Tomorrow starts with a review of {{total}} sentences, from the translation only.",
+      "more": "Next group",
+      "restart": "Start again at group 1",
+      "others": "Choose a dictionary",
+      "retry": "Retype {{total}} with mistakes",
+      "finishedDictionary": "You have typed all sentences of this dictionary.",
+      "earlier": "This is the last group. Next are the earlier sentences that you have not typed yet."
+    }
   }
 }

@@ -28,7 +28,7 @@ async function typeWords(page: Page, count: number) {
 
 async function openDictionary(page: Page, name: string) {
   await page.locator('header a[href$="/gallery"]').click()
-  await page.getByRole('button', { name: new RegExp(`^${name} 大学`) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${name} [四六]级`) }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 }
 
@@ -108,7 +108,7 @@ test('a dictionary from before the places were saved opens after its last finish
   await page.keyboard.press('Escape')
 
   await addRecords(page, [{ table: 'wordRecords', chapter: 11, timeStamp: 3000 }])
-  await page.getByRole('button', { name: /^CET-6 大学/ }).click()
+  await page.getByRole('button', { name: /^CET-6 六级/ }).click()
   await expect(page.getByRole('button', { name: '继续练习 第 12 章' })).toBeVisible()
 })
 
@@ -123,7 +123,7 @@ test('records that are newer than the saved place win, as after an import', asyn
   await page.keyboard.press('Escape')
 
   await addRecords(page, [{ table: 'wordRecords', chapter: 11, timeStamp: 6000 }])
-  await page.getByRole('button', { name: /^CET-6 大学/ }).click()
+  await page.getByRole('button', { name: /^CET-6 六级/ }).click()
   await expect(page.getByRole('button', { name: '继续练习 第 12 章' })).toBeVisible()
 })
 
@@ -141,9 +141,9 @@ test('the word book and a review do not lose the place from before them', async 
   const word = await typeWords(page, 2)
 
   // From the word book to another dictionary.
-  await page.getByRole('button', { name: '查看生词本' }).click()
+  await page.getByRole('link', { name: '查看生词本' }).click()
   await page.getByRole('button', { name: '开始练习' }).click()
-  await expect(page.getByRole('link', { name: '生词本' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '生词本', exact: true })).toBeVisible()
   await openDictionary(page, 'CET-6')
   await chapterButton(page, 4).click()
   await openDictionary(page, 'CET-4')
@@ -155,9 +155,9 @@ test('the word book and a review do not lose the place from before them', async 
   await page.getByRole('radio', { name: '错题复习' }).click()
   await page.getByRole('button', { name: '开始复习' }).click()
   await expect(page.getByRole('link', { name: /错题复习/ })).toBeVisible()
-  await page.getByRole('button', { name: '查看生词本' }).click()
+  await page.getByRole('link', { name: '查看生词本' }).click()
   await page.getByRole('button', { name: '开始练习' }).click()
-  await page.getByRole('button', { name: '查看生词本' }).click()
+  await page.getByRole('link', { name: '查看生词本' }).click()
   await expect(page.getByRole('button', { name: '回到 CET-4 第 7 章' })).toBeVisible()
   await page.keyboard.press('Escape')
   await openDictionary(page, 'CET-6')
@@ -169,9 +169,9 @@ test('the word book and a review do not lose the place from before them', async 
 
 test('switching between the error book, a review, the word book, and dictionaries keeps every place', async ({ page }) => {
   const startPractice = async (list: string) => {
-    await page.getByRole('button', { name: `查看${list}` }).click()
+    await page.getByRole('link', { name: `查看${list}` }).click()
     await page.getByRole('button', { name: '开始练习' }).click()
-    await expect(page.getByRole('link', { name: list })).toBeVisible()
+    await expect(page.getByRole('link', { name: list, exact: true })).toBeVisible()
     await expect(page.getByText(/按任意键/)).toBeVisible()
   }
   await setStorage(page, { currentChapter: 6 })
@@ -194,7 +194,7 @@ test('switching between the error book, a review, the word book, and dictionarie
   await startPractice('错题本')
   const secondMistake = await typeWords(page, 1)
   await reload(page)
-  await expect(page.getByRole('link', { name: '错题本' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '错题本', exact: true })).toBeVisible()
   await expect.poll(() => readWord(page)).toBe(secondMistake)
 
   await startPractice('生词本')
@@ -212,7 +212,7 @@ test('switching between the error book, a review, the word book, and dictionarie
   await startPractice('错题本')
   await reload(page)
   await startPractice('生词本')
-  await page.getByRole('button', { name: '查看错题本' }).click()
+  await page.getByRole('link', { name: '查看错题本' }).click()
   await page.getByRole('button', { name: '回到 CET-6 第 4 章' }).click()
   await expect.poll(() => readWord(page)).toBe(cet6Word)
 
@@ -259,7 +259,7 @@ test('a removed dictionary does not change the place in the one before the last 
     },
   })
   await page.goto('/gallery')
-  await page.getByRole('button', { name: /^CET-4 大学/ }).click()
+  await page.getByRole('button', { name: /^CET-4 四级/ }).click()
   await chapterButton(page, 2).click()
   await expect(page.getByRole('button', { name: '第 2 章' })).toBeVisible()
   expect((await readStorage(page, 'dictPlaces')).cet6.chapter).toBe(8)
@@ -295,7 +295,7 @@ test('a finished chapter leads to the next one, except after the last', async ({
   await openDictionary(page, 'CET-4')
   await expect(page.getByRole('button', { name: '继续练习 第 4 章' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /^CET-6 大学/ }).click()
+  await page.getByRole('button', { name: /^CET-6 六级/ }).click()
   await chapterButton(page, 5).click()
   await openDictionary(page, 'CET-4')
   await expect(chapterButton(page, 4)).toHaveAttribute('aria-current', 'true')

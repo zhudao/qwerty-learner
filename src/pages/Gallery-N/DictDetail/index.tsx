@@ -1,4 +1,4 @@
-import { useDeleteWordRecord } from '../../../utils/db'
+import { useDeleteMistakes } from '../../../utils/db'
 import ChapterList from '../ChapterList'
 import { getOwnDescription } from '../DictionaryCard'
 import { ErrorTable } from '../ErrorTable'
@@ -45,7 +45,7 @@ export default function DictDetail({ dictionary: dict, onOpen }: DictDetailProps
   const { place, isAtEnd, isPracticed, isLoading: isPlaceLoading } = useDictPlace(dict)
   const openChapter = useOpenChapter()
   const [curTab, setCurTab] = useState<Tab>(Tab.Chapters)
-  const { deleteWordRecord } = useDeleteWordRecord()
+  const { deleteMistakes } = useDeleteMistakes()
   const [reload, setReload] = useState(false)
 
   const previous = getNeighbor(dict.id, -1)
@@ -61,13 +61,14 @@ export default function DictDetail({ dictionary: dict, onOpen }: DictDetailProps
 
   const onDelete = useCallback(
     async (word: string) => {
-      await deleteWordRecord(word, dict.id)
+      await deleteMistakes(word, dict.id)
       setReload((old) => !old)
     },
-    [deleteWordRecord, dict.id],
+    [deleteMistakes, dict.id],
   )
 
   const start = (index: number) => openChapter(dict.id, { chapter: index, progress: place?.progress ?? null })
+  const startChosen = (index: number) => openChapter(dict.id, { chapter: index, progress: place?.progress ?? null }, true)
   const hasTabs = errorWordData.length > 0
 
   const handleTabChange = useCallback(
@@ -171,7 +172,7 @@ export default function DictDetail({ dictionary: dict, onOpen }: DictDetailProps
             current={chapter}
             progress={place?.progress}
             className={hasTabs ? 'max-h-full' : 'max-h-[min(30rem,60vh)]'}
-            onOpen={start}
+            onOpen={startChosen}
           />
         </TabsContent>
         <TabsContent value={Tab.Errors} className="mt-0 h-full">

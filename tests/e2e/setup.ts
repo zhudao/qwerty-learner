@@ -4,7 +4,17 @@ import { readFileSync } from 'node:fs'
 const silentAudio = readFileSync('tests/e2e/fixtures/silent.m4a')
 
 /** Opens every page on CET-4 chapter 1 with fixed settings and silent pronunciation. */
-export const test = base.extend({
+export const test = base.extend<{ closeWindows: void }>({
+  // Playwright leaves the contexts of `browser.newContext()` open until its browser closes, which is after hundreds of tests.
+  // In WebKit each of them takes a few hundred megabytes, and the machine ran out of memory.
+  closeWindows: [
+    async ({ browser }, use) => {
+      await use()
+      await Promise.all(browser.contexts().map((context) => context.close()))
+    },
+    { auto: true },
+  ],
+
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
       const store = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value))
@@ -30,7 +40,8 @@ export const test = base.extend({
       const originalPlay = HTMLAudioElement.prototype.play
       HTMLAudioElement.prototype.play = function play(this: HTMLAudioElement) {
         const src = this.currentSrc || this.src
-        if (src.includes('dictvoice')) {
+        // Safari needs a silent one during a key, so that a sound can play later.
+        if (src.includes('dictvoice') && !this.muted) {
           plays.push(new URL(src).searchParams.get('audio') ?? '')
         }
         const pending = originalPlay.call(this)

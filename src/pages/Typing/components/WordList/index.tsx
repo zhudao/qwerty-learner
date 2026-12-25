@@ -1,16 +1,17 @@
-import { TypingContext, TypingStateActionType } from '../../store'
+import { CurrentWordContext, PracticeStatusContext, TypingDispatchContext, TypingStateActionType } from '../../store'
 import SkippedNote from '../SkippedNote'
 import WordCard from './WordCard'
 import Drawer from '@/components/Drawer'
-import Tooltip from '@/components/Tooltip'
+import { SidebarButton } from '@/components/PracticeSidebar'
 import { ICON_BUTTON } from '@/components/ui/styles'
 import { getDictionaryName } from '@/i18n/dictionary'
 import { currentChapterAtom, currentDictInfoAtom, isReviewModeAtom } from '@/store'
 import { getChapterName } from '@/utils'
+import { useWordsInWordBook } from '@/utils/db/word-book'
 import { Dialog } from '@headlessui/react'
 import * as ScrollArea from '@radix-ui/react-scroll-area'
 import { useAtomValue } from 'jotai'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ListIcon from '~icons/tabler/list'
 import IconX from '~icons/tabler/x'
@@ -18,7 +19,9 @@ import IconX from '~icons/tabler/x'
 export default function WordList({ skippedCount }: { skippedCount: number }) {
   const { t } = useTranslation()
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
-  const { state, dispatch } = useContext(TypingContext)!
+  const dispatch = useContext(TypingDispatchContext)!
+  // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
+  const { words } = useContext(PracticeStatusContext)!
 
   const [isOpen, setIsOpen] = useState(false)
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
@@ -39,16 +42,7 @@ export default function WordList({ skippedCount }: { skippedCount: number }) {
 
   return (
     <>
-      <Tooltip content={t('header.wordList')} placement="top" className="!absolute left-5 top-[50%] z-20">
-        <button
-          type="button"
-          onClick={openModal}
-          aria-label={t('header.wordList')}
-          className="fixed left-0 top-[50%] z-20 rounded-r-lg border border-l-0 border-gray-200 bg-white px-1.5 py-3 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-        >
-          <ListIcon className="h-5 w-5" />
-        </button>
-      </Tooltip>
+      <SidebarButton Icon={ListIcon} text={t('sidebar.wordList')} label={t('header.wordList')} onClick={openModal} />
 
       <Drawer open={isOpen} onClose={closeModal} classNames="bg-white dark:bg-gray-800">
         <Dialog.Title
@@ -67,23 +61,43 @@ export default function WordList({ skippedCount }: { skippedCount: number }) {
           </button>
         </Dialog.Title>
         {skippedCount > 0 && (
-          <SkippedNote
-            className="-mt-1 mb-2 ml-5 w-fit"
-            total={state.chapterData.words.length + skippedCount}
-            skippedCount={skippedCount}
-          />
+          <SkippedNote className="-mt-1 mb-2 ml-5 w-fit" total={words.length + skippedCount} skippedCount={skippedCount} />
         )}
         <ScrollArea.Root className="flex-1 select-none overflow-y-auto ">
           <ScrollArea.Viewport className="h-full w-full px-3">
-            <div className="flex h-full w-full flex-col ">
-              {state.chapterData.words?.map((word, index) => {
-                return <WordCard word={word} key={`${word.name}_${index}`} isActive={state.chapterData.index === index} />
-              })}
-            </div>
+            <WordCards />
           </ScrollArea.Viewport>
           <ScrollArea.Scrollbar className="flex touch-none select-none bg-transparent " orientation="vertical"></ScrollArea.Scrollbar>
         </ScrollArea.Root>
       </Drawer>
     </>
+  )
+}
+
+/** Only the open list follows the practice. */
+function WordCards() {
+  // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
+  const { words, index: currentIndex } = useContext(CurrentWordContext)!
+  const { language } = useAtomValue(currentDictInfoAtom)
+  const savedWords = useWordsInWordBook(words, language)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  // The list opens at the current word. A layout effect is too early: the dialog is not on the page yet, and has no size.
+  useEffect(() => {
+    const list = containerRef.current?.closest('[data-radix-scroll-area-viewport]')
+    const card = containerRef.current?.children[currentIndex]
+    if (!list || !card) return
+    const listBox = list.getBoundingClientRect()
+    const cardBox = card.getBoundingClientRect()
+    list.scrollTop += cardBox.top + cardBox.height / 2 - (listBox.top + listBox.height / 2)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div ref={containerRef} className="flex h-full w-full flex-col">
+      {words.map((word, index) => (
+        <WordCard word={word} key={`${word.name}_${index}`} isActive={currentIndex === index} isSaved={savedWords.has(word)} />
+      ))}
+    </div>
   )
 }

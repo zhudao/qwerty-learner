@@ -1,6 +1,6 @@
 {
   "app": {
-    "pageTitle": "Qwerty Learner 官网 — 为键盘工作者设计的单词与肌肉记忆锻炼软件"
+    "pageTitle": "Qwerty Learner 官网 — 为键盘工作者设计的单词记忆与英语肌肉记忆锻炼软件"
   },
   "chapter": {
     "name": "第 {{number}} 章"
@@ -97,10 +97,27 @@
       "chapters": {
         "title": "练完 {{chapters, number}} 章，小镇又大了些",
         "detail": "一章一章，都是你敲出来的。"
+      },
+      "sentences": {
+        "title": "{{sentences, number}} 个句子，亮起一座小镇",
+        "detail": "一个词一个词，都是你敲出来的。"
+      },
+      "sentenceDays": {
+        "title": "第 {{days, number}} 天，小镇又热闹了些",
+        "detail": "到今天，你已经敲过 {{sentences, number}} 个句子。"
+      },
+      "perfectSentences": {
+        "title": "这一组，一个都没错",
+        "detail": "{{words}} 句，全部一次打对。"
+      },
+      "sentenceSteps": {
+        "title": "打完 {{sentences, number}} 个句子，小镇又大了些",
+        "detail": "一句一句，都是你敲出来的。"
       }
     },
     "chooseAmount": "选择金额（元）",
     "custom": "随意",
+    "changeAmount": "换个金额",
     "amounts": {
       "6": "6 元，添一盏小灯",
       "12": "12 元，点亮一扇窗",
@@ -109,6 +126,8 @@
       "66": "66 元，点亮一座灯塔，送特别版图片",
       "custom": "付款时自己填金额"
     },
+    "scan": "用手机扫码付 {{amount}}",
+    "scanCustom": "用手机扫码，{{amount}}",
     "alipay": "支付宝",
     "weChat": "微信",
     "later": "下次再说",
@@ -156,8 +175,7 @@
       "vsc": "VS Code 插件",
       "donate": "支持我们",
       "email": "邮件",
-      "friendLinks": "友情链接",
-      "chinaMirror": "国内镜像"
+      "friendLinks": "友情链接"
     }
   },
   "analysis": {
@@ -331,7 +349,7 @@
     },
     "empty": "还没有错词",
     "emptyDetail": "练习时输错的单词会自动记录在这里。",
-    "deleted": "已删除「{{word}}」的练习记录",
+    "deleted": "已删除「{{word}}」的错误记录",
     "openDetail": "查看 {{word}} 的详细记录",
     "detail": "{{word}} 的详细记录",
     "mistakeCount_one": "错 {{count}} 次",
@@ -453,7 +471,7 @@
     "closed": "发音关闭",
     "togglePhonetic": "显示音标",
     "toggleWord": "朗读单词",
-    "toggleTranslation": "朗读释义",
+    "toggleTranslation": "显示释义发音按钮",
     "toggleLoop": "循环朗读",
     "accent": "口音",
     "tip": "按 {{key}} 再听一遍",
@@ -493,10 +511,16 @@
     "noMistakes": "练了 {{total}} 个单词，没有打错",
     "allSkippedAfterResume": "继续练习后没有输入单词，没有成绩",
     "noMistakesAfterResume": "继续练习后打了 {{total}} 个单词，没有打错",
-    "countedAfterResume": "成绩只算继续练习后的单词"
+    "countedAfterResume": "成绩只算继续练习后的单词",
+    "backupReminder": "你的 {{total}} 条练习记录只存在这个浏览器里。存一份，换电脑也不怕丢。",
+    "backupReminderSafari": "你的 {{total}} 条练习记录只存在这个浏览器里。太久没来，Safari 可能会清掉。",
+    "backupLater": "以后再说",
+    "backupDone": "已存好，在浏览器的下载里可以找到。换电脑时，用它就能接着练。"
   },
   "settings": {
     "advanced": {
+      "example": "例句",
+      "exampleDescription": "显示在释义下面，目前支持 CET-4",
       "random": "打乱单词顺序",
       "randomDescription": "从下一章开始生效",
       "neighbors": "上一个 / 下一个单词",
@@ -521,25 +545,44 @@
       "showHintDescriptionWithHotkey": "鼠标移到单词上，或按住 {{key}}"
     },
     "data": {
-      "exportDescription": "练习记录、生词本和熟词只保存在这台设备的浏览器里，建议定期备份。换设备或浏览器时，可以导入备份。请不要修改导出的文件。",
-      "importDescription": "导入会<strong>完全覆盖</strong>当前的数据，无法撤销。",
-      "exportButton": "导出数据",
-      "importButton": "导入数据",
       "backup": "备份",
-      "exportProgress": "导出进度",
-      "importProgress": "导入进度",
-      "confirm": "用「{{file}}」覆盖现在的数据？",
-      "confirmRecords": "单词练习记录：现在 {{current}} 条，备份里 {{backup}} 条。",
-      "confirmWordBook": "生词本：现在 {{current}} 词，备份里 {{backup}} 词。",
-      "confirmNoWordBook": "备份里没有生词本，现在的生词会保留。",
-      "confirmKnownWords": "熟词：现在 {{current}} 词，备份里 {{backup}} 词。",
-      "confirmNoKnownWords": "备份里没有熟词，现在的熟词会保留。",
-      "confirmImport": "导入并覆盖",
+      "recordCount": "{{total}} 条练习记录",
+      "neverBackedUp": "还没有备份过",
+      "backedUpToday": "上次备份：今天",
+      "backedUpAgo": "上次备份：{{days}} 天前",
+      "onlyHere": "只保存在这个浏览器里",
+      "exportLabel": "备份到文件",
+      "exportDescription": "练习记录、生词本、熟词、每本词典练到哪和你的设置，都在一个文件里。",
+      "exportButton": "存一份",
+      "exported": "已存好，在浏览器的下载里可以找到。",
+      "exportFailed": "备份失败，请重试。",
+      "exportProgress": "备份进度",
+      "importLabel": "从备份恢复",
+      "importDescription": "和现在的记录合在一起，不会丢掉任何一边。",
+      "importButton": "选择文件",
+      "importProgress": "合并进度",
+      "confirm": "把两边的记录合在一起？",
+      "confirmFile": "{{file}}，{{date}}存的",
+      "current": "现在",
+      "inBackup": "备份里",
+      "shared": "两边都有",
+      "merged": "合并后",
+      "records": "{{total}} 条",
+      "newSavedWords": "生词本会多 {{total}} 词。",
+      "newKnownWords": "熟词会多 {{total}} 词。",
+      "newSentences": "句子练习会多 {{total}} 条记录。",
+      "deletedComeBack": "以前删掉的错题或单词，如果备份里还有，也会回来。",
+      "takeState": "也换成备份里的设置和正在练的词典",
+      "confirmImport": "合并",
       "cancel": "取消",
-      "imported": "导入完成",
-      "invalidFile": "无法读取「{{file}}」。请选择从这里导出的备份文件（.gz）。现在的数据没有改变。",
-      "importFailed": "导入失败，请刷新页面后重试。",
-      "exportFailed": "导出失败，请重试。"
+      "imported": "已合并，多了 {{total}} 条记录。",
+      "importedOther": "已合并。",
+      "importedSentences": "句子练习多了 {{total}} 条记录。",
+      "nothingNew": "备份里的内容这里都已经有了，没有改变。",
+      "undone": "已恢复到合并之前。",
+      "undoFailed": "撤销没有完成，请再试一次。",
+      "invalidFile": "无法读取「{{file}}」。请选择从这里存的备份文件（.gz）。现在的数据没有改变。",
+      "importFailed": "合并没有完成，原来的记录都还在。请再试一次。"
     },
     "sound": {
       "word": "单词发音",
@@ -644,7 +687,6 @@
       }
     ],
     "save": "保存",
-    "slogan": "为键盘工作者设计的单词与肌肉记忆锻炼软件",
     "button": "分享你的成绩给朋友"
   },
   "speed": {
@@ -656,7 +698,9 @@
     "start": "开始",
     "pause": "暂停",
     "restart": "重新开始",
-    "restarted": "已重新开始本章"
+    "restarted": "已重新开始本章",
+    "resumed": "从第 {{number}} 个词继续",
+    "fromBeginning": "从头开始"
   },
   "dictation": {
     "hideAll": "全部隐藏",
@@ -668,7 +712,7 @@
   },
   "about": {
     "start": "开始练习",
-    "slogan": "一边打字，一边背单词",
+    "slogan": "为键盘工作者设计的单词记忆与英语肌肉记忆锻炼软件",
     "freeFor": "开源、非盈利，已经免费开了 {{days, number}} 天。"
   },
   "keyboard": {
@@ -681,6 +725,11 @@
     "copyShort": "复制链接",
     "copied": "已复制",
     "copyFailed": "请长按网址复制"
+  },
+  "saveFailure": {
+    "words": "{{total}} 条练习记录没有保存",
+    "place": "设置和练习位置没有保存，关掉页面后会丢失",
+    "detail": "请检查浏览器的存储权限和磁盘空间。"
   },
   "practice": {
     "readTranslation": "朗读释义",
@@ -729,6 +778,7 @@
     "remove": "移出生词本",
     "back": "返回生词本",
     "backTo": "回到 {{name}}",
+    "goOn": "继续练习",
     "practice": "开始练习",
     "count_one": "{{count}} 词",
     "count_other": "{{count}} 词",
@@ -767,6 +817,14 @@
       "xlsx": "Excel（.xlsx）",
       "csv": "CSV（.csv）"
     }
+  },
+  "example": {
+    "hide": "隐藏例句",
+    "hidden": "已隐藏例句，可以在「设置 - 练习」里重新打开",
+    "ai": "AI 生成",
+    "aiDetail": "这句话由 AI 生成，可能有错",
+    "tatoeba": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR）",
+    "tatoebaEdited": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR，有修改）"
   },
   "knownWords": {
     "title": "熟词",
@@ -809,5 +867,102 @@
   "phonetic": {
     "us": "美",
     "uk": "英"
+  },
+  "sidebar": {
+    "pages": "我的记录",
+    "errorBook": "错题本",
+    "wordBook": "生词本",
+    "statistics": "统计",
+    "wordList": "词表"
+  },
+  "sentence": {
+    "switch": {
+      "label": "练习内容",
+      "words": "单词",
+      "sentences": "句子"
+    },
+    "group": "第 {{number}} 组",
+    "switchGroup": "切换组",
+    "typed": "打过了",
+    "empty": "这本词典还没有例句",
+    "emptyDetail": "换一本词典，或者先打 CET-4 的例句。英语词典大多都有例句。",
+    "chooseDictionary": "换一本词典",
+    "openDefault": "打 CET-4 的例句",
+    "loadFailed": "句子加载失败",
+    "parts": {
+      "review": "复习",
+      "copy": "看着打",
+      "again": "挖空再打一遍",
+      "retry": "再打一遍",
+      "single": {
+        "copy": "看着打",
+        "cloze": "挖空",
+        "translation": "只看中文",
+        "dictation": "听写"
+      }
+    },
+    "hint": {
+      "button": "提示：{{name}}",
+      "label": "提示多少",
+      "auto": "自动",
+      "autoDetail": "第一遍看着打，第二遍挖空，第二天只看中文",
+      "copy": "看着打",
+      "copyDetail": "英文一直显示",
+      "cloze": "挖空",
+      "clozeDetail": "遮住重点词",
+      "translation": "只看中文",
+      "translationDetail": "自己想出整句英文",
+      "dictation": "听写",
+      "dictationDetail": "只听声音，打完才显示中文",
+      "dictationNoVoice": "现在读不出句子"
+    },
+    "settings": {
+      "title": "句子设置",
+      "readAloud": "自动朗读",
+      "readAloudHint": "随时可以按 {{key}} 听",
+      "readAloudHintNoKey": "也可以点顶部的喇叭听",
+      "readAloudWords": "这台电脑读不了整句，打到哪个词就读哪个词。在系统设置里添加英语语音后，可以听整句",
+      "readAloudNoVoice": "现在读不出句子，请检查网络，或者在系统设置里添加英语语音",
+      "keep": "打错后保留输入",
+      "keepOff": "现在打错会清空这个词，从头打",
+      "keepOn": "用退格键修改，也可以按空格先往下打",
+      "strict": "标点和大小写也要打对",
+      "strictOff": "现在不打标点、不分大小写都算对",
+      "strictOn": "标点和大写字母都要一个个打",
+      "keys": "快捷键",
+      "peek": "按住看当前的词",
+      "lines": "上一句、下一句，也可以直接点",
+      "skip": "跳过这句"
+    },
+    "readAloud": "朗读这一句",
+    "noVoice": "现在读不出这一句。请检查网络，也可以在系统设置里添加英语语音，没有网络时也能听。",
+    "noVoiceForDictation": "现在读不出这一句，没法听写。请检查网络，也可以先换个方式接着打。",
+    "useTranslation": "换成「只看中文」",
+    "space": "空格",
+    "nextLine": "下一句",
+    "showResult": "看结果",
+    "focus": "点一下这里，接着打",
+    "saveFailed": "刚才的成绩没能存进浏览器，可能是空间不足或浏览器禁止保存。先不要关闭页面。",
+    "saveAgain": "再存一次",
+    "saved": "已经存好了",
+    "result": {
+      "title": "这一组打完了",
+      "perfect": "这一组打完了，一次都没错",
+      "retryTitle": "又打了一遍",
+      "skipped": "这一组都跳过了",
+      "sentences": "句",
+      "clean": "句一次打对",
+      "trouble": "卡住的词",
+      "mistakes": "打错 {{total}} 次",
+      "peeked": "看过答案",
+      "slow": "停下来想了一会儿",
+      "tomorrow": "明天先复习 {{total}} 句，只看中文打。",
+      "more": "再来一组",
+      "restart": "从第 1 组再打",
+      "others": "换一本词典",
+      "retry": "再打出错的 {{total}} 句",
+      "finishedDictionary": "这本词典的例句都打过了。",
+      "earlier": "这是最后一组。前面还有没打过的，接着打那些。"
+    }
   }
 }

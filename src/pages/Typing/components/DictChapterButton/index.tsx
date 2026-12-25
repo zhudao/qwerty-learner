@@ -1,12 +1,14 @@
-import { TypingContext, TypingStateActionType } from '../../store'
+import { PracticeStatusContext, TypingDispatchContext, TypingStateActionType } from '../../store'
 import BackToDictionaryButton from '@/components/BackToDictionaryButton'
 import Tooltip from '@/components/Tooltip'
 import { TOOL_BUTTON } from '@/components/ui/styles'
+import { useNextPageState } from '@/hooks/useBackToPractice'
 import { useListPractice } from '@/hooks/useListPractice'
 import { getDictionaryNameParts } from '@/i18n/dictionary'
 import { currentChapterAtom, currentDictInfoAtom, isReviewModeAtom } from '@/store'
 import { DAILY_REVIEW_ID } from '@/store/wordBookAtom'
 import { getChapterName } from '@/utils'
+import { blurUnlessTabbed } from '@/utils/hotkeys'
 import range from '@/utils/range'
 import { Listbox, Transition } from '@headlessui/react'
 import { useAtom, useAtomValue } from 'jotai'
@@ -23,7 +25,8 @@ export const DictChapterButton = () => {
   const { t } = useTranslation()
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
   const [currentChapter, setCurrentChapter] = useAtom(currentChapterAtom)
-  const { state, dispatch } = useContext(TypingContext) ?? {}
+  const dispatch = useContext(TypingDispatchContext)
+  const status = useContext(PracticeStatusContext)
   const wasTypingRef = useRef(false)
   const shouldResumeRef = useRef(false)
   const chapterCount = currentDictInfo.chapterCount
@@ -31,6 +34,7 @@ export const DictChapterButton = () => {
   const isDailyReview = currentDictInfo.id === DAILY_REVIEW_ID
   const { previous, goBack } = useListPractice()
   const isReviewMode = useAtomValue(isReviewModeAtom)
+  const nextPageState = useNextPageState()
 
   const chooseChapter = (chapter: number) => {
     setCurrentChapter(chapter)
@@ -40,7 +44,7 @@ export const DictChapterButton = () => {
   }
 
   // The words of the new chapter arrive a moment later. Going on before that would read the old word aloud again.
-  const words = state?.chapterData.words
+  const words = status?.words
   useEffect(() => {
     if (!shouldResumeRef.current || !words?.length) return
     shouldResumeRef.current = false
@@ -50,7 +54,7 @@ export const DictChapterButton = () => {
   return (
     <div className="flex min-w-0 items-center">
       <Tooltip content={t('header.switchDictionary')} placement="bottom" className="min-w-0">
-        <NavLink className={CHIP} to="/gallery">
+        <NavLink className={CHIP} to="/gallery" state={nextPageState}>
           <span className="flex min-w-0 max-w-[9rem] whitespace-pre lg:max-w-[16rem]">
             <span className="min-w-0 truncate">{set}</span>
             {volume && <span className="shrink-0">{volume}</span>}
@@ -60,8 +64,7 @@ export const DictChapterButton = () => {
           <IconChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-gray-400 md:block" />
         </NavLink>
       </Tooltip>
-      {/* The review has one chapter, and no page of its own that leads back. */}
-      {isDailyReview && previous && <BackToDictionaryButton name={previous.name} shortText={t('dailyReview.back')} onClick={goBack} />}
+      {previous && <BackToDictionaryButton name={previous.name} shortText={t('dailyReview.back')} onClick={goBack} />}
       {!isReviewMode && !isDailyReview && (
         <Tooltip content={t('header.switchChapter')} placement="bottom" className="shrink-0">
           <Listbox value={currentChapter} onChange={chooseChapter}>
@@ -69,8 +72,8 @@ export const DictChapterButton = () => {
               <>
                 {open && <PausePractice wasTypingRef={wasTypingRef} />}
                 {/* A focused button would take the next Space or Enter from the practice. */}
-                <Listbox.Button onFocus={(e: React.FocusEvent<HTMLButtonElement>) => e.target.blur()} className={CHIP}>
-                  {getChapterName(currentDictInfo, currentChapter)}
+                <Listbox.Button onFocus={(e: React.FocusEvent<HTMLButtonElement>) => blurUnlessTabbed(e.target)} className={CHIP}>
+                  <span>{getChapterName(currentDictInfo, currentChapter)}</span>
                   <IconChevronDown className="hidden h-3.5 w-3.5 text-gray-400 md:block" />
                 </Listbox.Button>
                 <Transition as={Fragment} leave="transition ease-in duration-100" leaveFrom="opacity-100" leaveTo="opacity-0">
@@ -102,9 +105,10 @@ export const DictChapterButton = () => {
 
 /** The open list takes the keyboard: a number finds a chapter there, and is not typed into the word. */
 function PausePractice({ wasTypingRef }: { wasTypingRef: MutableRefObject<boolean> }) {
-  const { state, dispatch } = useContext(TypingContext) ?? {}
+  const dispatch = useContext(TypingDispatchContext)
+  const status = useContext(PracticeStatusContext)
   useEffect(() => {
-    wasTypingRef.current = state?.isTyping ?? false
+    wasTypingRef.current = status?.isTyping ?? false
     dispatch?.({ type: TypingStateActionType.SET_IS_TYPING, payload: false })
     // Only the state at the opening counts.
     // eslint-disable-next-line react-hooks/exhaustive-deps

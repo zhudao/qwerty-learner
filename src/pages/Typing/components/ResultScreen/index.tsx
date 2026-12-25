@@ -2,6 +2,7 @@ import { useRepeatChapter } from '../../hooks/useRepeatChapter'
 import { beginIgnoringRepeatSpace } from '../../repeatSpace'
 import { TypingContext, TypingStateActionType } from '../../store'
 import ShareButton from '../ShareButton'
+import BackupReminder from './BackupReminder'
 import MoreReviewButton from './MoreReviewButton'
 import RemarkRing from './RemarkRing'
 import ReviewMoreButton from './ReviewMoreButton'
@@ -12,6 +13,7 @@ import kai from '@/assets/kai.jpg'
 import { donationDialogAtom } from '@/components/Donation'
 import Tooltip from '@/components/Tooltip'
 import { COLORED_ICON_BUTTON, ICON_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/ui/styles'
+import { useNextPageState } from '@/hooks/useBackToPractice'
 import { useListPractice } from '@/hooks/useListPractice'
 import { getDictionaryName } from '@/i18n/dictionary'
 import {
@@ -86,6 +88,7 @@ const ResultScreen = () => {
   const setDonationDialog = useSetAtom(donationDialogAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const navigate = useNavigate()
+  const nextPageState = useNextPageState()
 
   const [{ returnTo }, setReviewModeInfo] = useAtom(reviewModeInfoAtom)
   const setCurrentDictId = useSetAtom(currentDictIdAtom)
@@ -194,11 +197,25 @@ const ResultScreen = () => {
     } else if (isDailyReview && previous) {
       goBack()
     } else if (listPage) {
-      navigate(listPage.path)
+      // The list is done. Its page offers to start it again, not to go on.
+      setCurrentChapter(0)
+      navigate(listPage.path, { state: nextPageState })
     } else {
-      navigate('/gallery')
+      navigate('/gallery', { state: nextPageState })
     }
-  }, [dispatch, goBack, isDailyReview, isLastChapter, isReviewMode, listPage, navigate, previous, setCurrentChapter, closeAutoDictation])
+  }, [
+    dispatch,
+    goBack,
+    isDailyReview,
+    isLastChapter,
+    isReviewMode,
+    listPage,
+    navigate,
+    nextPageState,
+    previous,
+    setCurrentChapter,
+    closeAutoDictation,
+  ])
 
   const leaveReview = useCallback(() => {
     if (returnTo) setCurrentDictId(returnTo.dictId)
@@ -221,8 +238,8 @@ const ResultScreen = () => {
 
   const onNavigateToGallery = useCallback(() => {
     leaveReview()
-    navigate('/gallery')
-  }, [leaveReview, navigate])
+    navigate('/gallery', { state: nextPageState })
+  }, [leaveReview, navigate, nextPageState])
 
   useHotkeys(
     'enter',
@@ -275,8 +292,14 @@ const ResultScreen = () => {
 
   return (
     <div className="fixed inset-0 z-30 overflow-y-auto">
-      <div className="fixed inset-0 bg-indigo-50/80 backdrop-blur-[2px] dark:bg-gray-900/80"></div>
-      <Transition show={true} appear enter="ease-out duration-200" enterFrom="opacity-0 scale-[0.98]" enterTo="opacity-100 scale-100">
+      <div className="fixed inset-0 bg-indigo-50/80 backdrop-blur-[2px] animate-in fade-in duration-200 dark:bg-gray-900/80"></div>
+      <Transition
+        show={true}
+        appear
+        enter="ease-out duration-200"
+        enterFrom="opacity-0 motion-safe:scale-[0.98]"
+        enterTo="opacity-100 scale-100"
+      >
         <div className="relative flex min-h-screen items-center justify-center p-4">
           <section
             aria-label={t('result.label')}
@@ -449,6 +472,7 @@ const ResultScreen = () => {
                 </button>
               )}
             </div>
+            <BackupReminder />
           </section>
         </div>
       </Transition>

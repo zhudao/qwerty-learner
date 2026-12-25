@@ -19,6 +19,7 @@ import {
 } from './pictures'
 import { useLeaveWithEscape } from './useLeaveWithEscape'
 import logo from '@/assets/logo.svg'
+import Slogan from '@/components/Slogan'
 import IconShuffle from '~icons/tabler/arrows-shuffle'
 import IconBookmark from '~icons/tabler/bookmark'
 import IconBrandVscode from '~icons/tabler/brand-vscode'
@@ -72,7 +73,7 @@ const QUESTIONS = [
   { question: '需要注册吗？', answer: '不用。打开网页，按任意键就能开始。' },
   { question: '手机上能用吗？', answer: '练习需要键盘，请在电脑上打开。平板接上键盘也可以。手机接上键盘后，把屏幕横过来就能练习。' },
   { question: '打字很慢，能用吗？', answer: '能。没有时间限制，慢慢打对就好。不熟悉键盘，可以打开指法图示。' },
-  { question: '换电脑了，记录怎么办？', answer: '在设置里导出数据，到新电脑上导入就行。导入会覆盖新电脑上原有的记录。' },
+  { question: '换电脑了，记录怎么办？', answer: '在设置里存一份备份，到新电脑上选择这个文件。两台电脑的记录会合在一起。' },
   { question: '没有我要的词典怎么办？', answer: '可以到 GitHub 上告诉我们，也可以自己贡献一本。' },
   {
     question: '真的免费吗？',
@@ -98,15 +99,13 @@ export default function AboutPage() {
       <main>
         <div className={WRAPPER}>
           <section className="pt-9 text-center md:pt-[76px]">
-            <h1 className={`text-[min(12vw,50px)] font-bold leading-[1.15] tracking-tight md:text-[52px] lg:text-[64px] ${PHRASES}`}>
-              一边打字，一边背单词
+            <h1 className={`text-[min(5.8vw,30px)] font-bold leading-[1.25] tracking-tight md:text-[42px] lg:text-[54px] ${PHRASES}`}>
+              <Slogan />
             </h1>
             <p
               className={`mb-6 mt-3 text-[17px] text-gray-600 [text-wrap:balance] dark:text-gray-300 md:mb-8 md:mt-[18px] md:text-xl ${PHRASES}`}
             >
-              为键盘工作者设计的
-              <wbr />
-              背单词网站。免费，开源，打开就能用。
+              免费，开源，打开就能用。
             </p>
             <StartPractice />
             <PracticeDemo />
