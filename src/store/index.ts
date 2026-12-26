@@ -1,5 +1,6 @@
 import atomForConfig from './atomForConfig'
 import atomWithSafeStorage from './atomWithSafeStorage'
+import { customDictsVersionAtom } from './customDictsAtom'
 import { readStoredValue } from './readStoredValue'
 import { reviewInfoAtom } from './reviewInfoAtom'
 import { DAILY_REVIEW_ID, isPracticeListId, toPracticeListDictionary, wordBookPracticeAtom } from './wordBookAtom'
@@ -16,6 +17,7 @@ import type {
   PronunciationType,
   WordDictationOpenBy,
   WordDictationType,
+  WordWithIndex,
 } from '@/typings'
 import type { ReviewRecord } from '@/utils/db/record'
 import { defaultsBeside } from '@/utils/hotkeys'
@@ -26,6 +28,8 @@ import { atom } from 'jotai'
 export const currentDictIdAtom = atomWithSafeStorage('currentDict', readStoredValue('currentDict', 'cet4'))
 export const currentDictInfoAtom = atom<Dictionary>((get) => {
   const id = get(currentDictIdAtom)
+  // A dictionary of the user can change.
+  get(customDictsVersionAtom)
   let dict = isPracticeListId(id) ? toPracticeListDictionary(id, get(wordBookPracticeAtom).words) : idDictionaryMap[id]
   // 如果 dict 不存在，则返回 cet4. Typing 中会检查 DictId 是否存在，如果不存在则会重置为 cet4
   if (!dict) {
@@ -64,6 +68,8 @@ export const pronunciationConfigAtom = atomForConfig('pronunciation', {
   type: 'us' as PronunciationType,
   name: '美音',
   isLoop: false,
+  /** Whether a hidden word is read aloud when it is its turn. The key and the button for it always work. */
+  isAutoPlayInDictation: true,
   isTransRead: false,
   transVolume: 1,
   rate: 1,
@@ -145,13 +151,26 @@ export const dailyReviewConfigAtom = atomForConfig('dailyReviewConfig', {
   isDictation: true,
 })
 
+/**
+ * Set while the words that the user missed in a chapter are typed once more. They are typed from memory, and the switch
+ * for that is not the one of the chapters. `chapterWords` leads back to the whole chapter.
+ */
+export const missedPracticeAtom = atom<{ isDictation: boolean; chapterWords: WordWithIndex[] } | null>(null)
+
 /** The dictation as it applies to the current practice. */
 export const activeDictationConfigAtom = atom(
   (get) => {
     const config = get(wordDictationConfigAtom)
+    const missedPractice = get(missedPracticeAtom)
+    if (missedPractice) return { ...config, isOpen: missedPractice.isDictation }
     return get(currentDictIdAtom) === DAILY_REVIEW_ID ? { ...config, isOpen: get(dailyReviewConfigAtom).isDictation } : config
   },
   (get, set, isOpen: boolean) => {
+    const missedPractice = get(missedPracticeAtom)
+    if (missedPractice) {
+      set(missedPracticeAtom, { ...missedPractice, isDictation: isOpen })
+      return
+    }
     if (get(currentDictIdAtom) === DAILY_REVIEW_ID) set(dailyReviewConfigAtom, (old) => ({ ...old, isDictation: isOpen }))
     else set(wordDictationConfigAtom, (old) => (isOpen ? { ...old, isOpen, openBy: 'user' } : { ...old, isOpen }))
   },

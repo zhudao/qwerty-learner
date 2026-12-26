@@ -1,8 +1,12 @@
 import { Histogram } from './Histogram'
+import type { TextStats } from './collectTexts'
+import { collectTexts } from './collectTexts'
 import { idDictionaryMap } from '@/resources/dictionary'
 import type { LanguageType } from '@/typings'
 import { db } from '@/utils/db'
-import type { IChapterRecord, IWordRecord } from '@/utils/db/record'
+import { isCustomDictId } from '@/utils/db/custom-dict-db'
+import type { IChapterRecord, IWordRecord, LetterMistakes } from '@/utils/db/record'
+import type { WordKeys } from '@/utils/db/sentences'
 import { getCurrentName } from '@/utils/renamedWords'
 import type { WordSchedule } from '@/utils/review/schedule'
 import { addRecord, correctTime, getScheduleKey, toDay } from '@/utils/review/schedule'
@@ -25,9 +29,15 @@ export function getStage({ step }: Pick<WordSchedule, 'step'>): Stage {
 
 export type DayStats = {
   words: Set<string>
+  /** The words of the example sentences that were typed. */
+  sentences: Set<string>
+  /** How many sentences of each article were typed. */
+  articles: Map<string, number>
+  /** The letters of the words, and the right keys of the sentences. */
+  letters: number
   /** How many words were practiced for the first time. */
   newWordCount: number
-  /** Only finished chapters have a time. */
+  /** Of the finished chapters and of all sentences. */
   seconds: number
   /** The chapters of each dictionary. A review has the chapter -1. */
   chapters: Map<string, Set<number>>
@@ -45,7 +55,7 @@ export type Stats = {
   /** In the order in which they were practiced first. */
   words: WordSchedule[]
   days: Map<number, DayStats>
-  /** The first number is the day of the week, from Monday. */
+  /** How many letters were typed. The first number is the day of the week, from Monday. */
   hours: number[][]
   /** The key is the Monday. */
   weeks: Map<number, WeekStats>
@@ -60,12 +70,14 @@ export type Stats = {
   pairs: Map<string, Histogram>
   /** The key is the right letter and the typed one. */
   mixUps: Map<string, number>
-  /** The time before each letter but the first. */
-  rhythms: Map<string, { sums: number[]; count: number }>
+  /** The time before each letter but the first. `isPrivate` is a word that was only typed in what the user has brought. */
+  rhythms: Map<string, { sums: number[]; count: number; isPrivate: boolean }>
   /** The letters of the finished words. The records do not tell which ones were typed again after a mistake. */
   letterCount: number
   /** The time of the finished chapters. */
   seconds: number
+  /** The sentences of the dictionaries and of the articles. */
+  texts: TextStats
 }
 
 const createStats = (): Stats => ({
@@ -82,6 +94,7 @@ const createStats = (): Stats => ({
   rhythms: new Map(),
   letterCount: 0,
   seconds: 0,
+  texts: undefined as unknown as TextStats,
 })
 
 function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
@@ -99,17 +112,29 @@ const increase = <K>(map: Map<K, number>, key: K, by = 1) => map.set(key, (map.g
 export const getWeekday = (day: number) => (day + 3) % 7
 export const getMonday = (day: number) => day - getWeekday(day)
 
-const getDay = (stats: Stats, day: number) =>
-  getOrCreate(stats.days, day, () => ({ words: new Set(), newWordCount: 0, seconds: 0, chapters: new Map(), mistakes: new Map() }))
+const createDay = (): DayStats => ({
+  words: new Set(),
+  sentences: new Set(),
+  articles: new Map(),
+  letters: 0,
+  newWordCount: 0,
+  seconds: 0,
+  chapters: new Map(),
+  mistakes: new Map(),
+})
+
+const getDay = (stats: Stats, day: number) => getOrCreate(stats.days, day, createDay)
 
 const isLetter = (letter: string | undefined): letter is string =>
   letter !== undefined && letter >= 'a' && letter <= 'z' && letter.length === 1
 
-function addKeys(stats: Stats, { word, timing, mistakes }: IWordRecord) {
+/** Dictionaries and texts of the user can hold names and more that are nobody else's business. Neither may be shared. */
+const isPrivateDict = (dict: string) => isCustomDictId(dict) || !idDictionaryMap[dict]
+
+function addKeys(stats: Stats, { word, timing, mistakes }: Pick<IWordRecord, 'word' | 'timing' | 'mistakes'>, isPrivate: boolean) {
   const letters = word.toLowerCase()
   // A skipped word has fewer times than letters. Romaji can be typed in another spelling than the recorded one.
   const isComplete = timing.length === letters.length - 1
-  stats.letterCount += isComplete ? letters.length : timing.length
 
   for (let i = 0; i < letters.length; i++) {
     const letter = letters[i]
@@ -133,10 +158,34 @@ function addKeys(stats: Stats, { word, timing, mistakes }: IWordRecord) {
   }
 
   if (isComplete && /^[a-z]{7,}$/.test(letters)) {
-    const rhythm = getOrCreate(stats.rhythms, word, () => ({ sums: Array(timing.length).fill(0), count: 0 }))
+    const rhythm = getOrCreate(stats.rhythms, word, () => ({ sums: Array(timing.length).fill(0), count: 0, isPrivate: true }))
     rhythm.count += 1
+    if (!isPrivate) rhythm.isPrivate = false
     timing.forEach((time, i) => (rhythm.sums[i] += Math.min(time, MAX_LETTER_TIME)))
   }
+}
+
+/**
+ * The words of a sentence that the user could see, typed as the words of a dictionary are. A hidden word is left out:
+ * a mistake there is a gap in the memory, and a pause is time to think.
+ */
+function addTextKeys(stats: Stats, keys: WordKeys[], isPrivate: boolean) {
+  keys.forEach(({ word, timing, mistakes, isHidden }) => {
+    const characters = Array.from(word)
+    if (isHidden || !Array.isArray(timing) || timing.length !== characters.length - 1) return
+    // "(well," is the word "well". The keys around it have no finger in these statistics.
+    const letters = characters.map((character) => isLetter(character.toLowerCase()))
+    const start = letters.indexOf(true)
+    const end = letters.lastIndexOf(true) + 1
+    const core = characters.slice(start, end).join('')
+    // The places must be the same for a string as for its characters, which an emoji in the middle would break.
+    if (start < 0 || core.length !== end - start || core.toLowerCase().length !== core.length) return
+    const ofLetters: LetterMistakes = {}
+    Object.entries(mistakes ?? {}).forEach(([index, wrongKeys]) => {
+      if (+index >= start && +index < end) ofLetters[+index - start] = wrongKeys
+    })
+    addKeys(stats, { word: core, timing: timing.slice(start, end - 1), mistakes: ofLetters }, isPrivate)
+  })
 }
 
 /** One broken record must not hide all others. The app has always saved every field, but an import can bring anything. */
@@ -174,9 +223,13 @@ class WordCollector {
     dayStats.words.add(word)
     getOrCreate(dayStats.chapters, dict, () => new Set()).add(chapter ?? -1)
     if (wrongCount > 0) increase(dayStats.mistakes, word, wrongCount)
-    stats.hours[getWeekday(day)][time.getHours()] += 1
+    dayStats.letters += word.length
+    stats.hours[getWeekday(day)][time.getHours()] += word.length
     // The times and mistakes belong to the letters that were typed, so to the spelling in the record.
-    addKeys(stats, record)
+    addKeys(stats, record, isPrivateDict(dict))
+    // A skipped word has fewer times than letters.
+    const letterCount = record.word.toLowerCase().length
+    stats.letterCount += record.timing.length === letterCount - 1 ? letterCount : record.timing.length
 
     const week = getMonday(day)
     if (this.week !== undefined && week > this.week) this.finishWeek()
@@ -256,6 +309,12 @@ export async function collectStats(): Promise<Stats> {
     if (!Number.isFinite(record.timeStamp)) return
     lastChapterTime = correctTime(record.timeStamp, lastChapterTime)
     if (lastChapterTime !== undefined) addChapter(stats, { ...record, timeStamp: lastChapterTime })
+  })
+  stats.texts = await collectTexts({
+    getDay: (day) => getDay(stats, day),
+    hours: stats.hours,
+    addKeys: (keys, isPrivate) => addTextKeys(stats, keys, isPrivate),
+    isPrivateDict,
   })
   return stats
 }

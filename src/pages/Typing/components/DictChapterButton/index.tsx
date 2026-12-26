@@ -1,3 +1,4 @@
+import { useMissedPractice } from '../../hooks/useMissedPractice'
 import { PracticeStatusContext, TypingDispatchContext, TypingStateActionType } from '../../store'
 import BackToDictionaryButton from '@/components/BackToDictionaryButton'
 import Tooltip from '@/components/Tooltip'
@@ -30,14 +31,26 @@ export const DictChapterButton = () => {
   const wasTypingRef = useRef(false)
   const shouldResumeRef = useRef(false)
   const chapterCount = currentDictInfo.chapterCount
+  // Only in a dictionary of the user, who has taken out all of its words.
+  const isEmptyChapter = (index: number) => {
+    const section = currentDictInfo.sections?.[index]
+    return !!section && section.start === section.end
+  }
   const { set, volume, note } = getDictionaryNameParts(currentDictInfo)
   const isDailyReview = currentDictInfo.id === DAILY_REVIEW_ID
   const { previous, goBack } = useListPractice()
   const isReviewMode = useAtomValue(isReviewModeAtom)
   const nextPageState = useNextPageState()
 
+  const { isMissedPractice, leave: leaveMissedPractice } = useMissedPractice()
+
   const chooseChapter = (chapter: number) => {
     setCurrentChapter(chapter)
+    if (chapter === currentChapter && isMissedPractice) {
+      leaveMissedPractice()
+      dispatch?.({ type: TypingStateActionType.SET_IS_TYPING, payload: wasTypingRef.current })
+      return
+    }
     if (!wasTypingRef.current) return
     if (chapter === currentChapter) dispatch?.({ type: TypingStateActionType.SET_IS_TYPING, payload: true })
     else shouldResumeRef.current = true
@@ -77,9 +90,14 @@ export const DictChapterButton = () => {
                   <IconChevronDown className="hidden h-3.5 w-3.5 text-gray-400 md:block" />
                 </Listbox.Button>
                 <Transition as={Fragment} leave="transition ease-in duration-100" leaveFrom="opacity-100" leaveTo="opacity-0">
-                  <Listbox.Options className={`listbox-options z-30 !max-h-[60vh] ${currentDictInfo.sections ? 'w-48' : 'w-32'}`}>
+                  <Listbox.Options className={`listbox-options chapter-options z-30 ${currentDictInfo.sections ? 'w-48' : 'w-32'}`}>
                     {range(0, chapterCount, 1).map((index) => (
-                      <Listbox.Option key={index} value={index}>
+                      <Listbox.Option
+                        key={index}
+                        value={index}
+                        disabled={isEmptyChapter(index)}
+                        className={isEmptyChapter(index) ? 'opacity-40' : ''}
+                      >
                         {({ selected }) => (
                           <div className="group flex cursor-pointer items-center justify-between">
                             {selected ? (

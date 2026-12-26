@@ -236,8 +236,67 @@ export const dictionaryTabs: DictionaryTab[] = [
             name: '外研版 新教材',
             next: 'volume',
             volumes: [
-              ['new-waiyan1', '七上'],
-              ['new-waiyan2', '七下'],
+              ['fltrp-2024-qi1', '七上'],
+              ['fltrp-2024-qi2', '七下'],
+              ['fltrp-2024-ba1', '八上'],
+              ['fltrp-2024-ba2', '八下'],
+              ['fltrp-2024-jiu1', '九上'],
+            ],
+          },
+          {
+            name: '译林版 新教材',
+            next: 'volume',
+            volumes: [
+              ['yilin-2024-qi1', '七上'],
+              ['yilin-2024-qi2', '七下'],
+              ['yilin-2024-ba1', '八上'],
+              ['yilin-2024-ba2', '八下'],
+              ['yilin-2024-jiu1', '九上'],
+            ],
+          },
+          {
+            name: '沪教版 新教材',
+            next: 'volume',
+            volumes: [
+              ['hujiao-2024-qi1', '七上'],
+              ['hujiao-2024-qi2', '七下'],
+              ['hujiao-2024-ba1', '八上'],
+              ['hujiao-2024-ba2', '八下'],
+              ['hujiao-2024-jiu1', '九上'],
+            ],
+          },
+          {
+            name: '仁爱版 新教材',
+            note: '科学普及出版社',
+            next: 'volume',
+            volumes: [
+              ['renai-2024-qi1', '七上'],
+              ['renai-2024-qi2', '七下'],
+              ['renai-2024-ba1', '八上'],
+              ['renai-2024-ba2', '八下'],
+              ['renai-2024-jiu1', '九上'],
+            ],
+          },
+          {
+            name: '冀教版 新教材',
+            next: 'volume',
+            volumes: [
+              ['jijiao-2024-qi1', '七上'],
+              ['jijiao-2024-qi2', '七下'],
+              ['jijiao-2024-ba1', '八上'],
+              ['jijiao-2024-ba2', '八下'],
+              ['jijiao-2024-jiu1', '九上'],
+            ],
+          },
+          {
+            name: '北师大版 新教材',
+            next: 'volume',
+            volumes: [
+              ['bnu-2024-qi1', '七上'],
+              ['bnu-2024-qi2', '七下'],
+              ['bnu-2024-ba1', '八上'],
+              ['bnu-2024-ba2', '八下'],
+              ['bnu-2024-jiu1', '九上'],
             ],
           },
           { name: '上海 新教材', volumes: [['shanghai-6-2word', '六下']] },
@@ -279,6 +338,8 @@ export const dictionaryTabs: DictionaryTab[] = [
           'junior-phrases',
           'SHjuniormiddleOxford',
           'BJJuniorHigh',
+          'new-waiyan1',
+          'new-waiyan2',
         ],
       },
       {
@@ -286,6 +347,7 @@ export const dictionaryTabs: DictionaryTab[] = [
         accepts: textbook(/高中|高考/),
         items: [
           'gaokao3500',
+          'senior-words-shuffled',
           'gaokaozhentihexin',
           'gaokao-yuedu-gaopin',
           'senior-phrases',
@@ -386,6 +448,7 @@ export const dictionaryTabs: DictionaryTab[] = [
         items: [
           'cet4',
           'cet4-outline',
+          'cet4-word-families',
           'cet6',
           'cet6-outline',
           'cet6-high-freq',
@@ -404,6 +467,8 @@ export const dictionaryTabs: DictionaryTab[] = [
           'kaoyan',
           'kaoyan-outline',
           'kaoyan-exam-words',
+          'kaoyan-phrases',
+          'kaoyan-rare-senses',
           '926',
           'dancimimi_1',
           'dancimimi_2',
@@ -418,7 +483,7 @@ export const dictionaryTabs: DictionaryTab[] = [
             ],
           },
           {
-            name: '考研闪过',
+            name: '考研 shanguo',
             volumes: [
               ['kaoyanshanguo2025', '2025'],
               ['kaoyanshanguo_2023', '2023'],
@@ -505,6 +570,85 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['advanced-english3-2', '第二册'],
             ],
           },
+          {
+            name: '全新版大学英语',
+            note: '综合教程，第二版',
+            next: 'volume',
+            volumes: [
+              ['nce2-1', '第一册'],
+              ['nce2-2', '第二册'],
+              ['nce2-3', '第三册'],
+              ['nce2-4', '第四册'],
+              ['nce2-5', '第五册'],
+              ['nce2-6', '第六册'],
+            ],
+          },
+          {
+            name: '大学英语 精读',
+            note: '第三版',
+            next: 'volume',
+            volumes: [
+              ['ce-intensive3-1', '第一册'],
+              ['ce-intensive3-2', '第二册'],
+              ['ce-intensive3-3', '第三册'],
+              ['ce-intensive3-4', '第四册'],
+              ['ce-intensive3-5', '第五册'],
+              ['ce-intensive3-6', '第六册'],
+            ],
+          },
+          {
+            name: '新编大学英语',
+            note: '第二版',
+            next: 'volume',
+            volumes: [
+              ['new-ce2-1', '第一册'],
+              ['new-ce2-2', '第二册'],
+              ['new-ce2-3', '第三册'],
+              ['new-ce2-4', '第四册'],
+            ],
+          },
+          {
+            name: '新世纪大学英语',
+            note: '综合教程，第二版',
+            next: 'volume',
+            volumes: [
+              ['ncce2-1', '第一册'],
+              ['ncce2-2', '第二册'],
+              ['ncce2-3', '第三册'],
+              ['ncce2-4', '第四册'],
+            ],
+          },
+          {
+            name: '21 世纪大学英语',
+            note: '综合教程，S 版',
+            next: 'volume',
+            volumes: [
+              ['ce21-s-1', '第一册'],
+              ['ce21-s-2', '第二册'],
+              ['ce21-s-3', '第三册'],
+              ['ce21-s-4', '第四册'],
+            ],
+          },
+          {
+            name: '新目标大学英语',
+            note: '综合教程',
+            next: 'volume',
+            volumes: [
+              ['new-target-ce-1', '第一册'],
+              ['new-target-ce-2', '第二册'],
+              ['new-target-ce-3', '第三册'],
+              ['new-target-ce-4', '第四册'],
+            ],
+          },
+          {
+            name: '大学体验英语',
+            note: '综合教程，第四版',
+            next: 'volume',
+            volumes: [
+              ['experiencing-english4-1', '上册'],
+              ['experiencing-english4-2', '下册'],
+            ],
+          },
         ],
       },
     ],
@@ -529,11 +673,13 @@ export const dictionaryTabs: DictionaryTab[] = [
           'heqiong',
           'DuckCircle_IELTS',
           'ielts-reading-test-points',
+          'ielts-reading-topics',
           'IELTS-807',
           'IELTS9988wangyong',
           'IELTSKingLu807',
           'IELTSXDF7000',
           'IELTS-oral-900',
+          'ielts-phrases',
           {
             name: '雅思 real 词汇',
             note: '按考过的次数分',
@@ -547,7 +693,7 @@ export const dictionaryTabs: DictionaryTab[] = [
             ],
           },
           {
-            name: '雅思wang 听力语料库',
+            name: '雅思 wang 听力语料库',
             volumes: [
               ['ieltsWang3', '第 3 章'],
               ['ieltsWang4', '第 4 章'],
@@ -636,8 +782,16 @@ export const dictionaryTabs: DictionaryTab[] = [
           'Common-Phrases-PTE-Unofficial',
         ],
       },
-      { name: 'KET · PET', accepts: hasTag('KET', 'PET', 'FCE'), items: ['ket', 'pet-2024', 'Common-Phrases-FCE-Unofficial'] },
-      { name: '商务 · 托业', accepts: hasTag('BEC', 'TOEIC'), items: ['bec3', 'bec2', 'TOEIC'] },
+      {
+        name: 'KET · PET · FCE',
+        accepts: hasTag('KET', 'PET', 'FCE'),
+        items: ['ket', 'pet-2024', 'fce-words', 'Common-Phrases-FCE-Unofficial'],
+      },
+      {
+        name: '商务 · 托业',
+        accepts: hasTag('BEC', 'TOEIC'),
+        items: ['bec3', 'bec2', 'bec-preliminary', 'bec-vantage', 'bec-higher', 'TOEIC', 'toeic-3500'],
+      },
       {
         name: '多邻国',
         items: [
@@ -664,6 +818,7 @@ export const dictionaryTabs: DictionaryTab[] = [
           'common5000',
           'zero_to_talk',
           'english-2818',
+          'basic-english-850',
           'Oxford3000',
           'Oxford5000',
           'coca_20000',
@@ -1017,4 +1172,7 @@ export const supersededDictionaries: Record<string, string> = {
   PTE_senior: 'PTE_Advanced_apeuni.json',
   // All of its words are in the other one, which has 72 more.
   bec2: 'bec3',
+  // They lack many words of the book, and have words that are not in it.
+  'new-waiyan1': 'fltrp-2024-qi1',
+  'new-waiyan2': 'fltrp-2024-qi2',
 }

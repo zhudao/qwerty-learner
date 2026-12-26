@@ -1,9 +1,12 @@
 import { lazyPage } from './lazyPage'
 
 export const AnalysisPage = lazyPage(() => import('./Analysis'))
+export const ArticlesPage = lazyPage(() => import('./Articles'))
 export const ErrorBookPage = lazyPage(() => import('./ErrorBook'))
 export const GalleryPage = lazyPage(() => import('./Gallery-N'))
+export const ImportDictPage = lazyPage(() => import('./ImportDict'))
 export const KnownWordsPage = lazyPage(() => import('./KnownWords'))
+export const OwnDictPage = lazyPage(() => import('./OwnDict'))
 export const SentencePage = lazyPage(() => import('./Sentence'))
 export const WordBookPage = lazyPage(() => import('./WordBook'))
 export const AboutPage = lazyPage(() => import('./About'))

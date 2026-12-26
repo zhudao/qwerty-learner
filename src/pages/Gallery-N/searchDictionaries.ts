@@ -1,8 +1,10 @@
 import { compareShelfOrder, getSearchName } from './shelves'
 import english from '@/locales/en/dictionaries.json'
-import { dictionaries } from '@/resources/dictionary'
+import { isDeletedDict } from '@/resources/customDictionaryIndex'
+import { dictionaries, idDictionaryMap } from '@/resources/dictionary'
 import { dictionaryAliases } from '@/resources/dictionaryAliases'
 import type { Dictionary } from '@/typings'
+import { isCustomDictId } from '@/utils/db/custom-dict-db'
 
 /** Text without case, spaces and punctuation. `starts` marks where a word may start or end. */
 type SearchText = { text: string; starts: boolean[] }
@@ -69,16 +71,24 @@ function createIndex(): IndexedDictionary[] {
       add(tag, 3)
       add(englishTags[tag], 3)
     })
-    aliases.forEach(({ texts, ids, tags: aliasTags, categories, text }) => {
+    aliases.forEach(({ texts, ids, tags: aliasTags, categories, text, wasName, wasDescription }) => {
       const position = ids?.indexOf(id) ?? -1
       const isMatch = aliasTags?.some((tag) => tags.includes(tag)) || categories?.includes(category) || text?.test(`${name} ${description}`)
       if (position < 0 && !isMatch) return
       const weight = position < 0 ? 3.9 : 4 - position / 1000
-      texts.forEach((text) => fields.push({ ...text, weight, isAlias: true }))
+      // People still search for the name or the description a dictionary had, so they count as such, a little after those of today.
+      const formerWeight = wasName ? 3.5 : wasDescription ? 1.8 : undefined
+      texts.forEach((text) => fields.push({ ...text, weight: formerWeight ?? weight, isAlias: !formerWeight }))
     })
     return { dictionary, fields }
   })
 }
+
+/** The dictionaries of the user, who may change them at any time. There are only a few. */
+const indexOwn = (): IndexedDictionary[] =>
+  Object.values(idDictionaryMap)
+    .filter(({ id }) => isCustomDictId(id) && !isDeletedDict(id))
+    .map((dictionary) => ({ dictionary, fields: [{ ...toSearchText(dictionary.name), weight: 4, isAlias: false }] }))
 
 let index: IndexedDictionary[] | undefined
 
@@ -153,7 +163,7 @@ export function searchDictionaries(query: string): Dictionary[] {
   if (words.length === 0) return []
   index ??= createIndex()
 
-  return index
+  return [...index, ...indexOwn()]
     .map(({ dictionary, fields }) => {
       const scores = words.map((word) => scoreWord(word, fields, words.length === 1))
       const isMatch = scores.every(Boolean) && scores.some((score) => !score?.isFiller)
@@ -168,7 +178,7 @@ export function searchDictionaries(query: string): Dictionary[] {
 export function findKnownNames(query: string): string[] {
   const { text } = toSearchText(query)
   const names = dictionaryAliases
-    .flatMap(({ words }) => words)
+    .flatMap(({ words, wasName, wasDescription }) => (wasName || wasDescription ? [] : words))
     .map((name) => ({ name, text: toSearchText(name).text }))
     .filter((name) => text.includes(name.text))
     .sort((a, b) => b.text.length - a.text.length)

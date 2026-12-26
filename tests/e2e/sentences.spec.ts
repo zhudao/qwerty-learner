@@ -1,6 +1,6 @@
 import type { BackupFile } from './backup-helpers'
 import { DAY, chooseBackup, merge, openData, openDevice, saveBackup, undoButton } from './backup-helpers'
-import type { Page } from './setup'
+import type { Locator, Page } from './setup'
 import { expect, test } from './setup'
 import { readFileSync } from 'node:fs'
 
@@ -9,7 +9,7 @@ const words: string[] = JSON.parse(readFileSync('public/dicts/CET4_T.json', 'utf
 /** The sentences of CET-4 in order. */
 const SENTENCES = words.filter((word) => library[word]).map((word) => library[word].en)
 const FIRST = SENTENCES[0]
-const UNREADABLE = '现在读不出这一句'
+const UNREADABLE = '暂时无法朗读这一句'
 
 const current = (page: Page) => page.locator('[data-testid="sentence"][aria-current]')
 const right = (page: Page) => current(page).locator('[data-state="right"]')
@@ -82,6 +82,7 @@ type Saved = {
   correctCount: number
   wrongCount: number
   mistakes: { word: string; count: number; isPeeked?: boolean }[]
+  keys?: { word: string; timing: number[]; mistakes?: Record<number, string[]>; isHidden?: true }[]
   isSkipped?: boolean
 }
 
@@ -161,6 +162,55 @@ async function addRecords(page: Page, records: ReturnType<typeof sentence>[]) {
     records,
   )
 }
+
+const RIGHT = { light: 'rgb(21, 128, 61)', dark: 'rgb(74, 222, 128)' }
+/** The colors of the first letters of the words of a sentence. */
+const readColors = (sentence: Locator) =>
+  sentence.locator('[data-word]').evaluateAll((words) => words.map((word) => window.getComputedStyle(word.firstElementChild ?? word).color))
+const fillOfDot = (page: Page) => dots(page, 'current').evaluate((dot) => (dot.firstElementChild?.clientWidth ?? 0) / dot.clientWidth)
+
+test.describe('the way behind the user', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`typed words stay green, apart from the one in hand and the rest: ${theme}`, async ({ page }) => {
+      await page.addInitScript((isDark) => localStorage.setItem('isOpenDarkModeAtom', JSON.stringify(isDark)), theme === 'dark')
+      await open(page)
+      const [one, two, three] = FIRST.split(' ')
+      await type(page, `${one} ${two} ${three.slice(0, 1)}`)
+      await expect.poll(async () => (await readColors(current(page))).slice(0, 3)).toEqual([RIGHT[theme], RIGHT[theme], RIGHT[theme]])
+      // The letters of the word in hand that are still to come do not look like those of the next words.
+      const letters = current(page).locator('[data-word]').nth(2).locator('span')
+      const next = (await readColors(current(page)))[3]
+      const rest = await letters.nth(1).evaluate((letter) => window.getComputedStyle(letter).color)
+      expect(new Set([RIGHT[theme], next, rest]).size).toBe(3)
+    })
+  }
+
+  test('a typed sentence stays green after a refresh, and one that was left out does not', async ({ page }) => {
+    await open(page)
+    await type(page, `${SENTENCES[0]} `)
+    await expect.poll(() => readSentence(page)).toBe(SENTENCES[1])
+    await page.keyboard.press('Enter')
+    await expect.poll(() => readSentence(page)).toBe(SENTENCES[2])
+    const isGreen = async (line: number) =>
+      (await readColors(page.getByTestId('sentence').nth(line))).every((color) => color === RIGHT.light)
+    await expect.poll(() => isGreen(0)).toBe(true)
+    await page.reload()
+    await expect.poll(() => readSentence(page)).toBe(SENTENCES[2])
+    await expect.poll(() => isGreen(0)).toBe(true)
+    expect(await isGreen(1)).toBe(false)
+    expect(await isGreen(3)).toBe(false)
+  })
+
+  test('the mark of the sentence fills with the keys', async ({ page }) => {
+    await open(page)
+    const start = await fillOfDot(page)
+    await type(page, FIRST.slice(0, Math.ceil(FIRST.length / 2)))
+    await expect.poll(() => fillOfDot(page)).toBeGreaterThan(start)
+    expect(await fillOfDot(page)).toBeLessThan(0.8)
+    await type(page, FIRST.slice(Math.ceil(FIRST.length / 2)))
+    await expect.poll(() => fillOfDot(page)).toBe(1)
+  })
+})
 
 test.describe('typing', () => {
   test('no letter is lost, and the space leads to the next sentence', async ({ page }) => {
@@ -361,7 +411,7 @@ test.describe('hints', () => {
     await expect.poll(() => readPlayedWords(page)).toEqual([first, 'had', ...others])
     expect(await readSpoken(page)).toEqual([])
     await page.getByRole('button', { name: '句子设置' }).click()
-    await expect(page.getByText('打到哪个词就读哪个词')).toBeVisible()
+    await expect(page.getByText('已改为逐词朗读')).toBeVisible()
   })
 
   test('without an English voice, a user who begins at once hears each word once', async ({ page }) => {
@@ -432,6 +482,71 @@ test.describe('hints', () => {
     await expect.poll(() => readPlayedWords(page)).toEqual(['cancel'])
   })
 
+  test('the words can be chosen where a voice could read the sentences', async ({ page }) => {
+    await useVoices(page)
+    await open(page)
+    await type(page, 'I')
+    await expect.poll(() => readSpokenTexts(page)).toEqual([FIRST])
+    expect(await readPlayedWords(page)).toEqual([])
+
+    await page.getByRole('button', { name: '句子设置' }).click()
+    await expect(page.getByText('使用电脑自带的语音')).toBeVisible()
+    await page.getByRole('radio', { name: '逐词' }).click()
+    await expect(page.getByText('打到哪个词，就朗读哪个词，需要联网')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await type(page, ' had')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['had'])
+    await page.getByRole('button', { name: '朗读当前的词' }).click()
+    await expect.poll(() => readPlayedWords(page)).toEqual(['had', 'had'])
+    expect(await readSpokenTexts(page)).toEqual([FIRST])
+
+    // The choice stays, and the next sentence is not read as a whole either.
+    await page.reload()
+    await expect(current(page)).toBeVisible()
+    await page.keyboard.press('Enter')
+    await type(page, SENTENCES[1].split(' ')[0])
+    await expect.poll(() => readPlayedWords(page)).toEqual(toWords(SENTENCES[1]).slice(0, 1))
+    expect(await readSpoken(page)).toEqual([])
+
+    await page.getByRole('button', { name: '句子设置' }).click()
+    await page.getByRole('radio', { name: '整句' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.keyboard.press('Control+j')
+    await expect.poll(() => readSpokenTexts(page)).toEqual([SENTENCES[1]])
+    await type(page, ' ')
+    await type(page, SENTENCES[1].split(' ')[1])
+    expect(await readPlayedWords(page)).toHaveLength(1)
+  })
+
+  test('with the words chosen, dictation reads each of them, and says so when the network is gone', async ({ page }) => {
+    await useVoices(page)
+    await loseWords(page, (word) => ['had', 'to'].includes(word))
+    await open(page, { hint: 'dictation', readBy: 'word' })
+    // The first key only makes the browser play something.
+    await type(page, 'I')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['I'])
+    await type(page, ' had ')
+    await expect(page.getByText('暂时无法朗读单词，不能听写')).toBeVisible()
+    await type(page, 'to ')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['I', 'cancel'])
+    await expect(page.getByText('暂时无法朗读单词')).toBeHidden()
+    expect(await readSpoken(page)).toEqual([])
+  })
+
+  test('with the words chosen, a hidden word is not given away', async ({ page }) => {
+    await useVoices(page)
+    await open(page, { hint: 'translation', readBy: 'word' })
+    await type(page, 'I ha')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['I'])
+    await type(page, 'd')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['I', 'had'])
+    await type(page, FIRST.slice('I had'.length), 60)
+    // The sentence is not read once more at its end.
+    expect(await readSpoken(page)).toEqual([])
+  })
+
   test('a lost network in the middle of dictation is noticed, although some words are loaded', async ({ page }) => {
     await useVoices(page, [CHINESE_VOICE])
     await loseWords(page, (word) => ['had', 'to'].includes(word))
@@ -446,6 +561,22 @@ test.describe('hints', () => {
     await type(page, 'to ')
     await expect.poll(() => readPlayedWords(page)).toEqual(['I', 'cancel'])
     await expect(page.getByText(UNREADABLE)).toBeHidden()
+  })
+
+  test('a word that could not be loaded is tried again when the network is back', async ({ page }) => {
+    await useVoices(page, [CHINESE_VOICE])
+    let isOffline = true
+    await loseWords(page, () => isOffline)
+    await open(page)
+    await page.waitForTimeout(1200)
+    await type(page, 'I')
+    await expect(page.getByText(UNREADABLE)).toBeHidden()
+    isOffline = false
+    // A failed word is left alone for five seconds.
+    await page.waitForTimeout(5500)
+    expect(await readPlayedWords(page)).toEqual([])
+    await page.keyboard.press('Control+j')
+    await expect.poll(() => readPlayedWords(page)).toEqual(['I'])
   })
 
   test('a voice that comes late does not speak over the words', async ({ page }) => {
@@ -561,7 +692,7 @@ test.describe('hints', () => {
     await useVoices(page, [{ name: 'Microsoft Huihui - Chinese (Simplified, PRC)', lang: 'zh-CN' }])
     await open(page, { hint: 'dictation' })
     await type(page, 'x')
-    await expect(page.getByText(`${UNREADABLE}，没法听写`)).toBeVisible()
+    await expect(page.getByText(`${UNREADABLE}，不能听写`)).toBeVisible()
     await page.getByRole('button', { name: '换成「只看中文」' }).click()
     await expect(page.getByText(UNREADABLE)).toBeHidden()
     await expect(current(page).getByTestId('translation')).toBeVisible()
@@ -590,7 +721,7 @@ test.describe('hints', () => {
     await useVoices(page, [{ ...SAMANTHA, isSilent: true }])
     await open(page, { hint: 'dictation' })
     await type(page, 'I')
-    await expect(page.getByText(`${UNREADABLE}，没法听写`)).toBeVisible()
+    await expect(page.getByText(`${UNREADABLE}，不能听写`)).toBeVisible()
   })
 
   test('an English voice that is listed late still reads the first sentence', async ({ page }) => {
@@ -629,7 +760,7 @@ test.describe('a group', () => {
     await expect(page.getByTestId('sentence').nth(9)).toBeHidden()
     await type(page, `${group.join(' ')} `)
     await expect(page.getByRole('heading', { name: '这一组打完了，一次都没错' })).toBeVisible()
-    await expect(page.getByText('明天先复习 10 句')).toBeVisible()
+    await expect(page.getByText('明天将先复习 10 句')).toBeVisible()
     expect(await readRecords(page)).toHaveLength(20)
 
     await goToNextDay(page)
@@ -640,7 +771,7 @@ test.describe('a group', () => {
     for (let i = 0; i < 10; i++) await type(page, `${await readSentence(page)} `)
     await type(page, `${[...nextGroup, ...nextGroup].join(' ')} `)
     await expect(page.getByRole('heading', { name: '一次都没错' })).toBeVisible()
-    await expect(page.getByText('明天先复习 10 句')).toBeVisible()
+    await expect(page.getByText('明天将先复习 10 句')).toBeVisible()
 
     // The first ten come after two more days, not after one.
     await goToNextDay(page)
@@ -693,8 +824,8 @@ test.describe('a group', () => {
   test('after the last group come the ones before that were left out', async ({ page }) => {
     await open(page, { hint: 'copy' })
     await skipLastGroup(page)
-    await expect(page.getByText('前面还有没打过的')).toBeVisible()
-    await expect(page.getByText('这本词典的例句都打过了')).toBeHidden()
+    await expect(page.getByText('接下来练习前面未打过的例句')).toBeVisible()
+    await expect(page.getByText('这本词典的例句已全部练习')).toBeHidden()
     await page.keyboard.press('Enter')
     await expect.poll(() => readSentence(page)).toBe(FIRST)
   })
@@ -711,9 +842,9 @@ test.describe('a group', () => {
     await page.getByRole('option').first().click()
     await expect.poll(() => readSentence(page)).toBe(FIRST)
     await skipLastGroup(page)
-    await expect(page.getByText('这本词典的例句都打过了')).toBeVisible()
+    await expect(page.getByText('这本词典的例句已全部练习')).toBeVisible()
     await page.reload()
-    await expect(page.getByText('这本词典的例句都打过了')).toBeVisible()
+    await expect(page.getByText('这本词典的例句已全部练习')).toBeVisible()
     await page.getByRole('button', { name: '从第 1 组再打' }).click()
     await expect.poll(() => readSentence(page)).toBe(FIRST)
   })
@@ -731,6 +862,85 @@ test.describe('a group', () => {
 })
 
 test.describe('records', () => {
+  /** The keys of the first record, with the count of the times in place of the times themselves. */
+  const readKeys = async (page: Page) => {
+    const [record] = await readRecords(page)
+    return record?.keys?.map(({ timing, ...keys }) => ({ ...keys, timeCount: timing.length }))
+  }
+  const keysOf = (words: string[]) => words.map((word) => ({ word, timeCount: word.length - 1 }))
+  /** The sentence is typed with its last letter. The full stop after it is too late for the record. */
+  const FIRST_WORDS = FIRST.replace(/\.$/, '').split(' ')
+
+  test('a record has the keys of each word: the characters that were typed, the time of each, and the wrong keys', async ({ page }) => {
+    await open(page)
+    await type(page, 'i had to cx')
+    // The word starts over.
+    await expect(right(page)).toHaveCount(6)
+    // Without the capital letter, the apostrophe and the full stop, which do not have to be typed.
+    await type(page, 'cancel the order because we didnt have enough money', 30)
+    const words = ['I', 'had', 'to', 'cancel', 'the', 'order', 'because', 'we', 'didnt', 'have', 'enough', 'money']
+    const expected = keysOf(words)
+    Object.assign(expected[3], { mistakes: { 1: ['x'] } })
+    await expect.poll(() => readKeys(page)).toEqual(expected)
+
+    const [{ keys = [], time }] = await readRecords(page)
+    const times = keys.flatMap(({ timing }) => timing)
+    expect(times.every((gap) => Number.isInteger(gap) && gap >= 0)).toBe(true)
+    // The last eight words were typed with 30 ms between two keys. The time of the sentence has the spaces as well.
+    const lastTimes = keys.slice(4).flatMap(({ timing }) => timing)
+    expect(Math.min(...lastTimes)).toBeGreaterThanOrEqual(15)
+    expect(times.reduce((sum, gap) => sum + gap, 0)).toBeLessThanOrEqual(time)
+  })
+
+  test('with input that stays, a wrong key is kept at its place, also after it is corrected', async ({ page }) => {
+    await open(page, { onMistake: 'continue' })
+    await type(page, 'I hxd tx')
+    await page.keyboard.press('Backspace')
+    await type(page, `o${FIRST.slice('I had to'.length)}`)
+    const expected = keysOf(FIRST_WORDS)
+    Object.assign(expected[1], { mistakes: { 1: ['x'] } })
+    Object.assign(expected[2], { mistakes: { 1: ['x'] } })
+    await expect.poll(() => readKeys(page)).toEqual(expected)
+  })
+
+  test('the keys of a word that was not in view say so', async ({ page }) => {
+    await open(page, { hint: 'translation' })
+    await type(page, FIRST)
+    await expect.poll(() => readKeys(page)).toEqual(keysOf(FIRST_WORDS).map((keys) => ({ ...keys, isHidden: true })))
+  })
+
+  test('a refresh keeps the wrong keys of the current sentence', async ({ page }) => {
+    await open(page)
+    await type(page, 'I hxd')
+    await expect(right(page)).toHaveCount(1)
+    await page.reload()
+    await expect(current(page)).toBeVisible()
+    await type(page, FIRST)
+    const expected = keysOf(FIRST_WORDS)
+    Object.assign(expected[1], { mistakes: { 1: ['x'] } })
+    await expect.poll(() => readKeys(page)).toEqual(expected)
+  })
+
+  test('a record that is saved on the next visit, or twice, keeps its keys', async ({ page }) => {
+    await open(page)
+    await page.evaluate(() => {
+      IDBObjectStore.prototype.put = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    })
+    await type(page, FIRST)
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('unsavedSentences') ?? '[]').length)).toBe(1)
+    await page.reload()
+    await expect.poll(() => readKeys(page)).toEqual(keysOf(FIRST_WORDS))
+
+    // The page closes after the database has the record, and before the copy is gone. The copy is saved once more.
+    const [record] = await readRecords(page)
+    await page.evaluate((record) => localStorage.setItem('unsavedSentences', JSON.stringify([record])), record)
+    await page.reload()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('unsavedSentences'))).toBeNull()
+    expect(await readRecords(page)).toEqual([record])
+  })
+
   test('a refresh keeps the place and the mistakes of the current sentence', async ({ page }) => {
     await open(page)
     await type(page, `${FIRST} the pxlice`)
@@ -785,12 +995,12 @@ test.describe('records', () => {
       }
     })
     await type(page, `${FIRST} `)
-    await expect(page.getByRole('alert')).toContainText('没能存进浏览器')
+    await expect(page.getByRole('alert')).toContainText('未能保存到浏览器')
     expect(await readRecords(page)).toHaveLength(0)
     // The practice goes on.
     await type(page, `${SENTENCES[1]} `)
     await page.evaluate(() => ((window as Window & { __isFull?: boolean }).__isFull = false))
-    await page.getByRole('button', { name: '再存一次' }).click()
+    await page.getByRole('button', { name: '重新保存' }).click()
     await expect(page.getByRole('alert')).toBeHidden()
     expect((await readRecords(page)).map(({ word }) => word)).toEqual(['cancel', 'explosive'])
   })
@@ -870,7 +1080,7 @@ test.describe('records', () => {
     await expect(page.getByTestId('dot')).toHaveCount(30)
     for (let i = 0; i < 10; i++) await type(page, `${await readSentence(page)} `)
     await type(page, `${[...SENTENCES.slice(10, 20), ...SENTENCES.slice(10, 20)].join(' ')} `)
-    await expect(page.getByText('明天先复习 10 句')).toBeVisible()
+    await expect(page.getByText('明天将先复习 10 句')).toBeVisible()
   })
 })
 
@@ -888,10 +1098,9 @@ test.describe('invitation to donate', () => {
     await expect(page.getByRole('heading', { name: '一次都没错' })).toBeVisible()
   }
 
-  test('comes after a group, once a day, and leaves the keys to the results', async ({ page }) => {
+  test('comes after a group, not again on the same day, and leaves the keys to the results', async ({ page }) => {
     await finishGroup(page, 80)
     await expect(page.getByRole('heading', { name: '这一组，一个都没错' })).toBeVisible()
-    await expect(page.getByText('20 句，全部一次打对。')).toBeVisible()
     await page.keyboard.press('Enter')
     await page.waitForTimeout(500)
     await expect(later(page)).toBeVisible()
@@ -908,14 +1117,19 @@ test.describe('invitation to donate', () => {
   })
 
   test('counts the sentences', async ({ page }) => {
-    await finishGroup(page, 180)
+    // Three days after the last invitation, another one can come.
+    await finishGroup(page, 180, { supports: [], shown: {}, dismissals: 1, deferrals: 0, lastShownAt: Date.now() - 3 * DAY * 1000 })
     await expect(page.getByRole('heading', { name: '200 个句子，亮起一座小镇' })).toBeVisible()
   })
 
   const history = { supports: [], shown: {}, dismissals: 0, deferrals: 0 }
   for (const { name, count, donation } of [
     { name: 'someone new', count: 79 },
-    { name: 'someone who was invited after words today', count: 180, donation: { ...history, lastShownAt: Date.now() } },
+    {
+      name: 'someone who was invited after words two days ago',
+      count: 180,
+      donation: { ...history, lastShownAt: Date.now() - 2 * DAY * 1000 },
+    },
     {
       name: 'someone who donated 29 days ago',
       count: 180,
@@ -939,6 +1153,8 @@ test.describe('backup', () => {
       // No invitation to donate can come today.
       const donation = { supports: [], shown: {}, lastShownAt: Date.now() - DAY * 1000, dismissals: 3, deferrals: 0 }
       await page.addInitScript((donation) => localStorage.setItem('donation', JSON.stringify(donation)), donation)
+      // As in the browsers that can't save to a folder. The folder has its tests in auto-save.spec.ts.
+      await page.addInitScript(() => delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker)
       await open(page)
       // Copied sentences do not come back for a review.
       await addRecords(
@@ -947,7 +1163,7 @@ test.describe('backup', () => {
       )
       await type(page, `${[...SENTENCES.slice(0, 10), ...SENTENCES.slice(0, 10)].join(' ')} `)
       await expect(page.getByRole('heading', { name: '一次都没错' })).toBeVisible()
-      const reminder = page.getByText('200 条练习记录只存在这个浏览器里')
+      const reminder = page.getByText(/你的 200 条练习记录/)
       if (!isShown) {
         await page.waitForTimeout(1000)
         await expect(reminder).toBeHidden()
@@ -955,10 +1171,13 @@ test.describe('backup', () => {
       }
       await expect(reminder).toBeVisible()
       const download = page.waitForEvent('download')
-      await page.getByRole('button', { name: '存一份' }).click()
+      await page.getByRole('button', { name: '开启' }).click()
       await download
-      await expect(page.getByText('已存好')).toBeVisible()
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('backupInfo') ?? '{}').backupCount)).toBe(200)
+      await expect(page.getByText('已开启，以后每周最多一份。请到「下载」里确认第一份已经在了。')).toBeVisible()
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('backupInfo') ?? '{}'))).toMatchObject({
+        backupCount: 200,
+        isAutoDownload: true,
+      })
       await page.keyboard.press('Enter')
       await expect.poll(() => readSentence(page)).toBe(SENTENCES[10])
     })
@@ -977,7 +1196,7 @@ test.describe('backup', () => {
     const other = await openDevice(browser)
     await openData(other)
     await chooseBackup(other, backup)
-    await expect(other.getByText('句子练习会多 2 条记录')).toBeVisible()
+    await expect(other.getByText('句子和文章的练习会多 2 条记录')).toBeVisible()
     await other.getByRole('button', { name: '取消' }).click()
     await merge(other, backup)
     expect(await readRecords(other)).toEqual(records)
@@ -1015,6 +1234,29 @@ test.describe('backup', () => {
     await page.goto('/sentences')
     await expect(page.getByText('复习')).toHaveCount(2)
     await expect(current(page)).toHaveAttribute('data-mode', 'translation')
+  })
+
+  test('keys come along with a backup, and broken ones are left out without the record', async ({ page }) => {
+    await page.goto('/')
+    await openData(page)
+    const backup = await saveBackup(page)
+    const keys = [{ word: 'cancel', timing: [100, 90, 80, 120, 95], mistakes: { 2: ['m'] } }]
+    await merge(page, {
+      ...backup,
+      sentences: [
+        sentence('0a', { keys }),
+        sentence('0b', { keys: 'none' }),
+        sentence('0c', { keys: [{ word: 'cancel', timing: ['fast'] }] }),
+        sentence('0d', { keys: [{ word: 'cancel', timing: [], mistakes: { 0: 'x' } }] }),
+      ],
+    } as BackupFile)
+    const records = await readRecords(page)
+    expect(records.map(({ id, keys }) => [id, keys])).toEqual([
+      ['0a', keys],
+      ['0b', undefined],
+      ['0c', undefined],
+      ['0d', undefined],
+    ])
   })
 
   test('a broken sentence is found before the merge, and an old backup has none', async ({ page }) => {

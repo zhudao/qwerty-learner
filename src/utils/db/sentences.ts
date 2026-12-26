@@ -1,6 +1,13 @@
 import { getUTCUnixTimestamp } from '..'
+import { createId } from './createId'
+import type { WordKeys } from './word-keys'
+import { withValidKeys } from './word-keys'
+import { noteRemaining } from '@/utils/backup-folder/removed'
 import type { Table } from 'dexie'
 import Dexie from 'dexie'
+
+export type { WordKeys }
+export { withValidKeys }
 
 /** How much of the sentence is in view: all of it, all but the words to remember, only the translation, or nothing. */
 export type SentenceMode = 'copy' | 'cloze' | 'translation' | 'dictation'
@@ -29,12 +36,16 @@ export interface ISentenceRecord {
   correctCount: number
   wrongCount: number
   mistakes: SentenceMistake[]
+  /** One for each word that was typed. */
+  keys?: WordKeys[]
   /** The user went on without typing it. */
   isSkipped?: boolean
 }
 
 const isCount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
 const isMistake = (value: Partial<SentenceMistake> | null) => typeof value?.word === 'string' && isCount(value.count)
+export const isMistakeList = (value: unknown): value is SentenceMistake[] => Array.isArray(value) && value.every(isMistake)
+export const isSentenceMode = (value: unknown): value is SentenceMode => MODES.includes(value)
 
 /** Whether a value from a backup can be saved and read again. */
 export function isSentenceRecord(value: unknown): value is ISentenceRecord {
@@ -43,10 +54,9 @@ export function isSentenceRecord(value: unknown): value is ISentenceRecord {
     typeof record === 'object' &&
     record !== null &&
     [record.id, record.word, record.dict].every((part) => typeof part === 'string' && part !== '') &&
-    MODES.includes(record.mode) &&
+    isSentenceMode(record.mode) &&
     [record.timeStamp, record.time, record.correctCount, record.wrongCount].every(isCount) &&
-    Array.isArray(record.mistakes) &&
-    record.mistakes.every(isMistake)
+    isMistakeList(record.mistakes)
   )
 }
 
@@ -62,11 +72,6 @@ class SentenceDB extends Dexie {
 
 export const sentenceDB = new SentenceDB()
 
-function createId(): string {
-  const random = crypto.getRandomValues(new Uint32Array(2))
-  return `${Date.now().toString(36).padStart(9, '0')}-${Array.from(random, (part) => part.toString(36).padStart(7, '0')).join('')}`
-}
-
 const UNSAVED_KEY = 'unsavedSentences'
 
 /**
@@ -78,7 +83,7 @@ let unsaved: ISentenceRecord[] = readUnsaved()
 function readUnsaved(): ISentenceRecord[] {
   try {
     const saved = JSON.parse(localStorage.getItem(UNSAVED_KEY) ?? '[]')
-    return Array.isArray(saved) ? saved.filter(isSentenceRecord) : []
+    return Array.isArray(saved) ? saved.filter(isSentenceRecord).map(withValidKeys) : []
   } catch {
     return []
   }
@@ -144,7 +149,7 @@ export async function readSentences(): Promise<ISentenceRecord[]> {
 export function parseSentences(records: unknown): ISentenceRecord[] {
   if (records === undefined) return []
   if (!Array.isArray(records) || !records.every(isSentenceRecord)) throw new Error('The backup has a broken sentence')
-  return records
+  return records.map(withValidKeys)
 }
 
 /** The records that are not here yet. */
@@ -158,11 +163,16 @@ export async function addMissingSentences(records: ISentenceRecord[]): Promise<s
   return sentenceDB.transaction('rw', sentenceDB.records, async () => {
     const missing = await findMissingSentences(records)
     await sentenceDB.records.bulkAdd(missing)
+    if (missing.length > 0) noteRemaining({ sentences: await sentenceDB.records.count() })
     return missing.map(({ id }) => id)
   })
 }
 
 /** Takes the records away again. A second time changes nothing. */
 export async function removeSentences(ids: string[]) {
-  await sentenceDB.records.bulkDelete(ids)
+  const left = await sentenceDB.transaction('rw', sentenceDB.records, async () => {
+    await sentenceDB.records.bulkDelete(ids)
+    return sentenceDB.records.count()
+  })
+  noteRemaining({ sentences: left })
 }

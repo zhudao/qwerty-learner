@@ -11,7 +11,8 @@ import {
 } from '@/store'
 import type { InfoPanelType } from '@/typings'
 import type { PronunciationType } from '@/typings'
-import { useAtomValue } from 'jotai'
+import { isCustomDictId } from '@/utils/db/custom-dict-db'
+import { atom, useAtomValue } from 'jotai'
 import mixpanel from 'mixpanel-browser'
 import { useCallback } from 'react'
 
@@ -33,9 +34,15 @@ export function recordOpenInfoPanelAction(type: InfoPanelType, location: openInf
   mixpanel.track('openInfoPanel', props)
 }
 
-export type shareType = 'open' | 'download'
-export function recordShareAction(type: shareType) {
-  mixpanel.track('share', { type })
+export type shareType = 'open' | 'download' | 'copy'
+/** `style` is which of the share pictures was saved or copied. */
+export function recordShareAction(type: shareType, style?: string) {
+  mixpanel.track('share', style ? { type, style } : { type })
+}
+
+/** How many missed words of a chapter are practiced once more. It never names a word or a dictionary. */
+export function recordMissedPracticeAction(total: number) {
+  mixpanel.track('missed-practice', { total })
 }
 
 export type analysisType = 'open'
@@ -60,7 +67,7 @@ export type DonationSource = 'invite' | 'footer' | 'header' | 'resultScreen' | '
 export type DonationEvent = {
   action: 'show' | 'amount' | 'confirm' | 'close' | 'mute' | 'save-card' | 'open-card' | 'open-alipay' | 'copy-link'
   source: DonationSource
-  /** The moment of the invitation, such as words:1000. It never names a word or a dictionary. */
+  /** The moment of the invitation, such as words:1000. It never names a word, a dictionary or an article. */
   scene?: string
   amount?: number | 'custom'
   /** The amount was preselected and the user kept it. */
@@ -112,9 +119,15 @@ export type ChapterLogUpload = ModeInfo & {
   countTypo: number
 }
 
+const reportedDictNameAtom = atom((get) => {
+  const { id, name } = get(currentDictInfoAtom)
+  return isCustomDictId(id) ? 'custom' : name
+})
+
 export function useMixPanelWordLogUploader(typingState: TypingState) {
   const currentChapter = useAtomValue(currentChapterAtom)
-  const { name: dictName } = useAtomValue(currentDictInfoAtom)
+  // The name of a dictionary of the user is theirs, and stays in this browser.
+  const dictName = useAtomValue(reportedDictNameAtom)
   const isDarkMode = useAtomValue(isOpenDarkModeAtom)
   const keySoundsConfig = useAtomValue(keySoundsConfigAtom)
   const phoneticConfig = useAtomValue(phoneticConfigAtom)
@@ -159,7 +172,8 @@ export function useMixPanelWordLogUploader(typingState: TypingState) {
 
 export function useMixPanelChapterLogUploader(typingState: TypingState) {
   const currentChapter = useAtomValue(currentChapterAtom)
-  const { name: dictName } = useAtomValue(currentDictInfoAtom)
+  // The name of a dictionary of the user is theirs, and stays in this browser.
+  const dictName = useAtomValue(reportedDictNameAtom)
   const isDarkMode = useAtomValue(isOpenDarkModeAtom)
   const keySoundsConfig = useAtomValue(keySoundsConfigAtom)
   const phoneticConfig = useAtomValue(phoneticConfigAtom)

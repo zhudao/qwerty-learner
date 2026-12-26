@@ -17,13 +17,14 @@
     "pronunciationFailed": "The pronunciation could not be loaded. Check your connection",
     "pageFailed": "This page could not be loaded",
     "pageFailedDetail": "Check your connection, then refresh. Your practice records are safe.",
-    "reload": "Refresh"
+    "reload": "Refresh",
+    "goPractice": "Go to practice"
   },
   "donate": {
     "reasons": {
+      "lead": "Qwerty is open source and non-profit.",
       "receipt": {
-        "title": "Your total: ¥0. Open source and non-profit.",
-        "detail": "I pay for the servers and maintain it for free. Your support helps the next learner get a ¥0 receipt.",
+        "detail": "I maintain it for free and pay for the servers. Your support keeps it at ¥0 for the next learner.",
         "thanks": "The next learner's receipt will still say ¥0.\nYou are part of that.",
         "about": "Open source · Non-profit",
         "words": "{{words, number}} words",
@@ -33,101 +34,79 @@
         "noAds": "0",
         "server": "Servers",
         "developer": "Developer pays",
-        "total": "Your total"
+        "total": "Your total",
+        "note": "With your support, it stays ¥0 for the next learner."
       },
       "server": {
-        "title": "Open source and non-profit, not free to run.",
-        "detail": "I pay for the servers and maintain it for free. Your support goes to the servers first.",
+        "detail": "I maintain it for free and pay for the servers. Your support keeps it running.",
         "thanks": "Your support goes to the servers first.\nThis picture was made for you. The next one may be different.",
-        "running": "Qwerty is running, day {{days, number}}",
-        "server": "Servers",
-        "developer": "Paid by the developer",
-        "upkeep": "Maintenance",
-        "spareTime": "Spare time, unpaid",
-        "income": "Ads and memberships",
-        "none": "¥0"
+        "running": "Qwerty is running, day {{days, number}}"
       },
       "light": {
-        "title": "Open source, non-profit, lit by its users.",
-        "detail": "I pay for the servers and maintain it for free. With each supporter, it stays lit a little longer.",
+        "detail": "I maintain it for free and pay for the servers. With each supporter, it stays lit a little longer.",
         "thanks": "The light we kept for you is on.\nThis picture was made for you. The next one may be different.",
         "label": "This one is for you"
       },
       "again": {
         "title": "Qwerty has stayed free for {{days, number}} more days since your support.",
         "titleToday": "Thank you for your support. Your light is still on.",
-        "detail": "Thank you. It is still open source and non-profit, and I still pay for the servers. If you like, you can add another light.",
+        "detail": "Thank you. If you like, you can add another light to the town.",
         "detailToday": "Qwerty is still open source and non-profit, and I still pay for the servers.",
         "thanks": "It is good to have you here.\nThis picture was made for you. The next one may be different."
       }
     },
     "manual": {
-      "title": "Add a light to the town",
-      "detail": "The town grows as you practice."
+      "title": "Add a light to the town"
     },
     "scenes": {
       "dictionary": {
-        "title": "You finished {{name}}",
-        "detail": "All {{chapters}} chapters, from start to end. Congratulations!"
+        "title": "You finished {{name}}"
       },
       "words": {
-        "title": "{{words, number}} words lit up a town",
-        "detail": "In {{days, number}} days, typed letter by letter."
+        "title": "{{words, number}} words lit up a town"
       },
       "streak": {
-        "title": "{{streak}} days in a row",
-        "detail": "That is not easy, and you did it."
+        "title": "{{streak}} days in a row"
       },
       "days": {
-        "title": "Day {{days, number}} of practice",
-        "detail": "You have practiced {{words, number}} words so far."
+        "title": "Day {{days, number}} of practice"
       },
       "accuracy": {
-        "title": "Accuracy up by {{gain}} points",
-        "detail": "{{before}}% on average in the {{count}} chapters before, {{now}}% in this one."
+        "title": "Accuracy up by {{gain}} points"
       },
       "speed": {
-        "title": "{{gain}}% faster",
-        "detail": "{{before}} WPM on average in the {{count}} chapters before, {{now}} in this one."
+        "title": "{{gain}}% faster"
       },
       "perfect": {
-        "title": "Not a single mistake",
-        "detail": "All {{words}} words right the first time."
+        "title": "Not a single mistake"
       },
       "chapters": {
-        "title": "{{chapters, number}} chapters done",
-        "detail": "You typed every one of them."
+        "title": "{{chapters, number}} chapters done"
       },
       "sentences": {
-        "title": "{{sentences, number}} sentences lit up a town",
-        "detail": "You typed them word by word."
+        "title": "{{sentences, number}} sentences lit up a town"
       },
       "sentenceDays": {
-        "title": "Day {{days, number}} of practice",
-        "detail": "You have typed {{sentences, number}} sentences so far."
+        "title": "Day {{days, number}} of practice"
       },
       "perfectSentences": {
-        "title": "Not a single mistake",
-        "detail": "All {{words}} sentences right the first time."
+        "title": "Not a single mistake"
       },
       "sentenceSteps": {
-        "title": "{{sentences, number}} sentences done",
-        "detail": "You typed every one of them."
+        "title": "{{sentences, number}} sentences done"
+      },
+      "article": {
+        "title": "You typed a whole article"
       }
     },
-    "chooseAmount": "Choose an amount (RMB)",
+    "chooseAmount": "Choose an amount",
     "custom": "Any",
     "changeAmount": "Change",
     "amounts": {
-      "6": "¥6, a small lamp",
-      "12": "¥12, a lit window",
-      "36": "¥36, a lit house",
-      "50": "¥50, a lighthouse and a special picture",
-      "66": "¥66, a lighthouse and a special picture",
-      "custom": "Enter the amount when you pay"
+      "standard": "¥{{amount}} runs the server for {{days}} more days",
+      "special": "¥{{amount}} runs the server for {{days}} more days, special picture",
+      "custom": "Enter the amount when you pay. ¥{{perDay}} runs the server for a day"
     },
-    "scan": "Scan to pay {{amount}}",
-    "scanCustom": "Scan with your phone. {{amount}}",
     "alipay": "Alipay",
     "weChat": "WeChat",
     "later": "Not now",
@@ -137,7 +116,7 @@
     "saveCard": "Save the picture",
     "done": "Done",
     "openCard": "View my picture",
-    "hint": "You get a picture to keep. It may be different every time.",
+    "hint": "After you pay, you get a picture to keep. It may be different every time.",
     "goodbye": "No problem. The town keeps a light on for you.",
     "picture": "Picture to keep",
     "saveFailed": "The picture was not saved. Please try again.",
@@ -145,26 +124,21 @@
     "phone": {
       "payWithAlipay": "Pay ¥{{amount}} with Alipay",
       "openAlipay": "Open Alipay and enter an amount",
-      "weChat": "For WeChat, open this link on a computer and scan the code there. WeChat may not accept a code from your photos.",
+      "weChat": "WeChat cannot pay on this phone directly. Copy the link, open it on a computer and scan the code there.",
       "scan": "Or scan with another phone:",
-      "otherBrowser": "If Alipay does not open, open this page in the browser of your phone."
+      "otherBrowser": "If Alipay does not open, open this page in the browser of your phone.",
+      "payWithWeChat": "Pay with WeChat"
     },
-    "manualOnPhone": {
-      "title": "Add a light to the town",
-      "detail": "Every donation lights up a lamp."
-    }
+    "yuan": "<unit>¥</unit>{{amount}}",
+    "scanWith": "Scan with {{name}}"
   },
   "footer": {
     "vscodeDescription": "We built a VS Code extension based on your suggestions. Start it in any file with one click and practice whenever you like. Words appear in the status bar, and the extension intercepts your typing so the open document is not changed.",
     "vscodeGithub": "GitHub project",
-    "vscodeMarketplace": "VS Code Marketplace",
+    "vscodeMarketplace": "Marketplace",
     "communityJoin": "In our user group you can talk to the developers, share your experience and suggestions, help us improve, and hear about updates early.",
-    "communityInvite": "Your feedback is what keeps us improving. Join the group and help us build a better Qwerty Learner!",
-    "communityThanks": "Thank you again for your support!",
     "redBookFollow": "Follow us on Xiaohongshu for news and updates, and to share your experience and suggestions with us.",
-    "redBookInvite": "Your feedback is what keeps us improving. Follow our Xiaohongshu account and help us build a better Qwerty Learner!",
-    "redBookScan": "Tip: In Xiaohongshu, open “Me”, tap ☰ in the top left corner, then choose Scan",
-    "about": "Qwerty Learner is an open source project that aims to offer a reliable, high-quality typing practice tool.",
+    "redBookScan": "In Xiaohongshu, open “Me”, tap the menu in the top left corner, then choose Scan",
     "vscodeTitle": "VS Code extension",
     "communityTitle": "User community",
     "redBookTitle": "Xiaohongshu community",
@@ -176,12 +150,17 @@
       "donate": "Support us",
       "email": "Email",
       "friendLinks": "Friend links"
-    }
+    },
+    "communityScan": "Scan with WeChat, and mention qwerty when you add us",
+    "about": "Qwerty Learner is an open source project that aims to offer a reliable, high-quality typing practice tool.",
+    "communityInvite": "Your feedback is what keeps us improving. Join the group and help us build a better Qwerty Learner!",
+    "communityThanks": "Thank you again for your support!",
+    "redBookInvite": "Your feedback is what keeps us improving. Follow our Xiaohongshu account and help us build a better Qwerty Learner!"
   },
   "analysis": {
     "title": "Statistics",
     "empty": "No practice data yet",
-    "emptyDetail": "Finish a chapter to see your words, your speed and your accuracy here.",
+    "emptyDetail": "Finish a chapter, a group of sentences or a text to see your practice, your speed and your accuracy here.",
     "loading": "Reading your practice records…",
     "loadFailedDetail": "Refresh the page to try again.",
     "seconds": "{{value}} s",
@@ -190,7 +169,9 @@
       "words": "Words",
       "practice": "Practice",
       "speed": "Speed",
-      "keyboard": "Keyboard"
+      "keyboard": "Keyboard",
+      "sentences": "Sentences",
+      "articles": "Texts"
     },
     "dotsLabel": "A dot for every word you have practiced",
     "stage": {
@@ -239,7 +220,6 @@
     },
     "calendar": {
       "label": "Practice calendar, choose a day with the arrow keys",
-      "words": "Words practiced: {{total}}",
       "none": "No practice"
     },
     "day": {
@@ -248,7 +228,10 @@
       "minutes": ", {{total}} min in finished practice",
       "review": "{{name}} (review)",
       "chapters": "{{name}}, {{total}} chapters",
-      "mistakes": "Mistyped"
+      "mistakes": "Mistyped",
+      "sentences": "Sentences: {{total}}",
+      "articleLines": "sentences of texts: {{total}}",
+      "textMinutes": ", {{total}} min"
     },
     "practice": {
       "title": "Days with practice: {{total}}",
@@ -260,8 +243,8 @@
     "hours": {
       "mostly": "You mostly practice from {{start}} to {{end}}",
       "most": "Your busiest hours: {{start}} to {{end}}",
-      "note": "{{share}} of your words are from these hours. A larger circle means more words.",
-      "words": "Words typed: {{total}}"
+      "note": "{{share}} of your letters are from these hours. A larger circle means more letters.",
+      "letters": "Letters typed: {{total}}"
     },
     "speed": {
       "empty": "Speed and accuracy",
@@ -309,7 +292,10 @@
       "fewMistakes": "Very few mistakes",
       "fewMistakesNote": "A letter with 3 or more mistakes will be marked here.",
       "tip": "{{total}} times in your words\nAbout {{rate}} wrong, usually {{time}}",
-      "rare": "Not typed often enough yet"
+      "rare": "Not typed often enough yet",
+      "withTexts": " Words typed from sight in sentences and texts count too.",
+      "textsSince": " Words typed from sight in sentences and texts count too, except those from before this was recorded.",
+      "textsLater": " Only from the word practice so far. Sentences and texts count from the next practice on."
     },
     "mixUps": {
       "title": "Keys you mix up",
@@ -321,6 +307,131 @@
       "note": "Most mistakes first, without the words you have learned.",
       "tip": "Mistakes: {{total}}",
       "practice": "Practice these {{total}}"
+    },
+    "sentences": {
+      "title": "Sentences practiced: {{total}}",
+      "remembered": "{{total}} were right without their English in a review on a later day. ",
+      "note": "Every dot is a sentence, in the order you first practiced them.",
+      "dotsLabel": "A dot for every sentence you have practiced",
+      "review": "Review {{total}} sentences",
+      "stageDetail": {
+        "0": "Not yet right without its English in a review on a later day, or mistyped since",
+        "1": "Right without its English in a review on a later day, not learned yet",
+        "2": "Right without its English in reviews after at least 1, 2, 4 and 7 days in turn"
+      },
+      "stages": "This follows the reviews: after a sentence was typed with gaps, it counts when it is typed from the translation or by ear on a later day, without a mistake or a look at a word. Copying alone does not count.",
+      "modes": {
+        "title": "Sentences right at once, by the way to type",
+        "fromMemory": "From the translation, {{share}} are right at once",
+        "note": "Right at once means no mistake and no look at a word.",
+        "count": "{{share}} of {{total}}"
+      },
+      "mistakes": "Words you mistype in sentences"
+    },
+    "articles": {
+      "title": "Texts finished: {{total}}",
+      "started": "Texts started: {{total}}",
+      "note": "One row for each text, the latest first. Click a row to go on.",
+      "again": "You copied {{total}} texts more than once, and {{faster}} were faster than the first time. Click a row to go on.",
+      "finished": "Finished {{total}}×",
+      "inRound": "{{share}} of this round",
+      "gain": "+{{value}} since round 1",
+      "showAll": "Show all {{total}}",
+      "deleted": "Deleted text",
+      "rowsNote": "Speed and accuracy are from the last round that you copied to the end, or from the part you have typed.",
+      "mistakes": "Words you mistype in texts"
+    },
+    "texts": {
+      "typed": "Typed",
+      "times": "sentences",
+      "lines": "sentences",
+      "time": "Time",
+      "copySpeed": "Speed when copying",
+      "peeked": ", looked at",
+      "mistakesNote": "Most mistakes first.",
+      "comma": ", "
+    },
+    "textSpeed": {
+      "title": "Sentences and texts: speed by week",
+      "note": "Only what you copied. Five characters are a word, as in the results of the sentences and texts. The speed of the words counts in another way.",
+      "accuracy": "Sentences and texts: accuracy by week",
+      "accuracyNote": "Only what you copied. The share of right keys."
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share your statistics",
+      "open": "Share \"{{title}}\"",
+      "pick": "Choose another picture",
+      "picture": "Share picture: {{text}}",
+      "names": {
+        "words": "Words",
+        "days": "Days",
+        "hours": "Hours",
+        "speed": "Speed",
+        "dict": "Dictionary",
+        "key": "Worst key",
+        "mix": "Mixed up",
+        "pauses": "Pauses",
+        "books": "Texts",
+        "sentences": "Sentences"
+      },
+      "fingers": "Keyboard",
+      "words": {
+        "unit_one": "word",
+        "unit_other": "words",
+        "note": "Every dot is a word",
+        "remembered": "{{total}} of them shine: right again on a later day"
+      },
+      "sentences": {
+        "unit_one": "sentence",
+        "unit_other": "sentences",
+        "note": "Every dot is a sentence",
+        "remembered": "{{total}} of them shine: typed again from memory"
+      },
+      "days": {
+        "unit_one": "day",
+        "unit_other": "days",
+        "note": "Of practice since {{date}}",
+        "month": "{{name}}"
+      },
+      "hours": {
+        "title": ["{{start}}:00 to {{end}}:00", "is my keyboard time"],
+        "note": "{{share}} of my letters are from these hours",
+        "parts": {
+          "dawn": "",
+          "early": "",
+          "morning": "",
+          "noon": "",
+          "afternoon": "",
+          "evening": ""
+        }
+      },
+      "speed": {
+        "note": "Faster at typing words than when I began"
+      },
+      "dict": {
+        "done_one": "{{count}} chapter done",
+        "done_other": "{{count}} chapters done",
+        "of": "of {{total}}",
+        "finished": "Finished",
+        "all": "All {{total}} chapters"
+      },
+      "key": {
+        "title": "{{key}} is my nemesis",
+        "note": "About {{total}} misses in 100 tries"
+      },
+      "mix": {
+        "title": ["Going for {{expected}},", "I hit {{typed}}"],
+        "note": "{{total}} times so far"
+      },
+      "pauses": {
+        "title": ["These words always", "make me stop halfway"]
+      },
+      "books": {
+        "unit": "English texts",
+        "note": "Typed to the end, letter by letter",
+        "recent": "The shelf has the last {{total}}"
+      }
     }
   },
   "word": {
@@ -340,7 +451,6 @@
     "loadFailed": "Failed to load data",
     "averageTime": "Avg. time",
     "practiceCount": "Practiced",
-    "correctCount": "Correct",
     "sort": {
       "label": "Sort by",
       "desc": "Most mistakes",
@@ -382,15 +492,16 @@
     "practiced": "{{times}}×",
     "inProgress": "Word {{word}}",
     "mistypedLetters": "Mistyped letters",
-    "loadFailed": "Something went wrong. Try refreshing the page",
-    "noMistakes": "No data yet. Go and practice!",
+    "loadFailed": "This did not load. Please refresh the page.",
+    "noMistakes": "No mistakes in this dictionary yet.",
     "chapters": "Chapters",
     "mistakes": "Mistakes",
     "review": "Review",
     "request": {
       "title": "Want to add more dictionaries?",
       "button": "Find more dictionaries",
-      "description": "If you can code a little, follow our <guide>dictionary guide</guide> (in Chinese) to add a new dictionary to this open source project. Contributions are very welcome!"
+      "description": "If you can code a little, follow our dictionary guide (in Chinese) to add a new dictionary to this open source project. Contributions are very welcome!",
+      "guide": "Open the dictionary guide"
     },
     "reviewCreatedAt": "Created {{time}}",
     "reviewMistakeCount": "Mistyped words in this dictionary: {{total}}",
@@ -434,7 +545,16 @@
     "shelves": "Category",
     "disclaimerTitle": "Sources and copyright of the dictionaries",
     "wordSeparator": ", ",
-    "nameWithNote": "{{name}} ({{note}})"
+    "nameWithNote": "{{name}} ({{note}})",
+    "myTab": "My dictionaries",
+    "import": "Import a dictionary",
+    "myEmptyTitle": "Turn your own word list into a dictionary",
+    "myEmptyDetail": "Class notes, a spreadsheet from your teacher or words you have collected: import them and practice them like any dictionary of the site. They stay in your browser and are part of your backup.",
+    "edit": "Edit",
+    "deletedDicts": "Deleted dictionaries ({{total}})",
+    "restore": "Restore",
+    "restoreName": "Restore {{name}}",
+    "noWordsLeft": "No words left"
   },
   "language": {
     "en": "English",
@@ -465,7 +585,10 @@
     "loopOff": "Once",
     "loopCount": "{{times}} times",
     "wordList": "Word list",
-    "closeWordList": "Close the word list"
+    "closeWordList": "Close the word list",
+    "finger": {
+      "picture": "Which finger presses each key"
+    }
   },
   "pronunciation": {
     "closed": "Sound off",
@@ -489,7 +612,6 @@
     "id": "Indonesian"
   },
   "result": {
-    "author": "About the author",
     "onlyWrong": "Nice work! Words missed: {{total}}",
     "allCorrect": "Nice work! All correct!",
     "readWord": "Pronounce {{word}}",
@@ -512,15 +634,22 @@
     "allSkippedAfterResume": "No words were typed after you continued",
     "noMistakesAfterResume": "Words typed after you continued: {{total}}, without a mistake",
     "countedAfterResume": "Counts only the words since you continued",
-    "backupReminder": "Your {{total}} practice records are only stored in this browser. Save a copy to be safe.",
-    "backupReminderSafari": "Your {{total}} practice records are only stored in this browser. Safari may clear them after a long time away.",
+    "backupReminder": "Your {{total}} practice records are only in this browser. Download a backup every week automatically?",
+    "backupReminderSafari": "Safari may remove your {{total}} practice records after a long break. Download a backup every week automatically?",
     "backupLater": "Not now",
-    "backupDone": "Saved. You can find it in the downloads of your browser, and use it to go on with another computer."
+    "backupDone": "Saved. You can find it in the downloads of your browser, and use it to go on with another computer.",
+    "backupReminderFolder": "Your {{total}} practice records are only in this browser. A copy can be saved to your computer automatically.",
+    "setUpAutoSave": "Set up auto-save",
+    "turnOnAutoDownload": "Turn on",
+    "autoDownloadOn": "Turned on, at most one a week. Please check that the first backup is in your downloads.",
+    "folderPaused": "Auto-save needs your confirmation. When the browser asks, choose \"Allow on every visit\", and you will not be asked again.",
+    "folderFailed": "Your records could not be saved to the folder \"{{folder}}\" lately.",
+    "folderLook": "Details"
   },
   "settings": {
     "advanced": {
       "example": "Example sentences",
-      "exampleDescription": "Shown under the translation, for CET-4 at the moment",
+      "exampleDescription": "Shown under the translation, for the words that have one",
       "random": "Shuffle words",
       "randomDescription": "Takes effect from the next chapter",
       "neighbors": "Previous and next words",
@@ -570,19 +699,24 @@
       "records": "{{total}}",
       "newSavedWords": "Adds {{total}} saved words.",
       "newKnownWords": "Adds {{total}} known words.",
-      "newSentences": "Adds {{total}} sentence records.",
+      "newSentences": "Adds {{total}} records of sentences and articles.",
+      "newArticles": "Adds {{total}} pasted articles.",
+      "newOwnDicts": "Adds {{total}} dictionaries of your own.",
+      "changedOwnWords": "{{total}} additions or changes in your own dictionaries.",
       "deletedComeBack": "Mistakes or words that you have deleted come back if the backup still has them.",
       "takeState": "Also use the settings and the current dictionary of the backup",
       "confirmImport": "Merge",
       "cancel": "Cancel",
       "imported": "Merged. {{total}} new records.",
       "importedOther": "Merged.",
-      "importedSentences": "{{total}} new sentence records.",
+      "importedSentences": "{{total}} new records of sentences and articles.",
+      "importedArticles": "{{total}} new pasted articles.",
       "nothingNew": "Everything in the backup is already here. Nothing has changed.",
       "undone": "Everything is as it was before the merge.",
       "undoFailed": "The merge is not completely undone. Please try again.",
       "invalidFile": "“{{file}}” could not be read. Choose a backup file saved from here (.gz). Your current data has not changed.",
-      "importFailed": "The merge did not finish. Your records are all still here. Please try again."
+      "importFailed": "The merge did not finish. Your records are all still here. Please try again.",
+      "withoutDicts": "Your own dictionaries could not be read. This backup has your records, but not the dictionaries."
     },
     "sound": {
       "word": "Word pronunciation",
@@ -687,7 +821,30 @@
       }
     ],
     "save": "Save",
-    "button": "Share your result with friends"
+    "button": "Share your result with friends",
+    "title": "Share your result",
+    "copy": "Copy image",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Save the image instead.",
+    "otherPicture": "Another illustration",
+    "dark": "Dark",
+    "style": "Style",
+    "styles": {
+      "number": "Number",
+      "idiom": "Keycaps",
+      "days": "Days",
+      "words": "Words",
+      "quote": "Quote"
+    },
+    "picture": "Share picture: {{name}}, {{wpm}} WPM, accuracy {{accuracy}}%, time {{time}}",
+    "failed": "The picture could not be drawn. Close this and try again.",
+    "otherFailed": "This illustration did not load. Try another one.",
+    "card": {
+      "streak": "{{total}}-day streak",
+      "day": "Day {{total}}",
+      "article": "Article",
+      "sentences": "{{total}} sentences"
+    }
   },
   "speed": {
     "time": "Time",
@@ -708,7 +865,10 @@
     "hideConsonant": "Hide consonants",
     "randomHide": "Hide at random",
     "toggle": "Dictation mode",
-    "mode": "Mode"
+    "mode": "Mode",
+    "autoPlay": "Read words aloud in dictation",
+    "autoPlayTip": "When off, press {{key}} to hear a word",
+    "autoPlayTipWithoutHotkey": "When off, click the speaker to hear a word"
   },
   "about": {
     "start": "Start practicing",
@@ -879,7 +1039,8 @@
     "switch": {
       "label": "What to practice",
       "words": "Words",
-      "sentences": "Sentences"
+      "sentences": "Sentences",
+      "articles": "Text"
     },
     "group": "Group {{number}}",
     "switchGroup": "Switch group",
@@ -921,6 +1082,12 @@
       "readAloud": "Read aloud",
       "readAloudHint": "Press {{key}} to listen at any time",
       "readAloudHintNoKey": "The speaker at the top reads it too",
+      "readBy": "Read by",
+      "sentence": "Sentence",
+      "word": "Word",
+      "readBySentence": "With a voice of this computer",
+      "readByWord": "Each word is read as you type it. Needs the network",
+      "readByWordOffline": "Words cannot be read aloud right now. Check the network",
       "readAloudWords": "This computer cannot read whole sentences, so each word is read as you type it. An English voice from the system settings reads whole sentences",
       "readAloudNoVoice": "Sentences cannot be read aloud right now. Check the network, or add an English voice in the system settings",
       "keep": "Keep input after a mistake",
@@ -935,9 +1102,13 @@
       "skip": "Skip the sentence"
     },
     "readAloud": "Read the sentence aloud",
+    "readWord": "Read the word aloud",
+    "noWord": "This word cannot be read aloud right now. Check the network, or change to whole sentences in the settings.",
+    "noWordForDictation": "Words cannot be read aloud right now, so there is nothing to write down. Check the network, or change to whole sentences in the settings.",
     "noVoice": "This sentence cannot be read aloud right now. Check the network. With an English voice from the system settings, it also works offline.",
     "noVoiceForDictation": "This sentence cannot be read aloud right now, so there is nothing to write down. Check the network, or type from the translation for now.",
     "useTranslation": "Type from the translation",
+    "useCopy": "Copy instead",
     "space": "Space",
     "nextLine": "Next",
     "showResult": "See the results",
@@ -964,5 +1135,335 @@
       "finishedDictionary": "You have typed all sentences of this dictionary.",
       "earlier": "This is the last group. Next are the earlier sentences that you have not typed yet."
     }
+  },
+  "autoSave": {
+    "title": "Auto-save",
+    "intro": "Your practice records live in the browser, and are gone when it is cleared or reinstalled. Keep them in a folder on your computer as well, and they are safe.",
+    "label": "Save to a folder automatically",
+    "offDescription": "Saved after every chapter. After clearing or reinstalling the browser, choose the folder again and everything is back.",
+    "howTo": "Create a new folder inside Documents, for example \"Qwerty Learner\", and select it. The browser does not allow Documents, Desktop or Downloads themselves.",
+    "pick": "Choose folder",
+    "change": "Change",
+    "stop": "Stop",
+    "pickAgain": "Choose again",
+    "resume": "Resume auto-save",
+    "retry": "Try again",
+    "on": "Saving to \"{{folder}}\" automatically",
+    "saving": "Saving…",
+    "savedAt": "Last saved: {{time}}",
+    "notSavedYet": "Saving starts after the next chapter",
+    "paused": "Saving to \"{{folder}}\" needs your confirmation",
+    "pausedHint": "When the browser asks, choose \"Allow on every visit\", and you will not be asked again.",
+    "missingTitle": "The folder \"{{folder}}\" can't be found",
+    "missing": "It may have been deleted, renamed or moved. Your records are still in this browser. Choose a folder again to go on saving.",
+    "failedTitle": "Saving to \"{{folder}}\" has failed lately",
+    "failed": "The disk may be full, or another program is using the file. Your records are still in this browser.",
+    "denied": "The browser did not allow it, so auto-save is not on.",
+    "cannotWrite": "This folder can't be written to. Please try another one.",
+    "stopped": "Stopped. The files in the folder are still there.",
+    "connected": "Now saving to \"{{folder}}\" automatically.",
+    "connectedEmpty": "Now saving to \"{{folder}}\" automatically. This folder had no earlier records.",
+    "connectedSame": "Now saving to \"{{folder}}\" automatically. Everything in the folder is already here.",
+    "foundInFolder": "\"{{folder}}\" has {{count}} earlier backup(s)",
+    "confirm": "Merge and auto-save",
+    "unreadable": "{{count}} file(s) could not be read and were skipped.",
+    "download": "Download a backup every week",
+    "downloadDescription": "This browser can't save to a folder. Turning it on downloads a backup; please check that it is in your Downloads folder. After that there is at most one a week, when there is something new. Old backups are not removed; the newest one is enough.",
+    "hint": "Practiced here before?",
+    "hintLink": "Get your records back",
+    "restoreTitle": "Get your records back",
+    "restoreIntro": "Did you have your records saved to a folder, or did you save a backup file? You can get your records back from there.",
+    "restoreIntroFile": "Choose a backup that you saved before, and your records come back.",
+    "fromFile": "Restore from a backup file",
+    "fromFileDescription": "A backup (.gz file) that you saved in the settings. It is merged with the records here, and nothing is lost on either side.",
+    "restoreLabel": "Restore from a folder",
+    "restoreDescription": "Choose the folder that you used for auto-save. If the picker opens inside it and it looks empty, just click \"Select Folder\"."
+  },
+  "wordList": {
+    "place": "Word {{number}} of {{total}}",
+    "mistakes": "{{wrong}} with mistakes",
+    "oftenWrong": "Often wrong: {{wrong}} of the last {{total}} times",
+    "wrongLetters": "Mistake at letter {{numbers}}",
+    "loading": "The words are still loading",
+    "playWord": "Play the sound of word {{number}}",
+    "showWord": "Show word {{number}}"
+  },
+  "article": {
+    "intro": "Choose an article, or paste some English of your own.",
+    "goOn": "Go on",
+    "own": "Pasted",
+    "showAll": "Show all {{total}}",
+    "library": "Library",
+    "kind": "Kind",
+    "kinds": {
+      "all": "All",
+      "fable": "Fables",
+      "life": "Health and life",
+      "classic": "Classics",
+      "poem": "Poems",
+      "speech": "Speeches",
+      "tech": "Tech",
+      "story": "Stories",
+      "nonfiction": "Nonfiction"
+    },
+    "levels": {
+      "1": "Easy",
+      "2": "Medium",
+      "3": "Hard"
+    },
+    "levelCount": "{{level}} · {{total}} articles",
+    "part": "Part {{number}}",
+    "partOf": "Part {{number}} of {{total}}",
+    "sentenceOf": "Sentence {{number}} of {{total}}",
+    "notStarted": "Not started",
+    "done": "Finished",
+    "switchPart": "Switch part",
+    "others": "Other articles",
+    "back": "Back to the articles",
+    "restart": "Start over",
+    "delete": "Delete",
+    "more": "More for {{name}}",
+    "name": "Name of the article",
+    "deleted": "Deleted “{{name}}”.",
+    "sources": "The articles are in the public domain or under open licenses, and the source is given at the end of each. Translations are generated by AI.",
+    "repositories": "The texts come from {{total}} open source repositories",
+    "ai": "The Chinese is translated by AI",
+    "separator": ", ",
+    "loadFailed": "Couldn't load the article",
+    "saveFailed": "Your browser couldn't save the article or the last result. It may be out of space, or not allowed to save. Keep this page open.",
+    "partDone": "Part {{number}} finished",
+    "stuck": "Held up by",
+    "nextPart": "Next part",
+    "box": {
+      "nothing": "There is no English to type. Chinese, links and emoji cannot be typed, so they were removed."
+    },
+    "edit": {
+      "title": "Edit article",
+      "save": "Save",
+      "menu": "Edit",
+      "resumed": "Your unsaved changes are back.",
+      "discard": "Discard them"
+    },
+    "exercise": {
+      "untyped": "Sentences you left out",
+      "missed": "Once more"
+    },
+    "settings": {
+      "title": "Article settings",
+      "translation": "Show the Chinese",
+      "translationDetail": "Every article of the library has it",
+      "noTranslation": "This text has no Chinese"
+    },
+    "removed": {
+      "chinese": "Chinese",
+      "links": "links ({{total}})",
+      "times": "times ({{total}})",
+      "bullets": "list marks ({{total}})",
+      "footnotes": "notes ({{total}})",
+      "emoji": "emoji ({{total}})",
+      "symbols": "symbols without a key ({{total}})"
+    },
+    "notice": {
+      "resumed": "Going on at sentence {{number}}.",
+      "pastedBeforeAt": "You have pasted this before. Going on at sentence {{number}}.",
+      "pastedBefore": "You have pasted this before.",
+      "removed": "Left out: {{list}}.",
+      "code": "This looks like code. Each row is a sentence, and you can leave out the symbols.",
+      "cut": "The text is too long. Only the first 50,000 words or so are here.",
+      "unsavedEdit": "Your changes are not saved. They will be here when you edit again.",
+      "editAgain": "Go on editing"
+    },
+    "result": {
+      "finished": "Article finished",
+      "exercise": "Typed once more",
+      "open": "{{total}} sentences left",
+      "skipped": "You skipped everything",
+      "skippedSome": ", {{total}} left out",
+      "before": "Last time {{value}}",
+      "typeRest": "Type the other {{total}}",
+      "typeSkipped": "Type the {{total}} left out",
+      "next": "Next: {{name}}",
+      "again": "Type it again",
+      "againCloze": "Again with blanks",
+      "source": "By {{by}}. The text is from",
+      "original": "The original",
+      "changes": "Changes: {{list}}"
+    },
+    "license": "{{name}} license",
+    "licenses": {
+      "Public domain": "Public domain"
+    },
+    "changes": {
+      "markup": "links and emphasis removed",
+      "omission": "abridged"
+    },
+    "notices": "License notices",
+    "search": {
+      "label": "Search articles",
+      "placeholder": "Title, author or kind",
+      "clear": "Clear the search",
+      "found": "{{total}} found",
+      "none": "Nothing found for \"{{query}}\"",
+      "noneHint": "Try another word, or paste your own English.",
+      "results": "Results"
+    },
+    "aiEnglish": "The English is translated by AI",
+    "paste": {
+      "open": "Paste your own English",
+      "title": "Paste your own English",
+      "text": "English",
+      "start": "Start",
+      "goOn": "Go on",
+      "placeholder": "Press {{key}} to paste, or type some English.",
+      "detail": "Chinese, links, numbers of rows and extra line breaks are removed.",
+      "views": {
+        "text": "Cleaned",
+        "original": "Original"
+      },
+      "canEdit": "Click the text to edit",
+      "size": "{{words}} words, {{sentences}} sentences",
+      "parts": "{{total}} parts",
+      "comma": ", ",
+      "clutter": "{{total}} rows look like menus, buttons or tables. They are in grey.",
+      "showClutter": "Show",
+      "removeClutter": "Remove",
+      "clutterRemoved": "{{total}} rows were removed.",
+      "replaced": "The new text has taken its place.",
+      "originalCut": "The original is long. Only its start is shown here.",
+      "draft": "Not started, {{words}} words",
+      "discard": "Delete the draft",
+      "discarded": "The draft was deleted.",
+      "draftReplaced": "This took the place of the text you had not started.",
+      "noEnglish": "There is no English in what you pasted, so nothing has changed."
+    }
+  },
+  "importDict": {
+    "title": "Import a dictionary",
+    "input": {
+      "lead": "Choose an Excel file, or paste your word list below. One word or phrase per line, with or without its meaning; missing meanings and phonetics are filled in.",
+      "label": "Word list",
+      "placeholder": "abandon\t放弃\ntake off  起飞；脱下\nresilience",
+      "chooseFile": "Choose a file",
+      "fileHint": "Excel (.xlsx), CSV or TXT. You can also drop a file here.",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "next": "Next",
+      "problem": {
+        "oldExcel": "This spreadsheet is in an old format that can’t be read. Open it in Excel or WPS and save it as .xlsx, or copy the columns with the words and meanings and paste them above.",
+        "locked": "This Excel file has a password. Open it, save it without the password and choose it again, or copy the words and paste them above.",
+        "broken": "This file can’t be opened and may be damaged. Open it in Excel or WPS, save it again and choose it, or copy the words and paste them above.",
+        "empty": "No words were found in this file.",
+        "offline": "The part that reads Excel files could not be loaded. Check your connection and choose the file again.",
+        "unreadable": "This kind of file can’t be read. Choose an Excel (.xlsx), CSV or TXT file.",
+        "tooLarge": "This file is too large. A dictionary holds up to 20,000 words; split it into several files."
+      },
+      "reading": "Reading…",
+      "andMore": "{{names}} and others ({{count}} in all)",
+      "leftOut": {
+        "sheets": "These sheets were not imported: {{names}}",
+        "columns": "These columns were not used: {{names}}",
+        "rows": "Taken for titles and not imported: {{names}}",
+        "errors_one": "{{count}} cell has an error or a formula without a result. Correct it in Excel, save the file and import it again.",
+        "errors_other": "{{count}} cells have an error or a formula without a result. Correct them in Excel, save the file and import it again."
+      },
+      "nameSeparator": ", "
+    },
+    "ai": {
+      "title": "Let an AI tidy it up",
+      "subtitle": "for messy notes, photos or PDFs",
+      "step1": "Copy the text below and send it to the AI you use, together with your content (text, a photo or a file).",
+      "step2": "When it is done, copy its answer.",
+      "step3": "Come back and paste it into the box above.",
+      "promptLabel": "Text for the AI",
+      "copy": "Copy this text",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Please select the text above and copy it.",
+      "prompt": "Please turn what I give you below into a word list. I am going to import it into a vocabulary app.\n\nRules:\n1. One word or phrase per line, in this format: English | meaning\n2. Write only the word or phrase itself in English: fix obvious typos, use lower case for ordinary words, no numbering, no phonetics.\n3. Write the meaning in my language with the part of speech (n. v. adj. and so on), the 1 to 3 most common senses, kept short. Use the meanings I gave; fill in the ones I did not give.\n4. If the content has groups (such as Unit 1, Day 2), put a line of its own before each group: # name of the group\n5. Leave out everything that is not a word: affixes, mnemonics, example sentences, page numbers, notes. Keep a repeated word only once.\n6. Do not drop any word, and do not add words I did not give. Output everything, however long, without omissions.\n7. Put the result in one code block, and write nothing outside it.\n\nExample of the output:\n```\n# Unit 1\nabandon | v. give up; leave\ntake off | leave the ground; remove\n```\n\nHere is my content:"
+    },
+    "check": {
+      "defaultName": "My dictionary",
+      "name": "Name",
+      "byGroups_one": "Use my group as a chapter ({{count}} group)",
+      "byGroups_other": "Use my groups as chapters ({{count}} groups)",
+      "filters": "Which rows to show",
+      "filter": {
+        "all": "All {{count}}",
+        "issues": "To look at {{count}}",
+        "noMeaning": "No meaning {{count}}"
+      },
+      "filling": "Filling in meanings…",
+      "filled_one": "{{count}} meaning filled in",
+      "filled_other": "{{count}} meanings filled in",
+      "merged_one": "{{count}} repeated word merged",
+      "merged_other": "{{count}} repeated words merged",
+      "separator": " · ",
+      "empty": "Nothing left here.",
+      "rows": "Words that were read",
+      "row": "row {{number}}",
+      "wordOf": "Word of row {{number}}",
+      "meaningOf": "Meaning of {{word}}",
+      "remove": "Leave out {{word}}",
+      "restore": "Restore {{word}}",
+      "removeTitle": "Leave this row out",
+      "restoreTitle": "Restore this row",
+      "note": {
+        "noWord": "No word found",
+        "chinese": "Chinese in the word",
+        "affix": "Looks like an affix",
+        "tooLong": "Too long for a word",
+        "symbol": "Unusual symbol",
+        "oneCell": "From one cell",
+        "ditto": "Same as above?",
+        "duplicate": "Repeated",
+        "filled": "Filled in",
+        "fromForm": "From {{word}}",
+        "noMeaning": "No meaning"
+      },
+      "back": "Back",
+      "backConfirm": "Click again to drop the changes",
+      "save_one": "Save {{count}} word and practice",
+      "save_other": "Save {{count}} words and practice",
+      "saving": "Saving…",
+      "saveFailed": "Could not save. Please try again.",
+      "tooMany": "A dictionary holds up to {{max}} words; this one has {{count}}. Please split it."
+    }
+  },
+  "ownDict": {
+    "title": "Edit dictionary",
+    "missing": "This dictionary was not found",
+    "missingDetail": "It may have been deleted. You can restore it under \"My dictionaries\".",
+    "search": "Search this dictionary",
+    "words": "Words",
+    "noResults": "Nothing found.",
+    "toGallery": "Go to dictionaries",
+    "savedAtOnce": "Changes are saved automatically",
+    "saveFailed": "Could not save. Please try again.",
+    "lastWord": "This is the last word. To get rid of the dictionary, delete the dictionary.",
+    "removed": "Removed {{word}}",
+    "remove": "Remove {{word}}",
+    "removeTitle": "Remove this word",
+    "wordOf": "Word {{word}}",
+    "notSaved": "Not saved: {{reason}}",
+    "add": "Add",
+    "newWord": "New word",
+    "newMeaning": "Meaning, filled in when empty",
+    "full": "A dictionary holds up to {{max}} words.",
+    "phonetic": "Phonetic",
+    "delete": "Delete dictionary",
+    "deleteQuestion": "Delete \"{{name}}\"? Your records stay, and you can restore it later.",
+    "deleteConfirm": "Delete",
+    "keep": "Keep",
+    "duplicate": "already here"
+  },
+  "missedPractice": {
+    "title": "Once more",
+    "start": "Practice these {{total}} again",
+    "note": "Type from memory. Hold {{key}} to see the answer",
+    "noteWithoutHotkey": "Type from memory. Point at the word to see the answer",
+    "allRight": "All {{total}} right from memory",
+    "allTyped": "All {{total}} typed right",
+    "left": "{{right}} right, {{total}} to go",
+    "skipped": "skipped",
+    "peeked": "No mistakes. Answers looked up: {{total}}"
   }
 }

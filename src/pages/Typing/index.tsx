@@ -8,6 +8,7 @@ import WordList from './components/WordList'
 import WordPanel from './components/WordPanel'
 import { useChapterProgress } from './hooks/useChapterProgress'
 import { useConfetti } from './hooks/useConfetti'
+import { useNewestReviewRecord } from './hooks/useNewestReviewRecord'
 import { useWordList } from './hooks/useWordList'
 import { showChapter } from './shownChapter'
 import { TypingStateActionType, initialState, typingReducer } from './store'
@@ -18,15 +19,25 @@ import PracticeSidebar from '@/components/PracticeSidebar'
 import { PRIMARY_BUTTON } from '@/components/ui/styles'
 import { useStableCallback } from '@/hooks/useStableCallback'
 import { preloadPages } from '@/pages'
-import { currentChapterAtom, currentDictIdAtom, currentDictInfoAtom, infoPanelStateAtom, isReviewModeAtom, randomConfigAtom } from '@/store'
+import { idDictionaryMap } from '@/resources/dictionary'
+import {
+  currentChapterAtom,
+  currentDictIdAtom,
+  currentDictInfoAtom,
+  infoPanelStateAtom,
+  isReviewModeAtom,
+  missedPracticeAtom,
+  randomConfigAtom,
+} from '@/store'
 import { restoreCountAtom } from '@/store/backupStateAtom'
 import { openChapterAtom, savedPlaceAtom } from '@/store/dictPlaceAtom'
 import { isLegal } from '@/utils'
 import { useSaveChapterRecord } from '@/utils/db'
+import { isCustomDictId } from '@/utils/db/custom-dict-db'
 import { isDialogOpen, isKeyForControl, leaveControl } from '@/utils/hotkeys'
 import { useMixPanelChapterLogUploader } from '@/utils/mixpanel'
 import { moveMisfiledRecords } from '@/utils/review/moveMisfiledRecords'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import type React from 'react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,6 +49,7 @@ const MAX_TICK_DELAY = 5000
 const App: React.FC = () => {
   const { t } = useTranslation()
   const [state, dispatch] = useImmerReducer(typingReducer, structuredClone(initialState))
+  useNewestReviewRecord()
   const { words, chapterWords, isLoading: isLoadingDict, error, retry } = useWordList()
   // Right after a switch, the state still holds the words of the previous dictionary. A copy of this in another
   // state would lag behind, and a tap or key in between would be lost.
@@ -50,9 +62,10 @@ const App: React.FC = () => {
   const openChapter = useSetAtom(openChapterAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const isReviewMode = useAtomValue(isReviewModeAtom)
+  const [missedPractice, setMissedPractice] = useAtom(missedPracticeAtom)
   const chapterLogUploader = useMixPanelChapterLogUploader(state)
   const saveChapterRecord = useSaveChapterRecord()
-  const getSavedProgress = useChapterProgress(chapterWords, state)
+  const getSavedProgress = useChapterProgress(words, chapterWords, state)
 
   // The word that a chapter goes on with, when the user has come back to it from another one.
   const [resumedIndex, setResumedIndex] = useState<number>()
@@ -62,8 +75,22 @@ const App: React.FC = () => {
   // 在组件挂载和currentDictId改变时，检查当前字典是否存在，如果不存在，则将其重置为默认值
   useEffect(() => {
     // currentDictInfoAtom 找不到词典时会返回 cet4，此时两个 id 不一致
-    if (currentDictInfoId !== currentDictId) {
-      openChapter({ dictId: 'cet4', chapter: 0, progress: null, ...getSavedPlace('cet4') })
+    if (currentDictInfoId === currentDictId) return
+    const reset = () => openChapter({ dictId: 'cet4', chapter: 0, progress: null, ...getSavedPlace('cet4') })
+    if (!isCustomDictId(currentDictId)) {
+      reset()
+      return
+    }
+    // A dictionary of the user that this tab does not know yet, or that did not fit into localStorage.
+    let isCancelled = false
+    import('@/utils/db/custom-dicts')
+      .then(({ refreshIndex }) => refreshIndex())
+      .catch(() => undefined)
+      .then(() => {
+        if (!isCancelled && !(currentDictId in idDictionaryMap)) reset()
+      })
+    return () => {
+      isCancelled = true
     }
   }, [currentDictId, currentDictInfoId, getSavedPlace, openChapter])
 
@@ -111,6 +138,9 @@ const App: React.FC = () => {
     if (words !== undefined) {
       const savedProgress = getSavedProgress()
       const isFromOtherChapter = showChapter(isReviewMode ? 'review' : `${currentDictId}/${currentChapter}`)
+      // The words of the user can change in another tab. The results stay on show.
+      if (state.isFinished && !isFromOtherChapter && isCustomDictId(currentDictId)) return
+      setMissedPractice(null)
       // The words of the same chapter can be set up again while the message is on show.
       setResumedIndex((old) => (isFromOtherChapter || old === savedProgress?.index ? savedProgress?.index : undefined))
       if (savedProgress) {
@@ -132,9 +162,10 @@ const App: React.FC = () => {
   // The user went on with this chapter in another tab. Going on from the old word here would lose that place.
   const followOtherTabRef = useRef<() => void>()
   followOtherTabRef.current = () => {
-    if (state.isTyping || state.isFinished) return
+    if (state.isTyping || state.isFinished || missedPractice) return
     const saved = getSavedProgress()
-    if (!saved) return
+    // With other words than here, this tab is about to hear of them, and sets up the chapter then.
+    if (!saved || saved.isChanged) return
     dispatch({
       type: TypingStateActionType.SETUP_CHAPTER,
       payload: { words: saved.words, shouldShuffle: false, initialIndex: saved.index, stats: saved.stats },
@@ -152,7 +183,7 @@ const App: React.FC = () => {
   useLayoutEffect(() => {
     if (!state.isFinished) return
     saveChapterRecord(state)
-    chapterLogUploader()
+    if (!missedPractice) chapterLogUploader()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.isFinished])
 
@@ -195,17 +226,21 @@ const App: React.FC = () => {
   const { words: practiceWords } = state.chapterData
   const isAllKnown = chapterWords.length > 0 && words.length === 0 && practiceWords.length === 0
   // Right after a switch, the state still holds the words of the previous chapter.
-  const skippedCount = chapterWords.includes(practiceWords[0]) ? chapterWords.length - practiceWords.length : 0
+  const skippedCount = !missedPractice && chapterWords.includes(practiceWords[0]) ? chapterWords.length - practiceWords.length : 0
+
+  const emptyListText = isAllKnown
+    ? t('knownWords.allKnown', { total: chapterWords.length })
+    : t(error ? 'practice.loadFailed' : 'wordList.loading')
 
   const getState = useStableCallback(() => state)
   // The same element, so that a key does not render the sidebar.
   const sidebar = useMemo(
     () => (
       <PracticeSidebar>
-        <WordList skippedCount={skippedCount} />
+        <WordList skippedCount={skippedCount} emptyText={emptyListText} />
       </PracticeSidebar>
     ),
-    [skippedCount],
+    [skippedCount, emptyListText],
   )
 
   return (

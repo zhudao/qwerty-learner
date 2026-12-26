@@ -1,3 +1,4 @@
+import { pasteEntry } from './paste-helpers'
 import { type Page, expect, readWord, test } from './setup'
 
 type Call = {
@@ -91,24 +92,42 @@ test('the mark of the sidebar slides to the next page, also from halfway, and th
   }
   await takeCalls(page)
 
-  const tops = await page.evaluate(async () => {
-    const top = () => document.querySelector('nav a[aria-current] > span[aria-hidden]')?.getBoundingClientRect().top ?? NaN
+  const moves = await page.evaluate(async () => {
+    const current = () => document.querySelector('nav a[aria-current]')
+    const mark = () => current()?.querySelector(':scope > span[aria-hidden]')
+    const top = () => mark()?.getBoundingClientRect().top ?? NaN
+    // Where the slide of the mark begins. The mark itself has moved on by the time that it can be asked.
+    const start = () => {
+      const [slide] = mark()?.getAnimations() ?? []
+      const [first] = (slide?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
+      const goal = current()?.getBoundingClientRect().top ?? NaN
+      return goal + new DOMMatrix(String(first?.transform ?? 'none')).m42
+    }
     const frame = () => new Promise(requestAnimationFrame)
     const open = (path: string) => document.querySelector<HTMLElement>(`nav a[href="${path}"]`)?.click()
-    const before: number[] = []
-    const after: number[] = []
+    const moves: { from: number; goal: number; start: number }[] = []
+    let from = top()
     for (const path of ['/word-book', '/analysis', '/', '/word-book', '/']) {
-      before.push(top())
+      const goal = current()?.getBoundingClientRect().top ?? NaN
       open(path)
       await Promise.resolve()
-      after.push(top())
+      const move = { from, goal, start: start() }
+      moves.push(move)
+      from = move.start
       await frame()
       await frame()
       await frame()
     }
-    return { before, after }
+    return moves
   })
-  tops.before.forEach((top, index) => expect(Math.abs(top - tops.after[index])).toBeLessThan(6))
+  // The old mark goes on while the next page is drawn, for as long as the machine takes. So the slide of the new one
+  // begins somewhere on the way of the old one: not at its own link, and not where the old one began. There is no exact
+  // place to compare with, because WebKit can give the one that is on the screen, not the one of right now.
+  for (const { from, goal, start } of moves) {
+    expect(start).toBeGreaterThan(Math.min(from, goal) - 0.1)
+    expect(start).toBeLessThan(Math.max(from, goal) + 0.1)
+    if (from !== goal) expect(Math.abs(start - from)).toBeGreaterThan(0.1)
+  }
   await expect(mark(page)).toHaveCount(1)
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
   const [markBox, linkBox] = [await mark(page).boundingBox(), await link(page, '/').boundingBox()]
@@ -135,6 +154,22 @@ test('the first visit and a change on the same page do not fade, and the diction
   await expect(page.getByRole('searchbox').or(page.getByRole('combobox')).or(page.locator('input')).first()).toBeVisible()
   expect((await takeCalls(page)).map(({ part, path }) => `${part} ${path}`)).toEqual(['page /gallery'])
   await expect(link(page, '/').locator('> span[aria-hidden]')).toHaveCount(1)
+})
+
+test('the articles fade in once, when they come, and not again from the list to an article', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('按任意键开始')).toBeVisible()
+  await link(page, '/articles').click()
+  await expect(pasteEntry(page)).toBeVisible()
+  await expect(link(page, '/articles').locator('> span[aria-hidden]')).toHaveCount(1)
+  const pages = async () => (await takeCalls(page)).filter(({ part }) => part === 'page').map(({ path }) => path)
+  await expect.poll(pages).toEqual(['/articles'])
+  await page.locator('[data-id="fox"]').getByRole('button').click()
+  await expect(page.locator('[data-testid="sentence"][aria-current]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(pasteEntry(page)).toBeVisible()
+  await page.waitForTimeout(200)
+  expect(await pages()).toEqual([])
 })
 
 test('for people who ask for less motion, the mark is there at once', async ({ page }) => {

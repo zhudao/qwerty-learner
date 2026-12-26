@@ -1,14 +1,25 @@
+import type { PosterKind } from '../share/posters'
+import ShareButton from './ShareButton'
 import type { ReactNode } from 'react'
 
-type HeadingProps = { title: string; note?: string; actions?: ReactNode }
+type HeadingProps = {
+  title: string
+  note?: string
+  actions?: ReactNode
+  /** The share picture that says the same as the title. Its button is only there while the picture is. */
+  share?: PosterKind
+}
 
 /** One of the groups of the page. */
-export function Section({ id, title, note, actions, children }: HeadingProps & { id: string; children?: ReactNode }) {
+export function Section({ id, title, note, actions, share, children }: HeadingProps & { id: string; children?: ReactNode }) {
   return (
     <section id={id} aria-label={title} className="scroll-mt-2 py-8">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <div className="min-w-[16rem] flex-1">
-          <h2 className="text-xl font-semibold leading-7 text-gray-900 dark:text-gray-100">{title}</h2>
+          <div className="flex items-start">
+            <h2 className="text-xl font-semibold leading-7 text-gray-900 dark:text-gray-100">{title}</h2>
+            {share && <ShareButton kind={share} title={title} />}
+          </div>
           {note && <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{note}</p>}
         </div>
         {actions}
@@ -19,18 +30,40 @@ export function Section({ id, title, note, actions, children }: HeadingProps & {
 }
 
 /** One chart in a group. */
-export function Figure({ title, note, actions, children }: HeadingProps & { children: ReactNode }) {
+export function Figure({ title, note, actions, share, children }: HeadingProps & { children: ReactNode }) {
   return (
     <div className="min-w-0">
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-semibold leading-6 text-gray-900 dark:text-gray-100">{title}</h3>
+          <div className="flex items-start">
+            <h3 className="text-[15px] font-semibold leading-6 text-gray-900 dark:text-gray-100">{title}</h3>
+            {share && <ShareButton kind={share} title={title} className="-my-0.5" />}
+          </div>
           {note && <p className="text-sm text-gray-500 dark:text-gray-400">{note}</p>}
         </div>
         {actions}
       </div>
       <div className="mt-3.5">{children}</div>
     </div>
+  )
+}
+
+export type Total = { name: string; value: string; unit?: string }
+
+/** A few large numbers. */
+export function Totals({ totals }: { totals: Total[] }) {
+  return (
+    <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-3">
+      {totals.map(({ name, value, unit }) => (
+        <div key={name} className="flex flex-col-reverse">
+          <dt className="text-sm text-gray-500 dark:text-gray-400">{name}</dt>
+          <dd className="flex items-baseline text-[28px] font-semibold tabular-nums leading-9 text-gray-900 dark:text-gray-100">
+            {value}
+            {unit && <span className="ml-1 text-[15px] font-medium leading-none">{unit}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

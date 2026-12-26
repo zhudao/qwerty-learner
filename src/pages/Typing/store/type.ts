@@ -24,6 +24,12 @@ export type UserInputLog = {
   correctCount: number
   wrongCount: number
   LetterMistakes: LetterMistakes
+  /** Where the mistakes are in the word as the dictionary spells it. */
+  wrongLetters?: number[]
+  /** The answer was looked up during a dictation. */
+  isPeeked?: boolean
+  /** The word was typed to its end, and not skipped. */
+  isFinished?: boolean
 }
 
 export type TimerData = {

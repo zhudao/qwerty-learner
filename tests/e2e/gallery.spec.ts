@@ -1,4 +1,4 @@
-import { type Page, expect, readWord, test } from './setup'
+import { type Page, closeNewDialog, expect, readWord, test } from './setup'
 
 type ChapterRecord = { dict: string; chapter: number; timeStamp: number }
 
@@ -69,12 +69,12 @@ test('goes on with the latest dictionaries at once', async ({ page }) => {
     ...chapters('toefl', 1, 1500),
   ])
   const names = recent(page).locator('button:first-child > span:first-child')
-  await expect(names).toHaveText(['CET-6', 'Coder Dict', 'IELTS'])
+  await expect(names).toHaveText(['CET-6', '程序员常用词', 'IELTS'])
   await expect(recent(page)).toContainText('第 5 章')
 
-  await recent(page).getByRole('button', { name: '继续 Coder Dict' }).click()
+  await recent(page).getByRole('button', { name: '继续 程序员常用词' }).click()
   await expect(page.getByRole('button', { name: '第 3 章', exact: true })).toBeVisible()
-  await expect(page.getByText('Coder Dict')).toBeVisible()
+  await expect(page.getByText('程序员常用词')).toBeVisible()
   // The place in the dictionary from before is kept.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dictPlaces') ?? '{}').cet6.chapter)).toBe(4)
 })
@@ -93,7 +93,7 @@ test('leads from a finished textbook to the next volume', async ({ page }) => {
   await dialog(page).getByRole('button', { name: '三下', exact: true }).click()
   await expect(dialog(page).getByRole('heading', { name: '人教版 旧版 三下' })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: '开始练习' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await closeNewDialog(page)
   await expect(dialog(page)).toBeHidden()
   await expect(volume).toBeFocused()
 
@@ -109,7 +109,7 @@ test('opens a next volume that is finished as well at its first chapter', async 
   await addFinishedChapters(page, [...chapters('san2', 4, 1000), ...chapters('san1', 4, 2000)])
   await page.getByRole('button', { name: /^人教版 旧版 三上 · / }).click()
   await expect(dialog(page).getByRole('button', { name: /^下一册/ })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await closeNewDialog(page)
   await recent(page)
     .getByRole('button', { name: /三上 下一册 三下$/ })
     .click()
@@ -134,8 +134,7 @@ test('a set takes one stop of the Tab key, and the arrow keys move in it', async
   await page.keyboard.press('ArrowRight')
   await expect(volume('五十音 片假名')).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(dialog(page)).toBeVisible()
-  await page.keyboard.press('Escape')
+  await closeNewDialog(page)
   await expect(volume('五十音 片假名')).toBeFocused()
 })
 
@@ -143,7 +142,8 @@ test('shows every dictionary in one of the categories', async ({ page }) => {
   await page.goto('/gallery')
   await page.getByRole('searchbox').waitFor()
   const tabs = page.getByRole('radiogroup', { name: '在学什么' }).getByRole('radio')
-  await expect(tabs).toHaveCount(7)
+  // The last one is for the dictionaries of the user, and has none here.
+  await expect(tabs).toHaveCount(8)
   let total = 0
   for (const tab of await tabs.all()) {
     await tab.click()
@@ -153,8 +153,8 @@ test('shows every dictionary in one of the categories', async ({ page }) => {
       total += await page.getByRole('main').getByRole('button', { name: /\d 词/ }).count()
     }
   }
-  // 497 with the 4 that have a better twin.
-  expect(total).toBe(493)
+  // 569 with the 6 that have a better twin.
+  expect(total).toBe(563)
 })
 
 test('a volume has the same name in the gallery and on the practice page', async ({ page }) => {
@@ -166,17 +166,17 @@ test('a volume has the same name in the gallery and on the practice page', async
 })
 
 test('a dictionary with a better twin is only listed for those who have practiced it', async ({ page }) => {
-  const twin = page.getByRole('button', { name: /^GRE3000/ })
+  const twin = page.getByRole('button', { name: /^GRE 3000/ })
   const shelf = async () => {
     await page.getByRole('radio', { name: '雅思 · 托福' }).click()
     await page.getByRole('radio', { name: 'GRE · GMAT', exact: true }).click()
-    await expect(page.getByRole('button', { name: /^再要你命GRE3000/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^再要你命 GRE 3000/ })).toBeVisible()
   }
   await page.goto('/gallery')
   await shelf()
   await expect(twin).toHaveCount(0)
   await page.getByRole('searchbox').fill('gre3000')
-  await expect(page.getByRole('button', { name: /^再要你命GRE3000/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^再要你命 GRE 3000/ })).toBeVisible()
   await expect(twin).toHaveCount(0)
 
   await addFinishedChapters(page, chapters('gre3000', 2, 1000))

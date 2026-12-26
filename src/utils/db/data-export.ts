@@ -1,15 +1,21 @@
 import { db } from '.'
 import { getCurrentDate, recordDataAction } from '..'
+import type { ArticleBackup } from './articles'
+import { addMissingArticles, articleDB, countMissingArticles, parseArticles, readArticleBackup } from './articles'
 import { readRows } from './backup-rows'
 import { countRecords } from './count'
+import type { CustomDictBackup, CustomDictPreview } from './custom-dict-db'
+import { parseCustomDicts, previewCustomDicts, readCustomDictBackup, uniteCustomDicts } from './custom-dict-db'
+import { mergeCustomDictBackup } from './custom-dicts'
 import { knownWordsDB } from './known-words'
 import type { BackupRecords, RecordCounts } from './merge-records'
-import { countNewRecords, mergeRecords, removeRecords, toNewIds } from './merge-records'
+import { countNewRecords, mergeRecords, removeRecords, toNewIds, uniteWordRecords } from './merge-records'
 import type { IWordBookEntry } from './record'
 import type { ISentenceRecord } from './sentences'
 import { addMissingSentences, findMissingSentences, parseSentences, readAllSentences, removeSentences } from './sentences'
 import { addMissingWords, entryKey, removeAddedWords, wordBookDB } from './word-book'
 import { countOpenDrafts } from './wordDraft'
+import i18n from '@/i18n'
 import { getRecordedPlace } from '@/pages/Gallery-N/hooks/useDictPlace'
 import { backupInfoAtom } from '@/store/backupInfoAtom'
 import type { BackupState } from '@/store/backupStateAtom'
@@ -23,6 +29,7 @@ import {
   readSettings,
 } from '@/store/backupStateAtom'
 import { rememberChapterPlaces } from '@/store/chapterPlaces'
+import { showNotice } from '@/store/noticeAtom'
 import { resetSchedule } from '@/utils/review'
 import { getDefaultStore } from 'jotai'
 
@@ -39,7 +46,7 @@ export type ExportProgress = {
 }
 
 /** Where the user is in each dictionary, for a backup. */
-async function readPlaces() {
+export async function readPlaces() {
   const { current, places } = getDefaultStore().get(getBackupPlacesAtom)
   if (!current) return { places }
   // The time of the last practice, not of the backup. Otherwise the backup of a computer that was not used for months
@@ -49,6 +56,24 @@ async function readPlaces() {
     currentDict: current.dictId,
     places: { ...places, [current.dictId]: { chapter: current.chapter, progress: current.progress, leftAt } },
   }
+}
+
+/**
+ * Everything that is not in the database of the records. It travels as extra fields of the backup, which older
+ * versions ignore.
+ */
+export const readBackupExtras = () => readExtras(readCustomDictBackup)
+
+async function readExtras<T>(readDicts: () => Promise<T>) {
+  const [wordBook, knownWords, sentences, articles, customDicts, places] = await Promise.all([
+    wordBookDB.words.toArray(),
+    knownWordsDB.words.toArray(),
+    readAllSentences(),
+    readArticleBackup(),
+    readDicts(),
+    readPlaces(),
+  ])
+  return { wordBook, knownWords, sentences, articles, customDicts, ...places, settings: readSettings(), exportedAt: Date.now() }
 }
 
 export async function exportDatabase(callback: (exportProgress: ExportProgress) => boolean) {
@@ -61,29 +86,25 @@ export async function exportDatabase(callback: (exportProgress: ExportProgress) 
   })
   const [backupCount, wordCount, chapterCount] = await Promise.all([countRecords(), db.wordRecords.count(), db.chapterRecords.count()])
 
-  // Everything that is not in the database of the records travels as extra fields, which older versions ignore.
-  const [wordBook, knownWords, sentences, places] = await Promise.all([
-    wordBookDB.words.toArray(),
-    knownWordsDB.words.toArray(),
-    readAllSentences(),
-    readPlaces(),
-  ])
-  const exportedAt = Date.now()
-  const json = JSON.stringify({
-    ...JSON.parse(await blob.text()),
-    wordBook,
-    knownWords,
-    sentences,
-    ...places,
-    settings: readSettings(),
-    exportedAt,
-  })
+  // Dictionaries that can't be read must not keep the records from being saved, but the user has to know.
+  let areDictsMissing = false
+  const extras = await readExtras(() =>
+    readCustomDictBackup().catch((error) => {
+      console.error('The dictionaries could not be read:', error)
+      areDictsMissing = true
+      return undefined
+    }),
+  )
+  const json = JSON.stringify({ ...JSON.parse(await blob.text()), ...extras })
   const compressed = pako.gzip(json)
   const compressedBlob = new Blob([compressed])
   const currentDate = getCurrentDate()
-  saveAs(compressedBlob, `Qwerty-Learner-User-Data-${currentDate}.gz`)
-  getDefaultStore().set(backupInfoAtom, { backupAt: exportedAt, backupCount })
+  saveAs(compressedBlob, `Qwerty-Learner-User-Data-${currentDate}${areDictsMissing ? '-without-dictionaries' : ''}.gz`)
+  if (areDictsMissing) showNotice(i18n.t('settings.data.withoutDicts'))
+  const info = { backupAt: extras.exportedAt, backupCount }
+  getDefaultStore().set(backupInfoAtom, info)
   recordDataAction({ type: 'export', size: compressedBlob.size, wordCount, chapterCount })
+  return info
 }
 
 export type Backup = {
@@ -93,6 +114,8 @@ export type Backup = {
   wordBook: IWordBookEntry[]
   knownWords: IWordBookEntry[]
   sentences: ISentenceRecord[]
+  articles: ArticleBackup
+  customDicts: CustomDictBackup
   /** Missing in a backup from before the places and settings were part of it. */
   state?: BackupState
   /** In milliseconds. Missing in an older backup. */
@@ -132,6 +155,8 @@ export async function readBackup(file: File): Promise<Backup> {
   const tables = readRows(content.data.data)
   const rowsOf = (name: keyof BackupRecords) => tables.find(({ tableName }) => tableName === name)?.rows ?? []
 
+  const customDicts = parseCustomDicts(content.customDicts)
+
   return {
     fileName: file.name,
     size: file.size,
@@ -139,7 +164,9 @@ export async function readBackup(file: File): Promise<Backup> {
     wordBook: readWords(content.wordBook),
     knownWords: readWords(content.knownWords),
     sentences: parseSentences(content.sentences),
-    state: parseBackupState(content),
+    articles: parseArticles(content.articles),
+    customDicts,
+    state: parseBackupState(content, new Set(customDicts.dicts.map((dict) => dict.id))),
     exportedAt: typeof content.exportedAt === 'number' ? content.exportedAt : undefined,
   }
 }
@@ -149,28 +176,43 @@ export type MergePreview = RecordCounts & {
   isEmpty: boolean
   newSavedWords: number
   newKnownWords: number
+  /** Of the examples and of the articles. */
   newSentences: number
+  /** The ones that the user has pasted. */
+  newArticles: number
+  customDicts: CustomDictPreview
 }
 
 /** What the backup would bring, without changing anything. */
-export async function previewMerge({ records, wordBook, knownWords, sentences }: Backup): Promise<MergePreview> {
+export async function previewMerge({ records, wordBook, knownWords, sentences, articles, customDicts }: Backup): Promise<MergePreview> {
   const countMissing = async (table: typeof wordBookDB.words, entries: IWordBookEntry[]) => {
     const keys = new Set((await table.toCollection().primaryKeys()).map((key) => JSON.stringify(key)))
     return new Set(entries.map((entry) => JSON.stringify(entryKey(entry.language, entry))).filter((key) => !keys.has(key))).size
   }
-  const [counts, total, newSavedWords, newKnownWords, missingSentences] = await Promise.all([
+  const [counts, total, newSavedWords, newKnownWords, missingSentences, missingArticles, pastedCount] = await Promise.all([
     countNewRecords(records),
     countRecords(),
     countMissing(wordBookDB.words, wordBook),
     countMissing(knownWordsDB.words, knownWords),
     findMissingSentences(sentences),
+    countMissingArticles(articles),
+    articleDB.texts.count(),
   ])
-  return { ...counts, isEmpty: total === countOpenDrafts(), newSavedWords, newKnownWords, newSentences: missingSentences.length }
+  return {
+    ...counts,
+    isEmpty: total === countOpenDrafts() && pastedCount === 0,
+    newSavedWords,
+    newKnownWords,
+    newSentences: missingSentences.length + missingArticles.sentenceCount,
+    newArticles: missingArticles.articleCount,
+    customDicts: await previewCustomDicts(customDicts),
+  }
 }
 
 export type MergeResult = {
   addedCount: number
   addedSentenceCount: number
+  addedArticleCount: number
   /** Missing when the backup has nothing new. */
   undo?: () => Promise<void>
 }
@@ -224,6 +266,13 @@ export async function mergeBackup(
     const addedSentences = await addMissingSentences(backup.sentences)
     if (addedSentences.length > 0) undos.push(() => removeSentences(addedSentences))
 
+    const addedArticles = await addMissingArticles(backup.articles)
+    if (addedArticles.undo) undos.push(addedArticles.undo)
+
+    // Before the places: a place in a dictionary that is not here yet would be dropped.
+    const mergedDicts = await mergeCustomDictBackup(backup.customDicts)
+    if (mergedDicts.undo) undos.push(mergedDicts.undo)
+
     if (backup.state) {
       const state = withNewIds(backup.state, wordIds)
       const restoreChapterPlaces = rememberChapterPlaces()
@@ -244,9 +293,69 @@ export async function mergeBackup(
       undos.push(() => store.set(backupInfoAtom, { backupAt, backupCount }))
     }
     recordDataAction({ type: 'import', size: backup.size, wordCount, chapterCount })
-    return { addedCount: addedIds.wordRecords.length, addedSentenceCount: addedSentences.length, undo: undos.length > 0 ? undo : undefined }
+    return {
+      addedCount: addedIds.wordRecords.length,
+      addedSentenceCount: addedSentences.length + addedArticles.sentenceCount,
+      addedArticleCount: addedArticles.articleCount,
+      undo: undos.length > 0 ? undo : undefined,
+    }
   } catch (error) {
     await undo()
     throw error
+  }
+}
+
+/** The oldest first, so that the places and settings of the newest one win. */
+const byAge = (backups: Backup[]) => [...backups].sort((a, b) => (a.exportedAt ?? 0) - (b.exportedAt ?? 0))
+
+const uniqueById = <T extends { id: unknown }>(rows: T[]): T[] => Array.from(new Map(rows.map((row) => [row.id, row])).values())
+
+/** What several backups would bring together. */
+export async function previewBackups(backups: Backup[]): Promise<MergePreview> {
+  if (backups.length === 1) return previewMerge(backups[0])
+  const wordRecords = uniteWordRecords(backups.map(({ records }) => records.wordRecords))
+  return previewMerge({
+    ...backups[0],
+    records: { wordRecords, chapterRecords: [], reviewRecords: [] },
+    wordBook: backups.flatMap(({ wordBook }) => wordBook),
+    knownWords: backups.flatMap(({ knownWords }) => knownWords),
+    sentences: Array.from(new Map(backups.flatMap(({ sentences }) => sentences).map((sentence) => [sentence.id, sentence])).values()),
+    articles: {
+      texts: uniqueById(backups.flatMap(({ articles }) => articles.texts)),
+      progress: [],
+      records: uniqueById(backups.flatMap(({ articles }) => articles.records)),
+    },
+    customDicts: uniteCustomDicts(backups.map(({ customDicts }) => customDicts)),
+  })
+}
+
+/** Merges one backup after the other. When one of them fails, all of them are taken back. */
+export async function mergeBackups(
+  backups: Backup[],
+  { isTakingState, onProgress }: { isTakingState: boolean; onProgress: (progress: number) => void },
+): Promise<MergeResult> {
+  const sorted = byAge(backups)
+  const results: MergeResult[] = []
+  const undo = async () => {
+    for (const result of [...results].reverse()) await result.undo?.()
+  }
+  try {
+    for (const [index, backup] of Array.from(sorted.entries())) {
+      results.push(
+        await mergeBackup(backup, {
+          isTakingState: isTakingState && index === sorted.length - 1,
+          onProgress: (progress) => onProgress((index + progress) / sorted.length),
+        }),
+      )
+    }
+  } catch (error) {
+    await undo()
+    throw error
+  }
+  return {
+    addedCount: results.reduce((sum, { addedCount }) => sum + addedCount, 0),
+    addedSentenceCount: results.reduce((sum, { addedSentenceCount }) => sum + addedSentenceCount, 0),
+    addedArticleCount: results.reduce((sum, { addedArticleCount }) => sum + addedArticleCount, 0),
+    undo: results.some((result) => result.undo) ? undo : undefined,
   }
 }

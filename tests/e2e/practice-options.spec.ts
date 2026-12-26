@@ -253,11 +253,13 @@ test.describe('part of speech in CET-4', () => {
     const words: { name: string; trans: string[] }[] = JSON.parse(readFileSync('public/dicts/CET4_T.json', 'utf-8'))
     expect(words.filter(({ trans }) => !trans.every((meaning) => /^[a-z]+\.( & [a-z]+\.)* \S/.test(meaning)))).toEqual([])
 
+    // On show without the space that the files have after Chinese punctuation.
+    const shown = (trans: string[]) => trans.map((meaning) => meaning.replace(/\s*([，；。、：？！])\s*/g, '$1')).join('；')
     await start(page, 'cancel')
-    await expect(page.getByText(words[0].trans.join('；'), { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(shown(words[0].trans), { exact: true }).first()).toBeVisible()
     await type(page, 'cancel')
     await expect.poll(() => readWord(page)).toBe('explosive')
-    await expect(page.getByText(words[1].trans.join('；'), { exact: true }).first()).toBeVisible()
+    await expect(page.getByText(shown(words[1].trans), { exact: true }).first()).toBeVisible()
   })
 
   test('is not read aloud with the meaning', async ({ page }) => {
@@ -278,8 +280,46 @@ test.describe('part of speech in CET-4', () => {
     await start(page, 'cancel')
     await type(page, 'cancel')
     await expect.poll(() => readWord(page)).toBe('explosive')
-    await page.getByText('adj. 爆炸的； 极易引起争论的；n. 炸药', { exact: true }).locator('..').getByRole('button').click()
+    await page.getByText('adj. 爆炸的；极易引起争论的；n. 炸药', { exact: true }).locator('..').getByRole('button').click()
     const spoken = () => page.evaluate(() => (window as Window & { __spoken?: string[] }).__spoken?.at(-1))
-    await expect.poll(spoken).toBe('爆炸的； 极易引起争论的；炸药')
+    await expect.poll(spoken).toBe('爆炸的；极易引起争论的；炸药')
   })
+})
+
+test.describe('capital letters', () => {
+  test('count as the same letter, unless the user wants them told apart', async ({ page }) => {
+    await start(page, 'cancel')
+    await type(page, 'CanCEL')
+    await expect.poll(() => readWord(page)).toBe('explosive')
+  })
+
+  test('are a mistake for a small letter when the user wants them told apart', async ({ page }) => {
+    await setStorage(page, { isIgnoreCase: false })
+    await start(page, 'cancel')
+    await type(page, 'C')
+    await expect(wrongLetters(page)).toHaveCount(1)
+    await page.waitForTimeout(500)
+    await type(page, 'cancel')
+    await expect.poll(() => readWord(page)).toBe('explosive')
+  })
+})
+
+test('a curly quote types an apostrophe', async ({ page }) => {
+  await setStorage(page, { currentDict: 'cet6' })
+  await page.route('**/dicts/CET6_T.json', (route) =>
+    route.fulfill({ json: ["don't", "it's", 'remote'].map((name) => ({ name, trans: ['释义'], usphone: '', ukphone: '' })) }),
+  )
+  await start(page, "don't")
+  // A Mac with smart quotes gives these keys.
+  const press = (key: string) =>
+    page.evaluate((key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), key)
+  await type(page, 'don')
+  await press('\u2019')
+  await type(page, 't')
+  await expect.poll(() => readWord(page)).toBe("it's")
+  await type(page, 'it')
+  await press('\u2018')
+  await type(page, 's')
+  await expect.poll(() => readWord(page)).toBe('remote')
+  await expect(wrongLetters(page)).toHaveCount(0)
 })

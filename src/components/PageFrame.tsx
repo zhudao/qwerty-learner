@@ -1,4 +1,6 @@
-import { ICON_BUTTON } from '@/components/ui/styles'
+import type { EmptyArtKind } from '@/components/emptyArt'
+import { drawEmptyArt } from '@/components/emptyArt'
+import { ICON_BUTTON, SECONDARY_BUTTON } from '@/components/ui/styles'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +23,7 @@ export default function PageFrame({ title, meta, actions, onClose, children }: P
     <div className="relative flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden px-4 pb-2 pt-2 lg:px-8">
       {/* In a narrow window the actions move below the title. */}
       <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="whitespace-nowrap text-2xl font-semibold text-gray-900 dark:text-gray-100">{title}</h1>
+        <h1 className="min-w-0 truncate text-2xl font-semibold text-gray-900 dark:text-gray-100">{title}</h1>
         {meta && <span className="whitespace-nowrap pt-1 text-sm text-gray-500 dark:text-gray-400">{meta}</span>}
         <div className="ml-auto flex min-w-0 items-center gap-1.5">
           {actions}
@@ -41,11 +43,41 @@ export default function PageFrame({ title, meta, actions, onClose, children }: P
   )
 }
 
-export function EmptyMessage({ title, detail }: { title: string; detail: string }) {
+type EmptyMessageProps = {
+  title: string
+  detail: string
+  /** With it, the page offers the way to the practice that fills it. */
+  onPractice?: () => void
+  /** The picture above the text. */
+  art?: EmptyArtKind
+}
+
+export function EmptyMessage({ title, detail, onPractice, art }: EmptyMessageProps) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 pb-16 text-center">
+      {art && (
+        // One picture for each theme, so that the right one is there before any script runs. It hides first in a low window.
+        <>
+          <div
+            aria-hidden
+            className="mb-2 dark:hidden [@media(max-height:520px)]:hidden"
+            dangerouslySetInnerHTML={{ __html: drawEmptyArt(art, false) }}
+          />
+          <div
+            aria-hidden
+            className="mb-2 hidden dark:block [@media(max-height:520px)]:!hidden"
+            dangerouslySetInnerHTML={{ __html: drawEmptyArt(art, true) }}
+          />
+        </>
+      )}
       <p className="text-lg font-medium text-gray-700 dark:text-gray-200">{title}</p>
       <p className="text-sm text-gray-500 dark:text-gray-400">{detail}</p>
+      {onPractice && (
+        <button type="button" onClick={onPractice} className={`mt-3 ${SECONDARY_BUTTON}`}>
+          {t('common.goPractice')}
+        </button>
+      )}
     </div>
   )
 }
