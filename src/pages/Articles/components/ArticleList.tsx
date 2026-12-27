@@ -1,11 +1,11 @@
 import SaveFailed from '../../Sentence/components/SaveFailed'
-import { isStarted, isTypedToTheEnd, loadArticle, preloadArticle, saveEditedArticle, startOver } from '../article'
+import { loadArticle, preloadArticle, saveEditedArticle, startOver } from '../article'
 import type { ArticleLocationState } from '../articleState'
-import { articleKinds, articleNoticeAtom, getArticleUrl, readKind, saveKind } from '../articleState'
+import { articleNoticeAtom, getArticleUrl } from '../articleState'
 import { createPastedArticle } from '../pasteArticle'
 import { EMPTY_DRAFT, readPasteDraft, savePasteDraft } from '../pasteDraft'
-import { finishTypedArticle } from '../rounds'
-import { isNameFound, searchLibrary } from '../searchArticles'
+import type { ArticleItem, ArticleListData } from '../useArticleList'
+import { hasPlace, isDone, useArticleList, useArticleListData } from '../useArticleList'
 import { useArticleSaving } from '../useArticleSaving'
 import { usePaste } from '../usePaste'
 import ArticleMenu from './ArticleMenu'
@@ -21,61 +21,40 @@ import { PageLoading } from '@/components/PageShell'
 import { PRIMARY_BUTTON } from '@/components/ui/styles'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useLeaveOnEscape } from '@/hooks/useLeaveOnEscape'
-import { usePageMemory, useScrollMemory } from '@/hooks/usePageMemory'
-import type { LibraryArticle } from '@/resources/articles'
-import { libraryArticles } from '@/resources/articles'
-import type { IArticleProgress, IArticleText } from '@/utils/db/articles'
-import { deletePastedArticle, readAllProgress, readArticleTexts, saveProgress } from '@/utils/db/articles'
+import { useScrollMemory } from '@/hooks/usePageMemory'
+import { deletePastedArticle, saveProgress } from '@/utils/db/articles'
 import { isControlChosenByKeyboard, isControlFocused, isDialogOpen } from '@/utils/hotkeys'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useSetAtom } from 'jotai'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-
-/** How many articles of the user are on show before a click on "all". */
-const MAX_OWN = 3
 
 const LEVELS = [1, 2, 3] as const
 const HEADING = 'text-[15px] font-semibold text-gray-900 dark:text-gray-100'
 const ROW =
   '-ml-2 flex min-w-0 flex-1 items-center gap-4 rounded-lg px-2 py-3 text-left transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 dark:hover:bg-gray-800'
 
-/** The article that the user opened, and how far down the window it was. It is there again on the way back. */
-let leftFrom: { id: string; top: number } | undefined
+/** An article can be in two lists, with a row in each. */
+type RowList = 'pick' | 'other'
+const getRowId = (id: string, list: RowList) => `${list}/${id}`
+
+/** The row that the user opened, and how far down the window it was. It is there again on the way back. */
+let leftFrom: { rowId: string; top: number } | undefined
 
 export default function ArticleList() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   useDocumentTitle(t('sentence.switch.articles'))
-  const { version, hasFailed, retry } = useArticleSaving()
-  // Another tab can change them too.
-  const data = useLiveQuery(async () => {
-    const [texts, progress] = await Promise.all([readArticleTexts(), readAllProgress()])
-    return { texts, progress: new Map(progress.map((item) => [item.id, item])) }
-  }, [version])
-
-  // The page was closed after the last letter, but before the results.
-  const unfinished = data && Array.from(data.progress.values()).filter(isTypedToTheEnd)
-  const unfinishedKey = unfinished?.map(({ round }) => round).join()
-  const unfinishedRef = useRef(unfinished)
-  unfinishedRef.current = unfinished
-  useEffect(() => {
-    unfinishedRef.current?.forEach(finishTypedArticle)
-  }, [unfinishedKey])
+  const { hasFailed, retry } = useArticleSaving()
+  const data = useArticleListData()
 
   return (
     <PageContent className="flex min-h-0 w-full flex-1 flex-col items-center" isReady={!!data}>
       {hasFailed && <SaveFailed text={t('article.saveFailed')} onRetry={retry} />}
       {data ? (
-        <List
-          texts={data.texts}
-          progress={data.progress}
-          isEnglish={i18n.language === 'en'}
-          onOpen={(id, state) => navigate(getArticleUrl(id), { state: { isFromList: true, ...state } })}
-        />
+        <List data={data} onOpen={(id, state) => navigate(getArticleUrl(id), { state: { isFromList: true, ...state } })} />
       ) : (
         <PageLoading />
       )}
@@ -84,30 +63,20 @@ export default function ArticleList() {
 }
 
 type ListProps = {
-  texts: IArticleText[]
-  progress: ReadonlyMap<string, IArticleProgress>
-  isEnglish: boolean
+  data: ArticleListData
   onOpen: (id: string, state?: ArticleLocationState) => void
 }
 
-type Item = { id: string; name: string; detail?: string; library?: LibraryArticle; text?: IArticleText; progress?: IArticleProgress }
-
-const isDone = ({ progress }: Item) => !!progress && progress.finishCount > 0 && !isStarted(progress)
-const isInProgress = ({ progress, text }: Item) => (progress ? isStarted(progress) || (!!text && progress.finishCount === 0) : !!text)
-const getTime = ({ progress, text }: Item) => progress?.usedAt ?? text?.createdAt ?? 0
-
-function List({ texts, progress, isEnglish, onOpen }: ListProps) {
+function List({ data, onOpen }: ListProps) {
   const navigate = useNavigate()
   // The words are the practice that every other page goes back to.
   const leave = () => navigate('/')
   useLeaveOnEscape(leave)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isEnglish = i18n.language === 'en'
   const setNotice = useSetAtom(articleNoticeAtom)
-  const [kind, setKind] = useState(readKind)
-  const [isAllShown, setIsAllShown] = usePageMemory('articles/all', false)
-  // It is still there after a look at one of the results.
-  const [query, setQuery] = usePageMemory('articles/query', '')
-  const isSearching = query.trim() !== ''
+  const list = useArticleList(data)
+  const { query, setQuery, isSearching, kinds, kind, setKind, last, shownOwn, pickedItems, shown, getPlace } = list
   const [session, setSession] = useState<PasteSession>()
   const [draft, setDraft] = useState(readPasteDraft)
   const [message, setMessage] = useState<{ key: number; text: string; action?: { name: string; onClick: () => void } }>()
@@ -115,37 +84,6 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
   const searchRef = useRef<HTMLDivElement>(null)
   const scrollRef = useScrollMemory<HTMLDivElement>('articles')
   const [shownBefore] = useState(() => leftFrom)
-
-  const ownItems: Item[] = texts.map((text) => ({ id: text.id, name: text.name, text, progress: progress.get(text.id) }))
-  const libraryItems: Item[] = libraryArticles.map((library) => ({
-    id: library.id,
-    name: isEnglish ? library.title : library.titleZh,
-    // A search for an author shows the name that was found.
-    detail: isEnglish ? library.author : isSearching ? `${library.authorZh ?? library.author} · ${library.about}` : library.about,
-    library,
-    progress: progress.get(library.id),
-  }))
-  const last = [...ownItems, ...libraryItems].filter(isInProgress).sort((a, b) => getTime(b) - getTime(a))[0] as Item | undefined
-  const own = ownItems.filter((item) => item !== last).sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || getTime(b) - getTime(a))
-  // The search looks through all articles: those of every kind, and the one to go on with.
-  const shownOwn = isAllShown ? own : own.slice(0, MAX_OWN)
-  const libraryById = new Map(libraryItems.map((item) => [item.id, item]))
-  // The pasted ones first: the user gave them their names.
-  const found = isSearching
-    ? [
-        ...ownItems.filter(({ name }) => isNameFound(name, query)).sort((a, b) => getTime(b) - getTime(a)),
-        ...searchLibrary(query).flatMap(({ id }) => libraryById.get(id) ?? []),
-      ]
-    : []
-  const shownLibrary = isSearching ? found : libraryItems.filter(({ library }) => kind === 'all' || library?.kind === kind)
-
-  const getPlace = ({ progress }: Item) => {
-    if (!progress) return t('article.notStarted')
-    if (progress.finishCount > 0 && !isStarted(progress)) return t('article.done')
-    return progress.partCount > 1
-      ? t('article.partOf', { number: progress.part + 1, total: progress.partCount })
-      : t('article.sentenceOf', { number: progress.index + 1, total: progress.lineCount })
-  }
 
   const open = (id: string, state?: ArticleLocationState) => {
     setNotice({ id, notice: { kind: 'resumed' } })
@@ -172,7 +110,7 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
 
   // A new article above, or one less, must not move the row that the user has opened.
   useLayoutEffect(() => {
-    const row = leftFrom && listRef.current?.querySelector(`[data-id="${CSS.escape(leftFrom.id)}"]`)
+    const row = leftFrom && listRef.current?.querySelector(`[data-row-id="${CSS.escape(leftFrom.rowId)}"]`)
     const page = listRef.current?.closest('[data-scroll]')
     const top = leftFrom?.top
     leftFrom = undefined
@@ -223,7 +161,7 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
   const onKeyDownRef = useRef(onKeyDown)
   onKeyDownRef.current = onKeyDown
 
-  const renderMenu = ({ id, name, text, progress }: Item) =>
+  const renderMenu = ({ id, name, text, progress }: ArticleItem) =>
     text && (
       <ArticleMenu
         name={name}
@@ -246,7 +184,7 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
       />
     )
 
-  const renderName = (item: Item): ReactNode => (
+  const renderName = (item: ArticleItem): ReactNode => (
     <span className="min-w-0 flex-1">
       <span
         translate={item.text ? 'no' : undefined}
@@ -260,15 +198,16 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
     </span>
   )
 
-  const renderRow = (item: Item) => {
+  const renderRow = (item: ArticleItem, list: RowList = 'other') => {
     const { id, library } = item
-    const hasPlace = !!item.progress && (isStarted(item.progress) || item.progress.finishCount > 0)
+    const rowId = getRowId(id, list)
+    const isPlaceShown = hasPlace(item.progress)
     return (
       <li
         key={id}
-        data-id={id}
+        data-row-id={rowId}
         className={`flex items-center border-b border-gray-200 dark:border-gray-700 ${
-          shownBefore?.id === id ? 'animate-[rowBack_1.4s_ease-out] motion-reduce:animate-none' : ''
+          shownBefore?.rowId === rowId ? 'animate-[rowBack_1.4s_ease-out] motion-reduce:animate-none' : ''
         }`}
       >
         <button
@@ -277,7 +216,7 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
           // Without the menu, the text ends where the line under it does.
           className={`${ROW} ${library ? '-mr-2' : ''}`}
           onClick={(e) => {
-            leftFrom = { id, top: e.currentTarget.getBoundingClientRect().top }
+            leftFrom = { rowId, top: e.currentTarget.getBoundingClientRect().top }
             open(id)
           }}
           onPointerEnter={() => preloadArticle(id)}
@@ -288,10 +227,10 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
             <span
               data-testid="place"
               className={`shrink-0 whitespace-nowrap text-[13px] tabular-nums ${
-                hasPlace ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-500 dark:text-gray-400'
+                isPlaceShown ? 'text-indigo-600 dark:text-indigo-300' : 'text-gray-500 dark:text-gray-400'
               }`}
             >
-              {hasPlace
+              {isPlaceShown
                 ? `${isDone(item) ? '✓ ' : ''}${getPlace(item)}`
                 : `${t(`article.levels.${library.level}`)} · ${t('common.wordCount', { total: library.wordCount.toLocaleString() })}`}
             </span>
@@ -317,7 +256,7 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
               listRef.current?.closest('[data-scroll]')?.scrollTo({ top: 0 })
             }}
             onOpenFirst={() => {
-              if (found[0]) open(found[0].id)
+              if (shown[0]) open(shown[0].id)
             }}
           />
         </div>
@@ -388,19 +327,26 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
             </section>
           )}
 
-          {own.length > 0 && !isSearching && (
+          {shownOwn.length > 0 && !isSearching && (
             <section aria-label={t('article.own')} className="mt-7">
               <h2 className={`mb-1 ${HEADING}`}>{t('article.own')}</h2>
-              <ul>{shownOwn.map(renderRow)}</ul>
-              {own.length > shownOwn.length && (
+              <ul>{shownOwn.map((item) => renderRow(item))}</ul>
+              {list.ownCount > shownOwn.length && (
                 <button
                   type="button"
                   className="mt-1 rounded px-2 py-2 text-sm text-indigo-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:text-indigo-300"
-                  onClick={() => setIsAllShown(true)}
+                  onClick={list.showAllOwn}
                 >
-                  {t('article.showAll', { total: own.length })}
+                  {t('article.showAll', { total: list.ownCount })}
                 </button>
               )}
+            </section>
+          )}
+
+          {!isSearching && pickedItems.length > 0 && (
+            <section aria-label={t('article.picks')} className="mt-7">
+              <h2 className={`mb-1 ${HEADING}`}>{t('article.picks')}</h2>
+              <ul>{pickedItems.map((item) => renderRow(item, 'pick'))}</ul>
             </section>
           )}
 
@@ -409,13 +355,13 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
               <h2 className={HEADING}>{t(isSearching ? 'article.search.results' : 'article.library')}</h2>
               {isSearching ? (
                 <p role="status" className="py-1 text-[13px] text-gray-500 dark:text-gray-400">
-                  {found.length > 0
-                    ? t('article.search.found', { total: found.length })
+                  {shown.length > 0
+                    ? t('article.search.found', { total: shown.length })
                     : t('article.search.none', { query: query.trim() })}
                 </p>
               ) : (
                 <div role="group" aria-label={t('article.kind')} className="flex flex-wrap gap-1">
-                  {articleKinds.map((value) => (
+                  {kinds.map((value) => (
                     <button
                       key={value}
                       type="button"
@@ -430,7 +376,6 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
                         if (!isControlChosenByKeyboard())
                           e.currentTarget.closest<HTMLElement>('[data-scroll]')?.focus({ preventScroll: true })
                         setKind(value)
-                        saveKind(value)
                       }}
                     >
                       {t(`article.kinds.${value}`)}
@@ -439,21 +384,21 @@ function List({ texts, progress, isEnglish, onOpen }: ListProps) {
                 </div>
               )}
             </div>
-            {isSearching && found.length === 0 && (
+            {isSearching && shown.length === 0 && (
               <p className="text-[13px] text-gray-500 dark:text-gray-400">{t('article.search.noneHint')}</p>
             )}
             {isSearching || kind !== 'all' ? (
-              <ul>{shownLibrary.map(renderRow)}</ul>
+              <ul>{shown.map((item) => renderRow(item))}</ul>
             ) : (
               // The whole library is long. The headings say where in it the user is.
               LEVELS.map((level) => {
-                const items = shownLibrary.filter(({ library }) => library?.level === level)
+                const items = shown.filter(({ library }) => library?.level === level)
                 return (
                   <div key={level} className="mt-5 first-of-type:mt-3">
                     <h3 className="pb-1 text-[13px] text-gray-500 dark:text-gray-400">
                       {t('article.levelCount', { level: t(`article.levels.${level}`), total: items.length })}
                     </h3>
-                    <ul>{items.map(renderRow)}</ul>
+                    <ul>{items.map((item) => renderRow(item))}</ul>
                   </div>
                 )
               })

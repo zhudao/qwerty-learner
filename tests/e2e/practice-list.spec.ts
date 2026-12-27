@@ -280,6 +280,44 @@ test('the keys scroll a list that opened before its words were there', async ({ 
   await expect.poll(readTop).toBeLessThan(top - 100)
 })
 
+test('a key scrolls the list while the earlier mistakes are still being read', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('currentDict', '"cet6"'))
+  let load = (): void => undefined
+  const isLoaded = new Promise<void>((resolve) => (load = resolve))
+  await page.route('**/dicts/CET6_T.json', async (route) => {
+    await isLoaded
+    await route.continue()
+  })
+  await page.reload()
+  await page.getByRole('button', { name: '单词列表' }).click()
+  await expect(list(page).getByText('单词还在加载')).toBeVisible()
+  // Writes keep the records busy, and the list gets them right after the key.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let isPressed = false
+        window.addEventListener('keydown', () => (isPressed = true), { capture: true, once: true })
+        const open = indexedDB.open('RecordDB')
+        open.onsuccess = () => {
+          const records = open.result.transaction('wordRecords', 'readwrite').objectStore('wordRecords')
+          const wait = () => {
+            if (isPressed) return open.result.close()
+            records.count().onsuccess = wait
+          }
+          wait()
+          resolve()
+        }
+      }),
+  )
+  load()
+  await expect(row(page, 1)).toBeVisible()
+  await expect(row(page, 1)).toBeFocused()
+  const readTop = () => row(page, 1).evaluate((element) => element.getBoundingClientRect().top)
+  const top = await readTop()
+  await page.keyboard.press('PageDown')
+  await expect.poll(readTop).toBeLessThan(top - 100)
+})
+
 test('says that the words could not be loaded', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('currentDict', '"cet6"'))
   await page.route('**/dicts/CET6_T.json', (route) => route.abort())
@@ -348,4 +386,28 @@ test('a click on a sound button plays the word once', async ({ page }) => {
     await page.waitForTimeout(1000)
     expect(await readPlays()).toBe(before + clicks)
   }
+})
+
+test('a click before the service has turned a Japanese word down plays its romaji', async ({ page }) => {
+  let isAsked = false
+  await page.route(
+    (url) => url.searchParams.get('audio') === 'レストラン',
+    async (route) => {
+      isAsked = true
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      await route.fulfill({ status: 500 })
+    },
+  )
+  await page.addInitScript(() => localStorage.setItem('currentDict', JSON.stringify('japanese002')))
+  await page.reload()
+  await page.getByRole('button', { name: '单词列表' }).click()
+  const word = page.getByRole('listitem').filter({ hasText: 'resutoran' })
+  await word.hover()
+  await expect.poll(() => isAsked).toBe(true)
+  await word.getByRole('button', { name: /播放/ }).click()
+  const readPlayed = () =>
+    page.evaluate(() => (window as Window & { __pronPlays?: string[] }).__pronPlays?.filter((text) => /^れ/.test(text)))
+  await expect.poll(readPlayed).toEqual(['れすとらん'])
+  await page.waitForTimeout(500)
+  expect(await readPlayed()).toEqual(['れすとらん'])
 })

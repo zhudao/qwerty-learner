@@ -11,6 +11,14 @@ import { getDueSentences, toHistory } from '@/utils/review/sentences'
 
 export type KeyTotals = { correct: number; wrong: number; ms: number }
 
+/** Thumbs on glass and fingers on a keyboard are not as fast, so a speed is of only one of the two. */
+export type Device = 'computer' | 'phone'
+type PerDevice<Value> = Record<Device, Value>
+/** `from` is only there when the user types in both places. */
+type DeviceTotals = KeyTotals & { from?: Device }
+
+const getDevice = ({ isPhone }: { isPhone?: boolean }): Device => (isPhone ? 'phone' : 'computer')
+
 export type SentenceItem = {
   /** The word that the sentence is an example of. */
   word: string
@@ -21,6 +29,7 @@ export type SentenceItem = {
 
 export type RoundStats = KeyTotals & {
   mode: SentenceMode
+  device: Device
   lineCount: number
   /** Whether every sentence of the article was typed. */
   isComplete: boolean
@@ -60,19 +69,30 @@ export type TextStats = {
   recall: { total: number; right: number }[]
   sentenceMistakes: TroubleWord[]
   sentenceTotals: KeyTotals & { count: number }
-  /** What was typed with the English in view. */
-  sentenceCopy: KeyTotals
+  /** What was typed with the English in view, in the place where the user types more. */
+  sentenceCopy: DeviceTotals
   /** The one that was typed last comes first. */
   articles: ArticleStats[]
   articleMistakes: TroubleWord[]
   articleTotals: KeyTotals & { count: number }
-  articleCopy: KeyTotals
+  articleCopy: DeviceTotals
   /** What was typed with the English in view, for each week by its Monday. Other ways are slower by thinking, not by typing. */
   weeks: Map<number, KeyTotals>
+  /** Where the sentences of the weeks were typed, when the user types in both places. */
+  weeksFrom?: Device
 }
+
+/** A few sentences would make the fastest week. This is about ten sentences. */
+export const MIN_WEEK_KEYS = 500
 
 const MODES: SentenceMode[] = ['copy', 'cloze', 'translation', 'dictation']
 const createTotals = () => ({ correct: 0, wrong: 0, ms: 0, count: 0 })
+const createCopy = (): PerDevice<KeyTotals> => ({ computer: { correct: 0, wrong: 0, ms: 0 }, phone: { correct: 0, wrong: 0, ms: 0 } })
+
+function pickCopy({ computer, phone }: PerDevice<KeyTotals>): DeviceTotals {
+  const device = phone.correct > computer.correct ? 'phone' : 'computer'
+  return { ...(device === 'phone' ? phone : computer), from: phone.correct > 0 && computer.correct > 0 ? device : undefined }
+}
 
 const addKeys = (totals: KeyTotals, { correctCount, wrongCount, time }: { correctCount: number; wrongCount: number; time: number }) => {
   totals.correct += correctCount
@@ -100,20 +120,25 @@ class Mistakes {
 type DayContext = {
   getDay: (day: number) => DayStats
   hours: number[][]
-  weeks: Map<number, KeyTotals>
+  weeks: PerDevice<Map<number, KeyTotals>>
+  /** Tells that some sentences are not in the statistics of keys and fingers, because they were typed on a phone. */
+  notePhone: () => void
   /** For the statistics of keys and fingers. */
   addKeys: (keys: WordKeys[], isPrivate: boolean) => void
   isPrivateDict: (dict: string) => boolean
+  /** Only the records of this year count, if there is one. */
+  year?: number
 }
 
 /** What every typed sentence adds, of a dictionary or of an article. Returns the day. */
 function addTyped(
   stats: TextStats,
-  { getDay, hours, weeks, addKeys: addWordKeys }: DayContext,
-  record: Pick<ISentenceRecord, 'timeStamp' | 'time' | 'correctCount' | 'wrongCount' | 'mistakes' | 'mode' | 'keys'>,
+  { getDay, hours, weeks, notePhone, addKeys: addWordKeys }: DayContext,
+  record: Pick<ISentenceRecord, 'timeStamp' | 'time' | 'correctCount' | 'wrongCount' | 'mistakes' | 'mode' | 'keys' | 'isPhone'>,
   isPrivate: boolean,
 ) {
-  if (record.keys) {
+  if (record.isPhone) notePhone()
+  else if (record.keys) {
     stats.hasKeys = true
     addWordKeys(record.keys, isPrivate)
   } else stats.hasNoKeys = true
@@ -126,9 +151,10 @@ function addTyped(
   hours[getWeekday(day)][time.getHours()] += record.correctCount
   if (record.mode === 'copy') {
     const monday = getMonday(day)
-    const week = weeks.get(monday) ?? { correct: 0, wrong: 0, ms: 0 }
+    const ofDevice = weeks[getDevice(record)]
+    const week = ofDevice.get(monday) ?? { correct: 0, wrong: 0, ms: 0 }
     addKeys(week, record)
-    weeks.set(monday, week)
+    ofDevice.set(monday, week)
   }
   return { day, dayStats }
 }
@@ -149,13 +175,14 @@ function collectSentences(stats: TextStats, context: DayContext, records: ISente
   const items = new Map<string, SentenceItem>()
   const lastDays = new Map<string, number>()
   const mistakes = new Mistakes()
+  const copy = createCopy()
   withTime(records).forEach((record) => {
     const { word, dict, mode, isSkipped } = record
     if (isSkipped) return
     const { day, dayStats } = addTyped(stats, context, record, context.isPrivateDict(dict))
     dayStats.sentences.add(word)
     addKeys(stats.sentenceTotals, record)
-    if (mode === 'copy') addKeys(stats.sentenceCopy, record)
+    if (mode === 'copy') addKeys(copy[getDevice(record)], record)
     stats.sentenceTotals.count += 1
     mistakes.add(record.mistakes)
 
@@ -179,6 +206,7 @@ function collectSentences(stats: TextStats, context: DayContext, records: ISente
     const schedule = history.schedules.get(item.word)
     if (schedule) item.stage = getStage(schedule)
   })
+  stats.sentenceCopy = pickCopy(copy)
   stats.sentences = Array.from(items.values())
   stats.sentenceMistakes = mistakes.list
 }
@@ -191,6 +219,7 @@ function collectArticles(
   names: Map<string, string>,
 ) {
   const mistakes = new Mistakes()
+  const copy = createCopy()
   const libraryIds = new Set(libraryArticles.map(({ id }) => id))
   const progressOf = new Map(progress.map((item) => [item.id, item]))
   /** The last record of each sentence in each round of each article. */
@@ -199,7 +228,7 @@ function collectArticles(
     const { dayStats } = addTyped(stats, context, record, !libraryIds.has(record.article))
     dayStats.articles.set(record.article, (dayStats.articles.get(record.article) ?? 0) + 1)
     addKeys(stats.articleTotals, record)
-    if (record.mode === 'copy') addKeys(stats.articleCopy, record)
+    if (record.mode === 'copy') addKeys(copy[getDevice(record)], record)
     stats.articleTotals.count += 1
     mistakes.add(record.mistakes)
 
@@ -210,6 +239,7 @@ function collectArticles(
     ofRound.set(record.line, record)
   })
 
+  stats.articleCopy = pickCopy(copy)
   stats.articles = Array.from(rounds, ([id, ofArticle]): ArticleStats => {
     const library = libraryArticles.find((article) => article.id === id)
     const lineCount = library?.lineCount ?? progressOf.get(id)?.lineCount
@@ -224,6 +254,7 @@ function collectArticles(
       return {
         ...round,
         mode,
+        device: typed.filter(({ isPhone }) => isPhone).length > typed.length / 2 ? 'phone' : 'computer',
         lineCount: typed.length,
         isComplete: lineCount !== undefined && typed.length >= lineCount,
         lastTime: Math.max(...typed.map(({ timeStamp }) => timeStamp)),
@@ -234,7 +265,8 @@ function collectArticles(
       name: library?.title ?? names.get(id),
       nameZh: library?.titleZh,
       lineCount,
-      progress: progressOf.get(id),
+      // It does not tell when the article was finished, so for one year only the typed sentences count.
+      progress: context.year === undefined ? progressOf.get(id) : undefined,
       rounds: roundStats,
       lastTime: roundStats[roundStats.length - 1].lastTime,
     }
@@ -256,11 +288,11 @@ export async function collectTexts(context: Omit<DayContext, 'weeks'>): Promise<
     recall: GAP_LIMITS.map(() => ({ total: 0, right: 0 })),
     sentenceMistakes: [],
     sentenceTotals: createTotals(),
-    sentenceCopy: createTotals(),
+    sentenceCopy: createCopy().computer,
     articles: [],
     articleMistakes: [],
     articleTotals: createTotals(),
-    articleCopy: createTotals(),
+    articleCopy: createCopy().computer,
     weeks: new Map(),
     hasKeys: false,
     hasNoKeys: false,
@@ -271,16 +303,25 @@ export async function collectTexts(context: Omit<DayContext, 'weeks'>): Promise<
     readAllProgress(),
     readArticleTexts(),
   ])
-  const withWeeks = { ...context, weeks: stats.weeks }
+  const weeks: DayContext['weeks'] = { computer: new Map(), phone: new Map() }
+  const withWeeks = { ...context, weeks }
+  const now = Date.now() / 1000
+  const isCounted = ({ timeStamp }: { timeStamp: number }) =>
+    context.year === undefined || new Date(Math.min(timeStamp, now) * 1000).getFullYear() === context.year
   // One broken row must not hide all others. The app only saves whole ones, but a database can hold anything.
-  collectSentences(stats, withWeeks, sentences.filter(isSentenceRecord).map(withValidKeys))
+  collectSentences(stats, withWeeks, sentences.filter(isSentenceRecord).filter(isCounted).map(withValidKeys))
   collectArticles(
     stats,
     withWeeks,
-    records.filter(isRecordRow).map(withValidKeys),
+    records.filter(isRecordRow).filter(isCounted).map(withValidKeys),
     progress.filter(isProgressRow),
     new Map(texts.filter((text) => typeof text?.id === 'string').map(({ id, name }) => [id, name])),
   )
+  // The one that shows the longer trend.
+  const countWeeks = (device: Device) => Array.from(weeks[device].values()).filter(({ correct }) => correct >= MIN_WEEK_KEYS).length
+  const device = countWeeks('phone') > countWeeks('computer') || weeks.computer.size === 0 ? 'phone' : 'computer'
+  stats.weeks = weeks[device]
+  if (weeks.phone.size > 0 && weeks.computer.size > 0) stats.weeksFrom = device
   return stats
 }
 

@@ -4,6 +4,7 @@ import { findUntyped, loadArticle, startOver, toRecord, toResults } from './arti
 import type { IArticleProgress } from '@/utils/db/articles'
 import { readRound, saveProgress } from '@/utils/db/articles'
 import type { SentenceMode } from '@/utils/db/sentences'
+import { recordFinishedText } from '@/utils/mixpanel'
 
 /** Ends a round, and returns its outcome and the progress after it. */
 export function finishRound(article: Article, progress: IArticleProgress, results: Results, mode: SentenceMode) {
@@ -15,13 +16,15 @@ export function finishRound(article: Article, progress: IArticleProgress, result
   }
   const { wpm, accuracy } = getTotals({ results: toRecord(results) })
   const missed = Array.from(results.values()).flatMap(({ mistakes }) => mistakes.map(({ word }) => word.toLowerCase()))
+  const isPhone = !!results.values().next().value?.isPhone
   // A round in two ways cannot be compared with one in a single way.
-  const isOneWay = Array.from(results.values()).every((result) => result.mode === mode)
-  const outcome: Outcome = { round, mode, kind: 'finished', before: isOneWay ? progress.scores[mode] : undefined }
+  const isOneWay = Array.from(results.values()).every((result) => result.mode === mode && !!result.isPhone === isPhone)
+  const scoresName = isPhone ? 'phoneScores' : 'scores'
+  const outcome: Outcome = { round, mode, kind: 'finished', before: isOneWay ? progress[scoresName]?.[mode] : undefined }
   const next = {
     ...startOver(article, progress),
     finishCount: progress.finishCount + 1,
-    scores: isOneWay ? { ...progress.scores, [mode]: { wpm, accuracy } } : progress.scores,
+    ...(isOneWay && { [scoresName]: { ...progress[scoresName], [mode]: { wpm, accuracy } } }),
     missed: Array.from(new Set(missed)),
     usedAt: progress.usedAt,
   }
@@ -36,5 +39,7 @@ export async function finishTypedArticle(progress: IArticleProgress) {
   const results = toResults(article, await readRound(article.id, progress.round))
   if (findUntyped(article, results).length > 0) return
   const last = Array.from(results.values()).pop()
-  if (last) await saveProgress(finishRound(article, progress, results, last.mode).progress)
+  if (!last) return
+  await saveProgress(finishRound(article, progress, results, last.mode).progress)
+  recordFinishedText('article')
 }

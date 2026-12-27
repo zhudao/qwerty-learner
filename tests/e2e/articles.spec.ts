@@ -1,3 +1,4 @@
+import { readTable } from './article-helpers'
 import { FOLDER, autoSaveDialog, backupsIn, clearBrowser, stubPicker } from './auto-save-helpers'
 import type { BackupFile } from './backup-helpers'
 import { closeData, merge, openData, openDevice, saveBackup, undoButton } from './backup-helpers'
@@ -346,7 +347,7 @@ test.describe('the library', () => {
     // An author who died long ago needs no license.
     await backToList(page)
     await kind(page, '故事').click()
-    await expect(library(page).getByRole('listitem')).toHaveCount(26)
+    await expect(library(page).getByRole('listitem')).toHaveCount(50)
     await openArticle(page, '苏格拉底的小房子')
     await expect(page.getByTestId('license')).toHaveCount(0)
     await type(page, readText('socrates'))
@@ -410,7 +411,7 @@ test.describe('the library', () => {
     // The other way round for an English one, also of the new kind.
     await backToList(page)
     await kind(page, '纪实').click()
-    await expect(library(page).getByRole('listitem')).toHaveCount(3)
+    await expect(library(page).getByRole('listitem')).toHaveCount(13)
     await openArticle(page, '我生来是奴隶')
     await expect(page.getByRole('heading', { name: 'I Was Born a Slave' }).locator('..')).toContainText('Frederick Douglass，1845')
     await expect(page.getByText('英文由 AI 翻译')).toHaveCount(0)
@@ -432,8 +433,7 @@ test.describe('the library', () => {
     expect(notices).toContain('Content based on github.com/github/opensource.guide used under the CC-BY-4.0 license')
   })
 
-  test('every article can be opened', async ({ page }) => {
-    test.slow()
+  test('the list has every article, under the headings of the levels', async ({ page }) => {
     await open(page)
     const count = await library(page).getByRole('listitem').getByTestId('place').count()
     expect(count).toBe(readdirSync('public/article-texts').length)
@@ -441,12 +441,24 @@ test.describe('the library', () => {
     const headings = await library(page).getByRole('heading', { level: 3 }).allTextContents()
     expect(headings.map((text) => text.split(' · ')[0])).toEqual(['简单', '中等', '较难'])
     expect(headings.reduce((sum, text) => sum + Number(text.match(/\d+/)), 0)).toBe(count)
-    for (let i = 0; i < count; i++) {
-      await library(page).getByTestId('place').nth(i).click()
-      await expect(current(page)).toBeVisible()
-      await backToList(page)
-    }
   })
+
+  // In parts, because the library grows, and a busy computer needs almost a second for each article.
+  const PARTS = 6
+  for (let part = 0; part < PARTS; part += 1) {
+    test(`every article can be opened, part ${part + 1} of ${PARTS}`, async ({ page }) => {
+      test.slow()
+      await open(page)
+      const places = library(page).getByRole('listitem').getByTestId('place')
+      const count = await places.count()
+      expect(count).toBeGreaterThan(PARTS)
+      for (let i = part; i < count; i += PARTS) {
+        await places.nth(i).click()
+        await expect(current(page)).toBeVisible()
+        await backToList(page)
+      }
+    })
+  }
 
   test('what is typed stays green, also after a look at the list', async ({ page }) => {
     await open(page)
@@ -978,7 +990,8 @@ test.describe('what is saved', () => {
 
   test('without any storage, an article can still be typed', async ({ page }) => {
     await page.addInitScript(() => {
-      indexedDB.open = () => {
+      // WebKit can forget what was changed on indexedDB itself.
+      IDBFactory.prototype.open = () => {
         throw new DOMException('blocked', 'SecurityError')
       }
     })
@@ -1089,6 +1102,36 @@ test.describe('what is saved', () => {
     await expect(place(third, '狐狸和葡萄')).toHaveText('简单 · 116 词')
     await expect(own(third)).toHaveCount(0)
     await expect(goOnCard(third)).toHaveCount(0)
+  })
+
+  test('the scores of a computer and of a phone come together, whichever is newer', async ({ page }) => {
+    type Progress = { usedAt: number; scores: object; phoneScores?: object }
+    const readProgress = async () => (await readTable<Progress>(page, 'progress'))[0]
+    await open(page)
+    await openArticle(page)
+    await type(page, FOX.slice(0, 1))
+    await page.goto('/')
+    await openData(page)
+    const backup = (await saveBackup(page)) as BackupFile & { articles: { progress: Progress[] } }
+    const { usedAt } = backup.articles.progress[0]
+    const withProgress = (progress: Partial<Progress>) => ({
+      ...backup,
+      articles: { ...backup.articles, progress: [{ ...backup.articles.progress[0], ...progress }] },
+    })
+    const scores = { copy: { wpm: 61, accuracy: 98 } }
+    const phoneScores = { copy: { wpm: 33, accuracy: 97 } }
+    await merge(page, withProgress({ usedAt: usedAt + 1000, scores }))
+    expect(await readProgress()).toMatchObject({ usedAt: usedAt + 1000, scores })
+
+    const fromPhone = withProgress({ phoneScores })
+    await merge(page, fromPhone)
+    await undoButton(page).click()
+    await expect(page.getByText('已恢复到合并之前')).toBeVisible()
+    expect((await readProgress()).phoneScores).toBeUndefined()
+    await merge(page, fromPhone)
+    expect(await readProgress()).toMatchObject({ usedAt: usedAt + 1000, scores, phoneScores })
+    await merge(page, fromPhone)
+    await expect(page.getByText('这里都已经有了')).toBeVisible()
   })
 
   test('a backup from before the articles still works', async ({ page }) => {

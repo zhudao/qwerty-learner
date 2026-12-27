@@ -63,7 +63,7 @@ export const entry = (name: string, more: Row = {}): Row => ({
 
 /** A browser with a storage of its own, as on another computer. Nothing is saved in it before. */
 export async function openDevice(browser: Browser, path = '/'): Promise<Page> {
-  const context = await browser.newContext()
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: false })
   await context.route('**/dict.youdao.com/**', (route) => route.abort())
   const page = await context.newPage()
   await page.goto(path)
@@ -100,8 +100,27 @@ export async function readData(page: Page): Promise<Data> {
   })
 }
 
+/** The practice records in the database, as they are at this moment. */
+export const readTable = <T = Row>(page: Page, name: 'wordRecords' | 'chapterRecords'): Promise<T[]> =>
+  page.evaluate(
+    (name) =>
+      new Promise<T[]>((resolve, reject) => {
+        const open = indexedDB.open('RecordDB')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const request = open.result.transaction(name).objectStore(name).getAll()
+          request.onsuccess = () => {
+            open.result.close()
+            resolve(request.result)
+          }
+        }
+      }),
+    name,
+  )
+
 /** Replaces the given lists, and opens the page again. */
-export async function writeData(page: Page, data: Partial<Data>) {
+/** Without a wait for the page of a computer. */
+export async function addData(page: Page, data: Partial<Data>) {
   await page.evaluate(async (data) => {
     const stores: Record<string, [string, string]> = {
       wordRecords: ['RecordDB', 'wordRecords'],
@@ -129,6 +148,10 @@ export async function writeData(page: Page, data: Partial<Data>) {
     }
   }, data)
   await page.reload()
+}
+
+export async function writeData(page: Page, data: Partial<Data>) {
+  await addData(page, data)
   await expect(page.getByText('按任意键开始')).toBeVisible()
 }
 

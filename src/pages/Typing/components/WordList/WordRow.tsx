@@ -8,6 +8,7 @@ import { currentDictInfoAtom, isKunreiShikiEnabledAtom, phoneticConfigAtom } fro
 import type { LanguageType, Word, WordWithIndex } from '@/typings'
 import { useToggleWordBook } from '@/utils/db/word-book'
 import { hepburnToKunreiShiki } from '@/utils/kana'
+import { stripPhoneticMarks } from '@/utils/phonetic'
 import { useAtomValue } from 'jotai'
 import type { MouseEvent, ReactNode } from 'react'
 import { Fragment, forwardRef, memo, useRef, useState } from 'react'
@@ -67,11 +68,13 @@ const WordRow = forwardRef<HTMLLIElement, WordRowProps>(function WordRow(
 
   const writtenWord = getWrittenWord(word, language)
   const isNotation = writtenWord !== word.name
-  const phonetic = phoneticConfig.isOpen && (phoneticConfig.type === 'uk' ? word.ukphone : phoneticConfig.type === 'us' && word.usphone)
+  const phonetic =
+    phoneticConfig.isOpen &&
+    stripPhoneticMarks(phoneticConfig.type === 'uk' ? word.ukphone : phoneticConfig.type === 'us' ? word.usphone : '')
   const typedWord = (
     <TypedWord text={language === 'romaji' && isKunreiShiki ? hepburnToKunreiShiki(word.name) : word.name} wrongLetters={wrongLetters} />
   )
-  const reading = isNotation ? typedWord : phonetic && phonetic.trim() && `[${phonetic.trim()}]`
+  const reading = isNotation ? typedWord : phonetic && `[${phonetic}]`
 
   return (
     <li
@@ -101,10 +104,10 @@ const WordRow = forwardRef<HTMLLIElement, WordRowProps>(function WordRow(
           onShow={() => onShowWord(word)}
         >
           <div className={isStacked ? 'flex items-baseline gap-2.5' : ''}>
-            <p className="break-words font-mono text-[17px] leading-6 text-gray-900 dark:text-gray-50">
+            <p className="break-words font-mono text-[17px] leading-6 text-gray-900 phone:max-w-full phone:shrink-0 dark:text-gray-50">
               {isNotation ? <NotationText notation={writtenWord} className="[&_rt]:text-[11px]" /> : typedWord}
             </p>
-            {reading && <p className="break-words text-[13px] leading-5 text-gray-500 dark:text-gray-400">{reading}</p>}
+            {reading && <p className="break-words text-[13px] leading-5 text-gray-500 phone:truncate dark:text-gray-400">{reading}</p>}
           </div>
         </Cell>
         <div className="min-w-0">
