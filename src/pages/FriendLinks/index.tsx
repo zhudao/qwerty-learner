@@ -39,26 +39,26 @@ export const FriendLinks: React.FC = () => {
           // The lines are as wide as the title and the text, and the colour under the pointer is a little wider.
           <li
             key={link.href}
-            className="relative py-px before:absolute before:inset-x-2.5 before:top-0 before:h-px before:bg-gray-200 last:after:absolute last:after:inset-x-2.5 last:after:bottom-0 last:after:h-px last:after:bg-gray-200 dark:before:bg-gray-800 dark:last:after:bg-gray-800"
+            className="relative py-px before:absolute before:inset-x-2.5 before:top-0 before:h-px before:bg-border last:after:absolute last:after:inset-x-2.5 last:after:bottom-0 last:after:h-px last:after:bg-border"
           >
             <a
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-4 rounded-md px-2.5 py-3.5 transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 dark:hover:bg-gray-800"
+              className="flex items-center gap-4 rounded-md px-2.5 py-3.5 transition-colors hover:bg-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:bg-accent-press"
             >
               <img src={link.imgSrc} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-cover" />
               <span className="min-w-0">
-                <span className="block text-[15px] font-medium text-gray-900 dark:text-gray-100">{link.title}</span>
-                <span className="mt-0.5 block text-sm text-gray-500 dark:text-gray-400">{link.description}</span>
+                <span className="block text-[15px] font-medium text-foreground">{link.title}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{link.description}</span>
               </span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-5 text-sm text-muted-foreground">
         {t('friendLinks.contact')}
-        <a href="mailto:me@kaiyi.cool" className="text-indigo-600 hover:underline dark:text-indigo-300">
+        <a href="mailto:me@kaiyi.cool" className="text-brand hover:underline">
           me@kaiyi.cool
         </a>
       </p>

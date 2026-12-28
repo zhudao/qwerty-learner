@@ -4,25 +4,32 @@ import ReviewNote from '../DailyReview/ReviewNote'
 import PrevAndNextWord from '../PrevAndNextWord'
 import Progress from '../Progress'
 import SkippedNote from '../SkippedNote'
-import Example from './components/Example'
+import Example, { StudyNotesPeek } from './components/Example'
 import KeyboardNotice from './components/KeyboardNotice'
 import Translation from './components/Translation'
 import WordComponent from './components/Word'
 import RestoreHint from '@/components/BackupFolder/RestoreHint'
 import UndoToast from '@/components/UndoToast'
 import { getPronunciationText } from '@/components/WordPronunciationIcon'
+import { Button } from '@/components/ui/button'
 import { useFadeOnChange } from '@/components/ui/motion'
-import { OUTLINE_BUTTON } from '@/components/ui/styles'
 import { useActionHotkey, useHoldHotkey } from '@/hooks/useActionHotkey'
 import { useNeedsKeyboard } from '@/hooks/useNeedsKeyboard'
 import { usePreloadPronunciationSound } from '@/hooks/usePronunciation'
 import { useStableCallback } from '@/hooks/useStableCallback'
-import { activeDictationConfigAtom, currentDictInfoAtom, isShowExampleAtom, isShowPrevAndNextWordAtom, loopWordConfigAtom } from '@/store'
+import {
+  activeDictationConfigAtom,
+  currentDictInfoAtom,
+  isShowAnswerOnHoverAtom,
+  isShowExampleAtom,
+  isShowPrevAndNextWordAtom,
+  loopWordConfigAtom,
+} from '@/store'
 import type { Word } from '@/typings'
 import { isControlChosenByKeyboard } from '@/utils/hotkeys'
 import { usesTextArea } from '@/utils/inputMethod'
 import { useAtom, useAtomValue } from 'jotai'
-import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type WordPanelProps = {
@@ -116,8 +123,27 @@ function WordPanel({ skippedCount }: WordPanelProps) {
     setIsHoveringTranslation(checked)
   }, [])
 
+  // The key shows all there is about the word: the answer, the meaning and how the word is used. That is for the word it was
+  // pressed for. When it is still held after the last letter, the next word keeps its sentence and its notes to itself.
+  const isHeldRef = useRef(false)
+  const [peekedWord, setPeekedWord] = useState<Word>()
+  const handlePeek = useStableCallback((isHeld: boolean) => {
+    setIsHoveringTranslation(isHeld)
+    // A held key repeats.
+    if (isHeld === isHeldRef.current) return
+    isHeldRef.current = isHeld
+    setPeekedWord(isHeld ? currentWord : undefined)
+  })
+  const isShowAnswerOnHover = useAtomValue(isShowAnswerOnHoverAtom)
+  const isPeeking = peekedWord !== undefined && peekedWord === currentWord && (!isDictation || isShowAnswerOnHover)
+
+  // The pointer can rest on the hint while the user types on. The next word must not come with its notes, or give itself away.
+  const [isOnHint, setIsOnHint] = useState(false)
+  useEffect(() => setIsOnHint(false), [currentWord, isDictation])
+  const isLooking = isPeeking || (isOnHint && !isDictation)
+
   // In dictation, the answer can be shown before the first key too.
-  useHoldHotkey('peek', handleShowTranslation, () => isTyping || (isDictation && !isControlChosenByKeyboard()))
+  useHoldHotkey('peek', handlePeek, () => isTyping || (isDictation && !isControlChosenByKeyboard()))
 
   const shouldShowTranslation = useMemo(() => {
     return isShowTranslation || isTransVisible
@@ -125,7 +151,7 @@ function WordPanel({ skippedCount }: WordPanelProps) {
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center">
-      <div ref={neighboursRef} className="flex h-20 w-full shrink-0 grow-0 justify-between pl-16 pr-6 pt-5 lg:pl-24 lg:pr-10">
+      <div ref={neighboursRef} className="flex h-20 w-full shrink-0 grow-0 justify-between pt-5 pr-6 pl-16 lg:pr-10 lg:pl-24">
         {isShowPrevAndNextWord && isTyping && (
           <>
             <PrevAndNextWord type="prev" />
@@ -133,15 +159,15 @@ function WordPanel({ skippedCount }: WordPanelProps) {
           </>
         )}
       </div>
-      <div className="flex w-full flex-grow flex-col items-center justify-center">
+      <div className="flex w-full grow flex-col items-center justify-center">
         {isWaitingForKeyboard && <KeyboardNotice onBrowse={canBrowse ? onBrowse : undefined} />}
         {currentWord && (
           <div className={isWaitingForKeyboard ? 'hidden' : 'relative flex w-full justify-center'}>
             {!isTyping && (
               <div className="absolute flex h-full w-full justify-center">
-                <div className="z-10 flex w-full items-center bg-white/60 backdrop-blur-sm dark:bg-gray-900/60">
-                  <p className="w-full select-none text-center text-lg text-gray-600 dark:text-gray-200">
-                    {t(hasStarted ? 'practice.continue' : 'practice.start')}
+                <div className="z-10 flex w-full items-center bg-white/60 backdrop-blur-xs dark:bg-gray-900/60">
+                  <p className="w-full text-center text-lg text-secondary-foreground select-none">
+                    <span className="shiny-text">{t(hasStarted ? 'practice.continue' : 'practice.start')}</span>
                   </p>
                 </div>
               </div>
@@ -165,19 +191,21 @@ function WordPanel({ skippedCount }: WordPanelProps) {
                   word={currentWord}
                   words={words}
                   showTrans={shouldShowTranslation}
-                  isWordHidden={isDictation}
+                  isWordHidden={isDictation && !isPeeking}
                   onHide={hideExample}
+                  onLook={setIsOnHint}
                 />
               )}
+              <StudyNotesPeek word={currentWord} isOpen={isLooking} />
             </div>
           </div>
         )}
       </div>
       <div className="flex h-12 shrink-0 items-start justify-center gap-3">
         {isShowSkip && (
-          <button type="button" className={OUTLINE_BUTTON} onClick={() => dispatch({ type: TypingStateActionType.SKIP_WORD })}>
+          <Button type="button" variant="outline" onClick={() => dispatch({ type: TypingStateActionType.SKIP_WORD })}>
             {t('practice.skip')}
-          </button>
+          </Button>
         )}
         {/* The next word at the top can be long, so the notes for the start are down here. */}
         {index === 0 && !isShowSkip && !markedWord && !isExampleJustHidden && (
@@ -192,7 +220,7 @@ function WordPanel({ skippedCount }: WordPanelProps) {
           {isExampleJustHidden && <UndoToast text={t('example.hidden')} onUndo={() => toggleExample(true)} />}
         </div>
       </div>
-      <Progress className={`mb-6 mt-auto ${isTyping ? 'opacity-100' : 'opacity-0'}`} />
+      <Progress className={`mt-auto mb-6 ${isTyping ? 'opacity-100' : 'opacity-0'}`} />
     </div>
   )
 }

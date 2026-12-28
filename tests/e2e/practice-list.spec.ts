@@ -1,4 +1,4 @@
-import { expect, readWord, test } from './setup'
+import { expect, readWord, test, typeMistake } from './setup'
 import type { Page } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test('opens the list of the words in the chapter', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'CET-4 第 1 章' })).toBeVisible()
-  await expect(page.locator('#headlessui-portal-root').getByText('cancel', { exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('cancel', { exact: true })).toBeVisible()
 })
 
 test('closes the list', async ({ page }) => {
@@ -45,8 +45,7 @@ test('shows how far the chapter is and which letter went wrong', async ({ page }
   await expect(list(page).getByText('第 1 个，共 20 个', { exact: true })).toBeVisible()
   await closeList(page)
   await startTyping(page, 'cancel')
-  await page.keyboard.press('x')
-  await page.waitForTimeout(500)
+  await typeMistake(page, 'x')
   await typeWord(page, 'cancel')
   await typeWord(page, 'explosive')
   await page.getByRole('button', { name: '单词列表' }).click()
@@ -70,7 +69,7 @@ for (const delay of [70, 130, 200]) {
     await page.waitForTimeout(600)
     await page.getByRole('button', { name: '单词列表' }).click()
     await expect(row(page, 1)).toContainText('打错了第 3 个字母')
-    await expect(row(page, 1).locator('.text-red-600')).toHaveText(['n'])
+    await expect(row(page, 1).locator('.text-destructive')).toHaveText(['n'])
   })
 }
 
@@ -93,14 +92,13 @@ test('with mistakes that are corrected with Backspace, the letters after a mista
   await page.keyboard.type('cacel', { delay: 60 })
   await page.getByRole('button', { name: '单词列表' }).click()
   await expect(row(page, 1)).toContainText('打错了第 3 个字母')
-  await expect(row(page, 1).locator('.text-red-600')).toHaveText(['n'])
+  await expect(row(page, 1).locator('.text-destructive')).toHaveText(['n'])
 })
 
 test('the mistakes are still marked after a refresh', async ({ page }) => {
   await closeList(page)
   await startTyping(page, 'cancel')
-  await page.keyboard.press('x')
-  await page.waitForTimeout(500)
+  await typeMistake(page, 'x')
   await typeWord(page, 'cancel')
   await expect.poll(() => readWord(page)).toBe('explosive')
   await page.reload()
@@ -195,8 +193,7 @@ test('the mistakes of this practice do not count as earlier ones', async ({ page
   await page.reload()
   await startTyping(page, 'cancel')
   for (let i = 0; i < 3; i++) {
-    await page.keyboard.press('x')
-    await page.waitForTimeout(500)
+    await typeMistake(page, 'x')
     await page.keyboard.type('cancel', { delay: 40 })
     await page.waitForTimeout(300)
   }
@@ -410,4 +407,21 @@ test('a click before the service has turned a Japanese word down plays its romaj
   await expect.poll(readPlayed).toEqual(['れすとらん'])
   await page.waitForTimeout(500)
   expect(await readPlayed()).toEqual(['れすとらん'])
+})
+
+test('the list opens again while it is still leaving', async ({ page }) => {
+  await page.goto('/')
+  const opener = page.getByRole('button', { name: '单词列表' })
+  await expect(opener).toBeVisible()
+  const box = await opener.boundingBox()
+  if (!box) throw new Error('The button is not on show')
+  await opener.click()
+  await expect(list(page)).toHaveAttribute('data-state', 'open')
+  await page.waitForTimeout(400)
+  await page.keyboard.press('Escape')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(500)
+  await expect(list(page)).toHaveAttribute('data-state', 'open')
+  await page.keyboard.press('Escape')
+  await expect(list(page)).toHaveCount(0)
 })

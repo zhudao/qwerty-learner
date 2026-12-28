@@ -1,3 +1,4 @@
+import EntryDetail from './EntryDetail'
 import WordBookRow from './WordBookRow'
 import UndoToast from '@/components/UndoToast'
 import { usePageMemory, useScrollMemory } from '@/hooks/usePageMemory'
@@ -52,6 +53,8 @@ export default function EntryList({ name, entries, language, removeText, getRemo
     setRemoved({ name: entry.name, entries: await onRemove(entry) })
   }
 
+  const [opened, setOpened] = useState<IWordBookEntry | null>(null)
+
   const undo = async () => {
     if (!removed) return
     await onRestore(removed.entries)
@@ -67,17 +70,33 @@ export default function EntryList({ name, entries, language, removeText, getRemo
             key={`${language}-${page}`}
             ref={scrollRef}
             tabIndex={-1}
-            className="customized-scrollbar scroll-fade -mx-2.5 mt-5 flex-1 select-text overflow-y-auto pb-6 outline-none phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
+            className="customized-scrollbar scroll-fade -mx-2.5 mt-5 flex-1 overflow-y-auto pb-6 outline-hidden select-text phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
           >
             {pageEntries.map((entry) => (
-              <WordBookRow key={`${entry.name}-${entry.notation}`} entry={entry} removeText={removeText} onRemove={() => remove(entry)} />
+              <WordBookRow
+                key={`${entry.name}-${entry.notation}`}
+                entry={entry}
+                removeText={removeText}
+                onOpen={() => setOpened(entry)}
+                onRemove={() => remove(entry)}
+              />
             ))}
           </ul>
           {totalPages > 1 && <Pagination className="pt-2" page={page} setPage={setPage} totalPages={totalPages} />}
         </>
       )}
 
-      <div role="status" className="pointer-events-none absolute inset-x-0 bottom-14 flex justify-center">
+      <EntryDetail entry={opened} onClose={() => setOpened(null)} />
+
+      {/* On a phone, over the line of the main button, and of the buttons that turn the page. */}
+      <div
+        role="status"
+        className={`pointer-events-none absolute inset-x-0 bottom-14 flex justify-center ${
+          totalPages > 1
+            ? 'phone:bottom-[calc(141px+env(safe-area-inset-bottom))]'
+            : 'phone:bottom-[calc(89px+env(safe-area-inset-bottom))]'
+        }`}
+      >
         {removed && <UndoToast text={getRemovedText(removed.name)} onUndo={undo} />}
       </div>
     </>

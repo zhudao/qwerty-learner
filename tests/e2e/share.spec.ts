@@ -1,6 +1,6 @@
 import { pasteEntry, startPasted } from './paste-helpers'
 import type { Page } from './setup'
-import { expect, readWord, test } from './setup'
+import { expect, readWord, test, typeMistake } from './setup'
 import type { Download } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
@@ -79,8 +79,7 @@ async function finishChapter(page: Page) {
   while (!(await repeatButton.isVisible())) {
     const word = await readWord(page)
     if (isFirst) {
-      await page.keyboard.press('x')
-      await page.waitForTimeout(500)
+      await typeMistake(page, 'x')
       isFirst = false
     }
     await page.keyboard.type(word, { delay: 60 })
@@ -106,6 +105,8 @@ const typeArticle = async (page: Page, sentences: string[]) => {
 
 test.describe('after a chapter of words', () => {
   test('the picture shows the result of the chapter, in the style that the user chose last', async ({ page }) => {
+    // The numbers are there at once, instead of counting up.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await finishChapter(page)
     // The speed as the result screen shows it.
     const wpm = await page.evaluate(() => {

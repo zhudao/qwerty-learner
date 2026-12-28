@@ -3,6 +3,8 @@ import type { DictPractice } from './hooks/useDictPractices'
 import useOpenChapter from './hooks/useOpenChapter'
 import { getNeighbor } from './shelves'
 import { RowButton } from '@/components/phone/KeyRow'
+import { Button } from '@/components/ui/button'
+import { CARD_ON, FOCUS_RING } from '@/components/ui/styles'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { getDictionaryName } from '@/i18n/dictionary'
 import { idDictionaryMap } from '@/resources/dictionary'
@@ -26,7 +28,7 @@ export default function RecentDictionaries({ practices, currentDictId, onOpen }:
   return (
     <section
       aria-label={t('gallery.recent.label')}
-      className="mb-7 grid grid-cols-2 gap-3 phone:mb-5 phone:grid-cols-1 phone:gap-2 lg:grid-cols-3"
+      className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-3 phone:mb-5 phone:grid-cols-1 phone:gap-2"
     >
       {Array.from(practices)
         .slice(0, 3)
@@ -46,49 +48,41 @@ export default function RecentDictionaries({ practices, currentDictId, onOpen }:
           const action = next
             ? t(`gallery.next.${next.kind}`, { name: next.name })
             : startsAgain
-            ? t('gallery.startAgain')
-            : t('gallery.recent.continue')
+              ? t('gallery.startAgain')
+              : t('gallery.recent.continue')
           const label = next || startsAgain ? `${name} ${action}` : t('gallery.recent.continueName', { name })
 
           return (
             <div
               key={id}
-              className={`items-center rounded-lg border transition-colors ${position === 2 ? 'hidden lg:flex' : 'flex'} ${
+              className={`items-center rounded-lg border ${position === 2 ? 'hidden lg:flex' : 'flex'} ${
                 isCurrent
-                  ? 'border-indigo-300 bg-indigo-50 dark:border-indigo-500/60 dark:bg-indigo-500/20'
-                  : 'border-gray-200 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800'
+                  ? CARD_ON
+                  : 'border-border transition-colors hover:border-input hover:bg-accent has-[[data-open]:active]:bg-accent-press'
               }`}
             >
               <button
                 type="button"
+                data-open
                 onClick={() => onOpen(id)}
-                className="min-w-0 flex-1 rounded-lg py-3 pl-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className={`min-w-0 flex-1 rounded-lg py-3 pl-4 text-left ${FOCUS_RING}`}
               >
                 <span
-                  className="block truncate text-[15px] font-medium leading-5 text-gray-900 phone:line-clamp-2 phone:whitespace-normal phone:text-[17px] phone:leading-snug dark:text-gray-100"
+                  className="block truncate text-[15px] leading-5 font-medium text-foreground phone:line-clamp-2 phone:text-[17px] phone:leading-snug phone:whitespace-normal"
                   title={name}
                 >
                   {name}
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] tabular-nums leading-5 text-gray-500 dark:text-gray-300">{status}</span>
+                <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted-foreground tabular-nums">{status}</span>
               </button>
               {isPhone ? (
                 <RowButton isMain={isCurrent} label={label} className="mx-3 flex shrink-0" onClick={onContinue}>
                   {action}
                 </RowButton>
               ) : (
-                <button
-                  type="button"
-                  aria-label={label}
-                  onClick={onContinue}
-                  className={`mx-3 h-8 shrink-0 whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 ${
-                    isCurrent
-                      ? 'bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600'
-                  }`}
-                >
+                <Button type="button" variant={isCurrent ? 'default' : 'outline'} aria-label={label} className="mx-3" onClick={onContinue}>
                   {action}
-                </button>
+                </Button>
               )}
             </div>
           )

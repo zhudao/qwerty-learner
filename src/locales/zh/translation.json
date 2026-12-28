@@ -799,7 +799,7 @@
       "foreign": "单词",
       "translation": "释义",
       "language": "界面语言",
-      "theme": "主题"
+      "theme": "界面"
     },
     "open": "打开设置对话框",
     "tabs": {
@@ -946,8 +946,6 @@
     "detail": "接上外接键盘，按任意键就能开始。没有键盘的话，请在电脑上打开。",
     "detailWithScreen": "接上外接键盘，按任意键就能开始。没有键盘，就用屏幕上的键盘。",
     "onScreen": "用屏幕上的键盘打",
-    "wideTitle": "窗口太窄了",
-    "wideDetail": "把窗口拉宽，就能开始练习。",
     "browse": "先翻看单词",
     "copyLink": "复制链接，到电脑上打开",
     "copyShort": "复制链接",
@@ -1000,6 +998,7 @@
     }
   },
   "wordBook": {
+    "openWord": "查看 {{word}}",
     "title": "生词本",
     "open": "查看生词本",
     "add": "加入生词本",
@@ -1052,6 +1051,13 @@
     "hidden": "已隐藏例句，可以在「设置 - 练习」里重新打开",
     "ai": "AI 生成",
     "aiDetail": "这句话由 AI 生成，可能有错",
+    "notes": "用法",
+    "notesAi": "搭配和提示由 AI 生成，可能有错",
+    "notesEmpty": "这个词还没有搭配和提示",
+    "tipSpell": "拼写",
+    "tipDiff": "易混",
+    "tipSplit": "拆词",
+    "tipUse": "用法",
     "tatoeba": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR）",
     "tatoebaEdited": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR，有修改）"
   },
@@ -1391,6 +1397,7 @@
       "goOn": "继续练习",
       "placeholder": "按 {{key}} 粘贴，或直接输入英文。",
       "detail": "中文、网址、编号以及多余的换行会自动移除。",
+      "view": "显示哪一版",
       "views": {
         "text": "整理后",
         "original": "原文"
@@ -1549,6 +1556,9 @@
     "recordsHere": "这部手机上的记录",
     "saveImage": "保存图片",
     "saveOrShare": "保存或分享",
+    "drawingImage": "正在画图片…",
+    "shareAgain": "图片画好了，请再点一次。",
+    "pressImageInstead": "这里存不了。请长按大图，存到相册。",
     "pressImage": "也可以长按图片，存到相册。",
     "chapterSquares": "点小方块看这一章。",
     "keyboard": "键盘",

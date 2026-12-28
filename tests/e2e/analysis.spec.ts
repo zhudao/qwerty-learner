@@ -35,6 +35,9 @@ test('every word is a dot with its stage, and the stages can be told apart', asy
 
   await words.getByRole('button', { name: /在记/ }).click()
   await expect(words.getByRole('button', { name: /在记/ })).toHaveAttribute('aria-pressed', 'true')
+  // Its ground is a light one, not the color of the charts, which would hide the words on it.
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'))
+  expect(await words.evaluate((element) => getComputedStyle(element).getPropertyValue('--accent'))).toBe(accent)
 })
 
 test('with a few words, the charts that need more practice are left out', async ({ page }) => {
@@ -69,9 +72,9 @@ test('old and broken records do not stop the page', async ({ page }) => {
   await expect(page.getByText('NaN')).toHaveCount(0)
   expect(errors).toEqual([])
   // The first years can still be seen.
-  const range = group(page, 'practice').getByRole('group', { name: '时间范围' })
-  await range.getByRole('button').last().click()
-  await expect(range.getByRole('button').last()).toHaveAttribute('aria-pressed', 'true')
+  const range = group(page, 'practice').getByRole('radiogroup', { name: '时间范围' })
+  await range.getByRole('radio').last().click()
+  await expect(range.getByRole('radio').last()).toBeChecked()
   await expect(group(page, 'practice').getByRole('status')).toContainText('1 个单词')
 })
 
@@ -116,14 +119,11 @@ test('a few letters or one quick word do not decide what is worst or best', asyn
   await openWithRecords(
     page,
     [
-      ...Array.from(
-        { length: 40 },
-        (_, i): WordRecord => ({
-          word: 'cancel',
-          daysAgo: 35 - (i % 5) * 7,
-          ...(i < 4 ? { wrongCount: 1, mistakes: { 0: ['v'] } } : {}),
-        }),
-      ),
+      ...Array.from({ length: 40 }, (_, i): WordRecord => ({
+        word: 'cancel',
+        daysAgo: 35 - (i % 5) * 7,
+        ...(i < 4 ? { wrongCount: 1, mistakes: { 0: ['v'] } } : {}),
+      })),
       ...Array.from({ length: 40 }, (): WordRecord => ({ word: 'sadfghjkrtyuio', daysAgo: 7 })),
       { word: 'pop', daysAgo: 7, wrongCount: 1, mistakes: { 0: ['o'] } },
     ],
@@ -248,8 +248,11 @@ test('the keyboard marks the key that should have been pressed, by how often it 
     await keyboard.getByText('C', { exact: true }).hover()
     await expect(tip(page)).toContainText('打错 13.0%', { timeout: 500 })
   }).toPass()
-  await keyboard.getByRole('button', { name: '打得慢' }).click()
+  await keyboard.getByRole('radio', { name: '打得慢' }).click()
   await expect(keyboard.getByRole('heading', { name: /找得最慢/ })).toBeVisible()
+  // After a click, the arrow keys are for the page again.
+  await page.keyboard.press('ArrowDown')
+  await expect(keyboard.getByRole('radio', { name: '打得慢' })).toBeChecked()
 })
 
 test('words from dictation leave out the keys and fingers, and still count as words', async ({ page }) => {
@@ -386,14 +389,12 @@ test.describe('sentences', () => {
         ...words.map((word): SentenceRecord => ({ word, daysAgo: 5 })),
         ...words.slice(0, 9).map((word): SentenceRecord => ({ word, daysAgo: 5, mode: 'cloze' })),
         // Four of ten have a mistake, or a look at the word.
-        ...words.map(
-          (word, i): SentenceRecord => ({
-            word,
-            daysAgo: 4,
-            mode: 'translation',
-            mistakes: i < 3 ? [{ word, count: 1 }] : i === 3 ? [{ word, count: 0, isPeeked: true }] : [],
-          }),
-        ),
+        ...words.map((word, i): SentenceRecord => ({
+          word,
+          daysAgo: 4,
+          mode: 'translation',
+          mistakes: i < 3 ? [{ word, count: 1 }] : i === 3 ? [{ word, count: 0, isPeeked: true }] : [],
+        })),
       ],
     })
     const sentences = group(page, 'sentences')

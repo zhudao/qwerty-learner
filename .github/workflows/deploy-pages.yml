@@ -3,26 +3,35 @@ on:
   push:
     branches:
       - master
+# Two at the same time push to the same branch, and the one that comes second is refused.
+# While one runs, only the newest of the others waits.
+concurrency:
+  group: deploy-gh-pages
 env:
   REACT_APP_DEPLOY_ENV: pages
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [20]
     steps:
-      - uses: actions/checkout@v3
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
         with:
-          node-version: ${{ matrix.node-version }}
-      - name: Install Packages
-        run: yarn
+          # Not the commit that started this run. The runs can come in another order, and the last one must leave the newest site.
+          ref: master
+      - name: Find the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
       - name: Build page
         run: yarn build
       - name: Deploy to gh-pages
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.ACTIONS_DEPLOY_KEY }}
           publish_dir: ./build
+          full_commit_message: 'deploy: ${{ steps.commit.outputs.sha }}'

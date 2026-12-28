@@ -12,7 +12,7 @@ import {
   swipe,
   typePhoneWord,
 } from './phone-helpers'
-import { type Locator, expect, test } from './setup'
+import { type Browser, type Locator, type Page, expect, test } from './setup'
 
 test.use(PHONE_OPTIONS)
 
@@ -32,6 +32,16 @@ test('from CET-4 to the first word of a primary school book', async ({ page }) =
   await expectToFitPhone(page)
   await page.getByRole('dialog').getByRole('button', { name: '开始练习' }).tap()
   await typePhoneWord(page, 'name')
+})
+
+// No browser on a computer does what an iPhone does here: it cuts off every window over the page, and only the page is left.
+test('the body does not cut off what lies over the page', async ({ page }) => {
+  await openWords(page, ['cancel'])
+  await page.getByRole('button', { name: '菜单' }).tap()
+  await expect(page.getByRole('dialog').getByRole('button', { name: '全部设置' })).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('visible')
+  // An iPhone shows a ring around a button that gets the focus by itself.
+  await expect(page.locator('[role=dialog].sheet')).toBeFocused()
 })
 
 test('the dictionaries stand one below the other, and the search stays over a turn of the phone', async ({ page }) => {
@@ -62,10 +72,8 @@ test('the dictionaries stand one below the other, and the search stays over a tu
 
 test('the dictionaries of the introduction open the real ones', async ({ page }) => {
   await emulatePhone(page)
-  await page.goto('/mobile')
-  await page.getByRole('link', { name: '搜索 人教版三年级' }).click()
-  await expect(page.getByRole('searchbox')).toHaveValue('人教版三年级')
-  await page.goBack()
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('人教版三年级')
   await page.getByRole('link', { name: '人教版 新教材 三上' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '开始练习' }).click()
   await typePhoneWord(page, 'name')
@@ -111,6 +119,28 @@ test('the error book has a word in each row, and leads to its practice on the ph
   await typePhoneWord(page, 'explosive')
 })
 
+test('what takes a deletion back leaves the buttons below it free', async ({ page }) => {
+  await emulatePhone(page)
+  await setBefore(page, { hasStartedOnPhone: true })
+  const words = Array.from({ length: 22 }, (_, index) => `word${String.fromCharCode(97 + index)}`)
+  await openWithRecords(
+    page,
+    words.map((word) => ({ word, daysAgo: 1, wrongCount: 1 })),
+  )
+  await page.goto('/error-book')
+  const undo = page.getByRole('status').filter({ hasText: '撤销' }).locator('> div')
+  const readGap = async (name: string) => {
+    const [bar, button] = [await undo.boundingBox(), await page.getByRole('button', { name }).boundingBox()]
+    return bar && button ? button.y - bar.y - bar.height : NaN
+  }
+  // The first page of two, and then the only one.
+  for (const name of ['下一页', '开始练习']) {
+    await page.getByRole('button', { name: /^删除/ }).first().tap()
+    await expect(undo).toBeVisible()
+    await expect.poll(() => readGap(name)).toBeGreaterThanOrEqual(12)
+  }
+})
+
 const heightOf = async (button: Locator) => (await button.boundingBox())?.height
 
 test('a dictionary is a sheet with its chapters, which a finger closes', async ({ page }) => {
@@ -131,7 +161,8 @@ test('a dictionary is a sheet with its chapters, which a finger closes', async (
   await expect(chapters).toHaveCount(6)
   const boxes = await chapters.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect))
   expect(boxes.map(({ top }) => top === boxes[0].top)).toEqual([true, true, true, true, true, false])
-  for (const { height } of boxes) expect(height).toBeGreaterThanOrEqual(44)
+  // While the sheet moves, the browser can say 43.99997.
+  for (const { height } of boxes) expect(height).toBeGreaterThan(43.99)
 
   // The tabs stay under the finger, also when there is little in the next one.
   const mistakes = dialog.getByRole('button', { name: '错题', exact: true })
@@ -157,12 +188,13 @@ test('a dictionary is a sheet with its chapters, which a finger closes', async (
 
 test('a chapter in the sheet of a dictionary starts its practice', async ({ page }) => {
   await openWords(page, ['cancel'])
-  await page.goto('/gallery?dict=cet4')
+  await page.goto('/gallery')
   await page.getByRole('button', { name: /^CET-4 .*词/ }).tap()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^第 3 章/ })
-    .tap()
+  const chapter = page.getByRole('dialog').getByRole('button', { name: /^第 3 章/ })
+  await expect(chapter).toBeVisible()
+  // It is right where the dictionary was. So soon, another tap would count as the second one of the same finger.
+  await page.waitForTimeout(400)
+  await chapter.tap()
   await expect(page.getByRole('button', { name: /^CET-4 第 3 章/ })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
@@ -302,23 +334,142 @@ test('the share picture can be saved on a phone', async ({ page }) => {
   await expect(page).toHaveURL(/\/analysis$/)
 })
 
-test('an iPhone hands the share picture to its apps', async ({ browser }) => {
-  const context = await browser.newContext({ ...PHONE_OPTIONS, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)' })
+/** An iPhone whose list of apps does what `share` says. The number of times it was asked for is the title of the page. */
+async function openShareOnIPhone(
+  browser: Browser,
+  share: 'works' | 'is late once' | 'is always late' | 'is open for a while' | 'fails',
+  viewport = PHONE,
+) {
+  const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)'
+  const context = await browser.newContext({ ...PHONE_OPTIONS, viewport, userAgent })
   const page = await context.newPage()
   await emulatePhone(page)
   await setBefore(page, { hasStartedOnPhone: true })
-  await page.addInitScript(() => {
+  await page.addInitScript((share) => {
+    let count = 0
     navigator.canShare = () => true
     navigator.share = async (data) => {
-      document.title = `${data?.files?.[0].type} ${data?.files?.[0].name}`
+      count += 1
+      document.title = `${count} ${data?.files?.[0].type} ${data?.files?.[0].name}`
+      if (share === 'is always late' || (share === 'is late once' && count === 1)) throw new DOMException('', 'NotAllowedError')
+      if (share === 'is open for a while') {
+        if (count > 1) throw new DOMException('', 'InvalidStateError')
+        await new Promise((resolve) => setTimeout(resolve, 5000))
+      }
+      // Some browsers inside other apps say at once that the user has closed it.
+      if (share === 'fails') throw new DOMException('', 'AbortError')
     }
+  }, share)
+  return { context, page }
+}
+
+/** The picture waits for the font of its numbers until this is called. */
+async function holdPicture(page: Page) {
+  let letGo: () => void = () => undefined
+  const isLetGo = new Promise<void>((resolve) => (letGo = resolve))
+  await page.route(/share-number[^/]*\.woff2$/, async (route) => {
+    await isLetGo
+    await route.continue()
   })
+  return () => letGo()
+}
+
+test('an iPhone hands the share picture to its apps', async ({ browser }) => {
+  const { context, page } = await openShareOnIPhone(browser, 'works')
   await openWithRecords(page, typed(true))
   await page.getByRole('button', { name: '分享', exact: true }).tap()
   await page.getByRole('button', { name: '保存或分享' }).tap()
-  await expect(page).toHaveTitle(/^image\/png .+\.png$/)
+  await expect(page).toHaveTitle(/^1 image\/png .+\.png$/)
   await context.close()
 })
+
+test('a tap before the share picture is drawn is not lost', async ({ browser }) => {
+  const { context, page } = await openShareOnIPhone(browser, 'works')
+  const letGo = await holdPicture(page)
+  await openWithRecords(page, typed(true))
+  await page.getByRole('button', { name: '分享', exact: true }).tap()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '保存或分享' }).tap()
+  await expect(dialog.getByRole('button', { name: '正在画图片…' })).toBeVisible()
+  letGo()
+  await expect(page).toHaveTitle(/^1 image\/png .+\.png$/)
+  await expect(dialog.getByRole('button', { name: '保存或分享' })).toBeVisible()
+  await context.close()
+})
+
+for (const [share, shown] of [
+  ['is late once', '也可以长按图片，存到相册。'],
+  ['is always late', '这里存不了。请长按大图，存到相册。'],
+] as const) {
+  test(`an iPhone asks for another tap when the first one had to wait, and its list of apps ${share}`, async ({ browser }) => {
+    const { context, page } = await openShareOnIPhone(browser, share)
+    const letGo = await holdPicture(page)
+    await openWithRecords(page, typed(true))
+    await page.getByRole('button', { name: '分享', exact: true }).tap()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: '保存或分享' }).tap()
+    await expect(dialog.getByRole('button', { name: '正在画图片…' })).toBeVisible()
+    letGo()
+    await expect(dialog.getByText('图片画好了，请再点一次。')).toBeInViewport()
+    await dialog.getByRole('button', { name: '保存或分享' }).tap()
+    await expect(page).toHaveTitle(/^2 /)
+    // It does not ask for one tap after the other.
+    await expect(dialog.getByText(shown)).toBeInViewport()
+    await context.close()
+  })
+}
+
+test('two quick taps open the list of apps once, and nothing says that it did not work', async ({ browser }) => {
+  const { context, page } = await openShareOnIPhone(browser, 'is open for a while')
+  await openWithRecords(page, typed(true))
+  await page.getByRole('button', { name: '分享', exact: true }).tap()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('img', { name: /^分享图/ })).toBeVisible()
+  await dialog.getByRole('button', { name: '保存或分享' }).tap()
+  await dialog.getByRole('button', { name: '保存或分享' }).tap()
+  await expect(page).toHaveTitle(/^2 /)
+  await expect(dialog.getByText('也可以长按图片，存到相册。')).toBeVisible()
+  await context.close()
+})
+
+test('an iPhone without its list of apps says how to keep the picture', async ({ browser }) => {
+  const { context, page } = await openShareOnIPhone(browser, 'fails')
+  let hasDownload = false
+  page.on('download', () => (hasDownload = true))
+  await openWithRecords(page, typed(true))
+  await page.getByRole('button', { name: '分享', exact: true }).tap()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '保存或分享' }).tap()
+  await expect(dialog.getByText('这里存不了。请长按大图，存到相册。')).toBeInViewport()
+  expect(hasDownload).toBe(false)
+  await context.close()
+})
+
+// A closed iPhone Duo, a small iPhone and the smallest one, all on their side.
+for (const [width, height] of [
+  [594, 368],
+  [667, 331],
+  [568, 300],
+]) {
+  test(`the share picture and its buttons are in view on a phone of ${width} by ${height}`, async ({ browser }) => {
+    const { context, page } = await openShareOnIPhone(browser, 'works', { width, height })
+    await openWithRecords(page, typed(true))
+    await page.getByRole('button', { name: '分享', exact: true }).tap()
+    const dialog = page.getByRole('dialog')
+    const picture = dialog.getByRole('img', { name: /^分享图/ })
+    await expect(picture).toBeInViewport({ ratio: 0.99 })
+    // All of the small ones next to it can be seen as well.
+    const row = dialog.getByRole('group')
+    expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(dialog.getByRole('button', { name: '保存或分享' })).toBeInViewport({ ratio: 0.99 })
+    await dialog.getByRole('button', { name: '保存或分享' }).tap()
+    await expect(page).toHaveTitle(/^1 /)
+    // Nothing lies over it.
+    await dialog.getByRole('button', { name: '关闭对话框' }).tap()
+    await expect(dialog).toBeHidden()
+    await context.close()
+  })
+}
 
 test('the speed only compares weeks of the same device', async ({ page }) => {
   await emulatePhone(page)

@@ -9,10 +9,11 @@ import VoiceNotice from './components/VoiceNotice'
 import { useSentencePage } from './useSentencePage'
 import Header from '@/components/Header'
 import Layout from '@/components/Layout'
+import { LoadingUI } from '@/components/Loading'
 import PageContent from '@/components/PageContent'
 import { EmptyMessage } from '@/components/PageFrame'
 import PracticeSidebar from '@/components/PracticeSidebar'
-import { OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/ui/styles'
+import { Button } from '@/components/ui/button'
 import { useNeedsKeyboard } from '@/hooks/useNeedsKeyboard'
 import { getDictionaryName } from '@/i18n/dictionary'
 import BrandMenu from '@/pages/Typing/components/BrandMenu'
@@ -56,11 +57,11 @@ export default function SentencePage() {
         <PageContent className="flex min-h-0 w-full flex-1 flex-col items-center" isReady={!page.isLoading || needsKeyboard}>
           {page.hasFailed ? (
             <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-2 pb-16 text-center">
-              <p className="text-lg font-medium text-gray-700 dark:text-gray-200">{t('sentence.loadFailed')}</p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{t('practice.loadFailedDetail')}</p>
-              <button type="button" className={`mt-2 ${PRIMARY_BUTTON}`} onClick={page.reload}>
+              <p className="text-lg font-medium text-secondary-foreground">{t('sentence.loadFailed')}</p>
+              <p className="text-sm text-muted-foreground">{t('practice.loadFailedDetail')}</p>
+              <Button type="button" className="mt-2" onClick={page.reload}>
                 {t('common.retry')}
-              </button>
+              </Button>
             </div>
           ) : isEmpty || isFinished ? (
             <div className="flex flex-1 flex-col items-center justify-center pb-16">
@@ -71,12 +72,12 @@ export default function SentencePage() {
                 />
               </div>
               <div className="-mt-10 flex gap-3">
-                <button type="button" className={PRIMARY_BUTTON} onClick={page.openGallery}>
+                <Button type="button" onClick={page.openGallery}>
                   {t('sentence.chooseDictionary')}
-                </button>
-                <button type="button" className={OUTLINE_BUTTON} onClick={() => (isEmpty ? page.openDict('cet4') : goToGroup(0))}>
+                </Button>
+                <Button type="button" variant="outline" onClick={() => (isEmpty ? page.openDict('cet4') : goToGroup(0))}>
                   {t(isEmpty ? 'sentence.openDefault' : 'sentence.result.restart')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : needsKeyboard ? (
@@ -119,10 +120,7 @@ export default function SentencePage() {
 function Loading() {
   return (
     <div className="flex flex-1 items-center">
-      <div
-        role="status"
-        className="h-8 w-8 animate-spin rounded-full border-4 border-solid border-indigo-400 border-r-transparent motion-reduce:animate-[spin_1.5s_linear_infinite]"
-      />
+      <LoadingUI />
     </div>
   )
 }

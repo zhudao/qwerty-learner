@@ -27,15 +27,16 @@ import {
   touchKey,
   touchKeys,
   typePhoneWord,
+  waitForResults,
 } from './phone-helpers'
-import { type Page, expect, test } from './setup'
+import { type Page, expect, readWord, test } from './setup'
 
 test.use(PHONE_OPTIONS)
 
 test('a new visitor types the first word after one tap', async ({ page }) => {
   await emulatePhone(page)
   await page.goto('/')
-  await expect(page).toHaveURL(/\/mobile$/)
+  await expect(page).toHaveURL(/\/about\/$/)
   await page.getByRole('main').getByRole('link', { name: '开始练习' }).first().click()
   await typePhoneWord(page, 'cancel')
   await expect.poll(() => readPhoneWord(page)).toBe('explosive')
@@ -45,7 +46,7 @@ test('a new visitor types the first word after one tap', async ({ page }) => {
   await expect.poll(() => readPhoneWord(page)).toBe('explosive')
   await openMenu(page)
   await page.getByRole('button', { name: '关于', exact: true }).click()
-  await expect(page).toHaveURL(/\/about$/)
+  await expect(page).toHaveURL(/\/about\/$/)
   await page.goBack()
   await expect.poll(() => readPhoneWord(page)).toBe('explosive')
 })
@@ -424,6 +425,91 @@ test('a sheet follows the finger down and closes, but not from the middle of its
   await expect(page.getByTestId('phone-word')).toBeVisible()
 })
 
+test('a word can go on while a sheet is still leaving', async ({ page }) => {
+  await openWords(page, ['cancel', 'remote', 'govern', 'silly'])
+  // The keys have no name for a test while a sheet is open.
+  const places = new Map<string, { x: number; y: number }>()
+  for (const letter of 'canelrmotgv') {
+    const box = await getKey(page, letter).boundingBox()
+    if (box) places.set(letter, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  }
+  const dialog = page.getByRole('dialog')
+  for (const [close, word, next] of [
+    ['swipe', 'cancel', 'remote'],
+    ['button', 'remote', 'govern'],
+  ]) {
+    await expect.poll(() => readPhoneWord(page)).toBe(word)
+    await openMenu(page)
+    await expect(dialog).toBeVisible()
+    await page.waitForTimeout(400)
+    await expect(dialog).toBeVisible()
+    const title = dialog.getByRole('heading').first()
+    if (close === 'button') await dialog.getByRole('button', { name: '关闭', exact: true }).tap()
+    else await swipe(page, { x: 180, y: ((await title.boundingBox())?.y ?? 0) + 10 }, 250, title)
+    for (const letter of word) {
+      const place = places.get(letter)
+      if (place) await page.touchscreen.tap(place.x, place.y)
+    }
+    await expect.poll(() => readPhoneWord(page)).toBe(next)
+  }
+})
+
+for (const shade of ['with its shade', 'after its shade']) {
+  test(`a sheet that is still leaving can open again: ${shade}`, async ({ page }) => {
+    await openWords(page, ['cancel', 'remote'])
+    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+    // A busy phone, on which the sheet takes its time.
+    const shadeTime = shade === 'after its shade' ? '1ms' : '2s'
+    await page.addStyleTag({
+      content: `[data-state="closed"] { animation-duration: 2s !important }
+        .window-overlay[data-state="closed"] { animation-duration: ${shadeTime} !important }`,
+    })
+    const menu = page.getByRole('button', { name: '菜单' })
+    const box = await menu.boundingBox()
+    if (!box) throw new Error('There is no menu')
+    const dialog = page.getByRole('dialog')
+    await menu.tap()
+    await expect(dialog).toBeVisible()
+    await page.waitForTimeout(400)
+    await dialog.getByRole('button', { name: '关闭', exact: true }).tap()
+    await expect(dialog).toHaveAttribute('data-state', 'closed')
+    if (shade === 'after its shade') await expect(page.locator('.window-overlay')).toHaveCount(0)
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(dialog).toHaveAttribute('data-state', 'open')
+    await page.waitForTimeout(600)
+    await expect(dialog).toHaveAttribute('data-state', 'open')
+    const sound = dialog.getByRole('switch', { name: '按键和提示音', exact: true })
+    await sound.tap()
+    await expect(sound).not.toBeChecked()
+    // A tap beside it closes it as always.
+    await page.touchscreen.tap(195, 20)
+    await expect(dialog).toHaveCount(0)
+  })
+}
+
+test('a sheet that was pulled down can open again before it is gone', async ({ page }) => {
+  await openWords(page, ['cancel', 'remote'])
+  await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+  await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 2s !important }' })
+  const menu = page.getByRole('button', { name: '菜单' })
+  const box = await menu.boundingBox()
+  if (!box) throw new Error('There is no menu')
+  const dialog = page.getByRole('dialog')
+  const title = dialog.getByRole('heading').first()
+  await menu.tap()
+  await expect(title).toBeVisible()
+  await page.waitForTimeout(400)
+  const { y } = (await title.boundingBox()) ?? { y: 0 }
+  await swipe(page, { x: 180, y: y + 10 }, 250, title)
+  await expect(dialog).toHaveAttribute('data-state', 'closed')
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(dialog).toHaveAttribute('data-state', 'open')
+  await expect.poll(async () => Math.round((await title.boundingBox())?.y ?? 0)).toBe(Math.round(y))
+  const sound = dialog.getByRole('switch', { name: '按键和提示音', exact: true })
+  await sound.tap()
+  await expect(sound).not.toBeChecked()
+})
+
 test('a second tap on a chapter does not reach the one that slides past', async ({ page }) => {
   await emulatePhone(page)
   await setBefore(page, { hasStartedOnPhone: true })
@@ -611,14 +697,14 @@ test('the results lead on: from memory, only the missed words, again and to the 
     await expect(results.getByRole('button', { name })).toBeInViewport()
 
   // A thumb that was still typing does not choose anything.
-  await page.waitForTimeout(600)
+  await waitForResults(page)
   await results.getByRole('button', { name: '默写本章' }).click()
   await expect.poll(() => readPhoneWord(page)).toBe('______')
   await touchKeys(page, 'cancel')
   await touchKeys(page, 'remotq')
   // From memory, a wrong letter starts the word over.
   await touchKeys(page, 'remote')
-  await page.waitForTimeout(600)
+  await waitForResults(page)
   await results.getByRole('button', { name: '再练这 1 个词' }).click()
   await expect(results).toBeHidden()
   await touchKeys(page, 'remote')
@@ -676,6 +762,178 @@ test('the sounds of the keys and the results are one switch in the menu, which i
   await expect(both).not.toBeChecked()
   const isOpen = (key: string) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').isOpen, key)
   expect([await isOpen('keySoundsConfig'), await isOpen('hintSoundsConfig')]).toEqual([false, false])
+})
+
+/**
+ * An iPhone that stops the sound of a page while another app is in front. What it has stopped never sounds again. All contexts
+ * of the page share one output, so a new one says that it runs but stands still until everything that was stopped is closed.
+ */
+async function useStoppableSound(page: Page, startTime = 0) {
+  await page.addInitScript((startTime) => {
+    const seen = new Set<BaseAudioContext>()
+    /** When it was asked to start. It has done so `startTime` later. */
+    const asked = new Map<BaseAudioContext, number>()
+    const hasStarted = (context: BaseAudioContext) => performance.now() - (asked.get(context) ?? performance.now()) >= startTime
+    const stopped = new Map<BaseAudioContext, { state: string; time: number }>()
+    const closed = new Set<BaseAudioContext>()
+    const hasOutput = () => [...stopped.keys()].every((context) => closed.has(context))
+    const counts = { heard: 0 }
+    const prototype = BaseAudioContext.prototype
+    const createGain = prototype.createGain
+    prototype.createGain = function () {
+      seen.add(this)
+      return createGain.call(this)
+    }
+    Object.defineProperty(prototype, 'state', {
+      get(this: BaseAudioContext) {
+        if (closed.has(this)) return 'closed'
+        return stopped.get(this)?.state ?? (hasStarted(this) ? 'running' : 'suspended')
+      },
+    })
+    Object.defineProperty(prototype, 'currentTime', {
+      get(this: BaseAudioContext) {
+        return stopped.get(this)?.time ?? (hasStarted(this) && hasOutput() ? performance.now() / 1000 : 0)
+      },
+    })
+    const { resume } = AudioContext.prototype
+    AudioContext.prototype.resume = function () {
+      if (stopped.has(this)) return new Promise(() => undefined)
+      if (!asked.has(this)) asked.set(this, performance.now())
+      // A computer without speakers can leave the real answer open.
+      resume.call(this).catch(() => undefined)
+      const rest = startTime - (performance.now() - (asked.get(this) ?? 0))
+      return new Promise((resolve) => setTimeout(resolve, Math.max(0, rest)))
+    }
+    const { close } = AudioContext.prototype
+    AudioContext.prototype.close = function () {
+      closed.add(this)
+      return close.call(this)
+    }
+    const { start } = AudioBufferSourceNode.prototype
+    AudioBufferSourceNode.prototype.start = function (...times) {
+      const { context } = this
+      // One without a length only asks whether there can be sound. A computer without speakers never answers.
+      if ((this.buffer?.length ?? 0) <= 1) return void setTimeout(() => this.dispatchEvent(new Event('ended')))
+      const canSound = !stopped.has(context) && !closed.has(context) && hasStarted(context) && hasOutput()
+      if (canSound) counts.heard += 1
+      return start.apply(this, times)
+    }
+    const stop = (state: string) => seen.forEach((context) => stopped.set(context, { state, time: performance.now() / 1000 }))
+    Object.assign(window, { __sound: { counts, stop } })
+  }, startTime)
+  type Sound = { __sound: { counts: { heard: number }; stop: (state: string) => void } }
+  return {
+    countHeard: () => page.evaluate(() => (window as unknown as Sound).__sound.counts.heard),
+    stop: (state: string) => page.evaluate((state) => (window as unknown as Sound).__sound.stop(state), state),
+  }
+}
+
+const setHidden = (page: Page, isHidden: boolean) =>
+  page.evaluate((isHidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => isHidden })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (isHidden ? 'hidden' : 'visible') })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, isHidden)
+
+for (const [name, state, isHidden] of [
+  ['another app stopped them', 'interrupted', true],
+  ['another app stopped them, although the phone says that they run', 'running', true],
+  ['something stopped them in front of the page', 'running', false],
+] as const) {
+  test(`the keys sound again after ${name}`, async ({ page }) => {
+    const sound = await useStoppableSound(page)
+    await openWords(page, ['cancel', 'remote'])
+    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+    await page.waitForLoadState('networkidle')
+    await touchKey(page, 'c')
+    await expect.poll(sound.countHeard).toBeGreaterThan(0)
+    if (isHidden) await setHidden(page, true)
+    await sound.stop(state)
+    if (isHidden) await setHidden(page, false)
+    // The pause between two letters, which the clock of the sound can be compared over.
+    await page.waitForTimeout(400)
+    const before = await sound.countHeard()
+    await touchKey(page, 'a')
+    await page.waitForTimeout(400)
+    await touchKey(page, 'n')
+    if (isHidden) return expect.poll(sound.countHeard).toBe(before + 2)
+    // On a busy computer the first sound of the new context can come too late to be played. The next keys have theirs.
+    const touchAndCount = async () => {
+      const heard = await sound.countHeard()
+      if (heard === before) await touchKey(page, 'n')
+      return heard
+    }
+    await expect.poll(touchAndCount, { intervals: [400] }).toBeGreaterThan(before)
+  })
+}
+
+test('the keys sound after every return', async ({ page }) => {
+  const sound = await useStoppableSound(page)
+  await openWords(page, ['responsibility', 'cancel'])
+  await expect.poll(() => readPhoneWord(page)).toBe('responsibility')
+  await page.waitForLoadState('networkidle')
+  await touchKey(page, 'r')
+  await expect.poll(sound.countHeard).toBe(1)
+  for (const letter of 'esp') {
+    await setHidden(page, true)
+    await sound.stop('interrupted')
+    await setHidden(page, false)
+    const before = await sound.countHeard()
+    await touchKey(page, letter)
+    await expect.poll(sound.countHeard).toBe(before + 1)
+  }
+})
+
+test('the keys still sound when the phone gets the page of a computer', async ({ page }) => {
+  const sound = await useStoppableSound(page)
+  await openWords(page, ['cancel', 'remote'])
+  await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+  await page.waitForLoadState('networkidle')
+  await touchKeys(page, 'ca')
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await expect(page.locator('html')).not.toHaveClass(/phone/)
+  await expect(page.getByRole('button', { name: '开始', exact: true })).toBeVisible()
+  await expect.poll(() => readWord(page)).not.toBe('')
+  // The page can be on show a moment before it listens to the keys.
+  await expect(async () => {
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: '暂停', exact: true })).toBeVisible({ timeout: 2000 })
+  }).toPass()
+  // That page only starts to load its sounds when it opens, so the first letter can be too early for them.
+  await page.keyboard.press('c')
+  await page.waitForTimeout(500)
+  const before = await sound.countHeard()
+  await page.keyboard.type('an', { delay: 150 })
+  await expect.poll(sound.countHeard).toBe(before + 2)
+})
+
+test('the keys sound as soon as a phone that takes its time has started the sound', async ({ page }) => {
+  const sound = await useStoppableSound(page, 1200)
+  await openWords(page, ['responsibility', 'cancel'])
+  await expect.poll(() => readPhoneWord(page)).toBe('responsibility')
+  await page.waitForLoadState('networkidle')
+  for (const letter of 'responsib') {
+    await touchKey(page, letter)
+    await page.waitForTimeout(200)
+  }
+  const before = await sound.countHeard()
+  expect(before).toBeGreaterThan(0)
+  await touchKeys(page, 'ili')
+  await expect.poll(sound.countHeard).toBe(before + 3)
+})
+
+test('the first sound that is tried in the settings can be heard, also when its file takes a while', async ({ page }) => {
+  const sound = await useStoppableSound(page)
+  await emulatePhone(page)
+  await setBefore(page, { hasStartedOnPhone: true })
+  await page.route(/key-sound\//, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await route.continue()
+  })
+  await page.goto('/settings')
+  await page.getByRole('button', { name: '按键音音色' }).tap()
+  await page.getByLabel('试听').nth(2).tap()
+  await expect.poll(sound.countHeard).toBe(1)
 })
 
 test('a tap in the place of the last one counts again as soon as another place was tapped', async ({ page }) => {
@@ -812,6 +1070,31 @@ test('the words of the chapter are in the menu, and stay a secret from memory', 
   await expect.poll(() => readPhoneWord(page)).toBe('______')
 })
 
+test('the back button closes a sheet that has just appeared', async ({ page }) => {
+  await openWords(page, ['cancel', 'remote'])
+  const address = page.url()
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          // In the same moment, before the browser has drawn the sheet.
+          new MutationObserver((_, observer) => {
+            if (!document.querySelector('[role="dialog"]')) return
+            observer.disconnect()
+            history.back()
+            resolve()
+          }).observe(document.body, { childList: true, subtree: true })
+          document.querySelector<HTMLElement>('button[aria-label="菜单"]')?.click()
+        }),
+    )
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(page.url()).toBe(address)
+    await expect(getKey(page, 'c')).toBeVisible()
+  }
+  await touchKeys(page, 'cancel')
+  await expect.poll(() => readPhoneWord(page)).toBe('remote')
+})
+
 test('the back button closes what is open, and nothing more', async ({ page }) => {
   await openWords(page, ['cancel', 'remote', 'govern'])
   await typePhoneWord(page, 'cancel')
@@ -931,8 +1214,8 @@ test('an empty phone goes on where the computer has stopped, and does not show t
   await computer.context().close()
 
   await emulatePhone(page)
-  await page.goto('/mobile')
-  await page.getByRole('button', { name: '导入备份' }).first().click()
+  await page.goto('/')
+  await page.getByRole('link', { name: '导入备份' }).click()
   await chooseBackup(page, backup)
   await expect(page.getByRole('checkbox', { name: '也换成备份里的设置' })).not.toBeChecked()
   await mergeButton(page).click()

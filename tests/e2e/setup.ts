@@ -9,12 +9,15 @@ const isLocal = ({ protocol, hostname }: URL) => !protocol.startsWith('http') ||
 
 /** Keeps the pages of a context off the internet, and tells `report` what the user would not see but should not happen. */
 async function guard(context: BrowserContext, report: (problem: string) => void) {
+  let lateSizes = 0
   context.on('weberror', (webError) => {
     const error = webError.error()
     const text = error.stack || error.message || 'without a message'
     // WebKit says this when the user leaves a page that still loads something: a sound of the keys, or a count for the statistics.
     const left = /^(?:Fetch API|XMLHttpRequest) cannot load (\S+) due to access control checks/.exec(text)
     if (left && (isLocal(new URL(left[1])) || STATISTICS.test(new URL(left[1]).hostname))) return
+    // One size that is told a frame later harms nobody. Sizes that keep changing each other say this in every frame.
+    if (text.includes('ResizeObserver loop') && (lateSizes += 1) <= 3) return
     report(`An error that nothing caught: ${text}`)
   })
   await context.route(
@@ -83,8 +86,6 @@ export const test = base.extend<Fixtures>({
         rate: 1,
       })
       store('wordDictationConfig', { isOpen: false, type: 'hideAll', openBy: 'auto' })
-      store('dismissStartCardDate', '2020-01-01T00:00:00.000Z')
-      store('hasSeenEnhancedPromotion', true)
 
       const plays: string[] = []
       ;(window as Window & { __pronPlays?: string[] }).__pronPlays = plays
@@ -110,9 +111,30 @@ export async function readWord(page: Page): Promise<string> {
   return page.evaluate(() => {
     return [...document.querySelectorAll('span.font-mono')]
       .filter((span) => Number.parseFloat(getComputedStyle(span).fontSize) >= 40)
-      .map((span) => (span.textContent === '\u2423' ? ' ' : span.textContent ?? ''))
+      .map((span) => (span.textContent === '\u2423' ? ' ' : (span.textContent ?? '')))
       .join('')
   })
+}
+
+/** Types a wrong letter, and waits until it is gone. Until then, the word takes no keys, however long a busy computer needs. */
+export async function typeMistake(page: Page, letter: string) {
+  // The letter is there for only 300 milliseconds, so the page itself has to look out for it.
+  const mistake = await page.evaluateHandle(() => {
+    const state = { isCleared: false }
+    let wasShown = false
+    const observer = new MutationObserver(() => {
+      const isShown = document.querySelector('[class*="_wrong_"]') !== null
+      if (wasShown && !isShown) {
+        state.isCleared = true
+        observer.disconnect()
+      }
+      wasShown ||= isShown
+    })
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    return state
+  })
+  await page.keyboard.press(letter)
+  await expect.poll(() => mistake.evaluate(({ isCleared }) => isCleared)).toBe(true)
 }
 
 /**

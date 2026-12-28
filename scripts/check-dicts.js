@@ -3,7 +3,27 @@
 const fs = require('fs')
 const path = require('path')
 const { listDictionaries, loadResource, readJson, readWords } = require('./dictionaries')
-const { LIBRARY, OTHER_MEANINGS, listEnglishDictionaries, meaningKey } = require('./examples')
+const {
+  CODE_LIBRARY,
+  DE_LIBRARY,
+  ID_LIBRARY,
+  JA_LIBRARY,
+  KK_LIBRARY,
+  LIBRARY,
+  NOTES,
+  OTHER_MEANINGS,
+  PHRASES,
+  codeWordKey,
+  jaWordKey,
+  listCodeDictionaries,
+  listEnglishDictionaries,
+  listGermanDictionaries,
+  listIndonesianDictionaries,
+  listJapaneseDictionaries,
+  listKazakhDictionaries,
+  listPhraseDictionaries,
+  meaningKey,
+} = require('./examples')
 
 const root = path.join(__dirname, '..')
 const entries = listDictionaries()
@@ -100,9 +120,11 @@ entries.forEach((entry) => {
 
 /** The meanings that the English dictionaries give each word. */
 const meanings = new Map()
-listEnglishDictionaries().forEach(({ url }) =>
-  readWords(url).forEach(({ name, trans }) => meanings.set(name, (meanings.get(name) ?? new Set()).add(meaningKey(trans)))),
-)
+entries
+  .filter(({ id, language }) => language === 'en' || id === 'coder')
+  .forEach(({ url }) =>
+    readWords(url).forEach(({ name, trans }) => meanings.set(name, (meanings.get(name) ?? new Set()).add(meaningKey(trans)))),
+  )
 
 /** Whether the sentence has the word, found as src/utils/exampleWord.ts finds it. */
 const hasWord = (sentence, form) => {
@@ -135,6 +157,31 @@ Object.entries(readJson(LIBRARY)).forEach(([name, example]) => {
   checkExample(position, name, example)
 })
 
+/** What kind of help a tip is. The app has a name for each of them. */
+const TIP_KINDS = new Set(['spell', 'diff', 'split', 'use'])
+
+const checkNoteFields = (position, { c, m, k, none }, requireContent) => {
+  const hasC = Array.isArray(c) && c.length > 0
+  const hasM = typeof m === 'string' && m.trim().length > 0
+  if (c !== undefined) {
+    if (!Array.isArray(c) || c.length === 0) errors.push(`${position} has an empty collocations list`)
+    else {
+      c.forEach((pair, idx) => {
+        if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') {
+          errors.push(`${position} collocation #${idx + 1} is malformed`)
+        } else if (!pair[0].trim() || !pair[1].trim()) {
+          errors.push(`${position} collocation #${idx + 1} has an empty field`)
+        }
+      })
+    }
+  }
+  if (m !== undefined && (typeof m !== 'string' || !m.trim())) errors.push(`${position} has an empty memory tip`)
+  if (k !== undefined && !TIP_KINDS.has(k)) errors.push(`${position} has an unknown kind of tip: ${k}`)
+  if (k !== undefined && !hasM) errors.push(`${position} has a kind, but no tip`)
+  if (none !== undefined && (typeof none !== 'string' || !none.trim())) errors.push(`${position} does not say why it has nothing`)
+  if (requireContent && !hasC && !hasM && !none) errors.push(`${position} has neither collocations nor a tip, and no reason for it`)
+}
+
 Object.entries(readJson(OTHER_MEANINGS)).forEach(([name, others]) => {
   const position = `the example of ${name} in ${OTHER_MEANINGS}`
   const keys = others.flatMap((other) => other.for.map(meaningKey))
@@ -145,8 +192,300 @@ Object.entries(readJson(OTHER_MEANINGS)).forEach(([name, others]) => {
       .filter((text) => !meanings.get(name)?.has(meaningKey(text)))
       .forEach((text) => errors.push(`${position} is for a meaning that no dictionary has: ${text}`))
     if (other.en || other.zh) checkExample(position, name, other)
+    checkNoteFields(position, other, false)
   })
 })
+
+/** Whether a sentence contains all parts of a phrase form (string or ordered string[]) at word/hyphen boundaries. */
+const hasPhraseForm = (sentence, form) => {
+  const isWordChar = (character) => character !== undefined && /[a-z-]/.test(character)
+  const parts = Array.isArray(form) ? form : [form]
+  if (parts.length === 0) return false
+  const lower = sentence.toLowerCase()
+  let from = 0
+  for (const rawPart of parts) {
+    if (typeof rawPart !== 'string' || !rawPart.trim() || rawPart !== rawPart.trim().toLowerCase()) return false
+    let at = lower.indexOf(rawPart, from)
+    while (at >= 0) {
+      const end = at + rawPart.length
+      if (!isWordChar(lower[at - 1]) && !isWordChar(lower[end])) {
+        from = end
+        break
+      }
+      at = lower.indexOf(rawPart, at + 1)
+    }
+    if (at < 0) return false
+  }
+  return true
+}
+
+const PHRASE_STOPWORDS = new Set([
+  'a',
+  'an',
+  'the',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'for',
+  'with',
+  'by',
+  'from',
+  'up',
+  'down',
+  'out',
+  'off',
+  'over',
+  'into',
+  'about',
+  'after',
+  'around',
+  'through',
+  'back',
+  'away',
+  'as',
+  'be',
+  'or',
+  'and',
+  'someone',
+  'something',
+  'your',
+])
+
+const checkPhraseExample = (position, name, { en, zh, form = name.toLowerCase() }) => {
+  if (!en || !zh) {
+    errors.push(`${position} is incomplete`)
+    return
+  }
+  if (!/^[ -~]+$/.test(en)) errors.push(`${position} has characters that are not on the keyboard`)
+  if (!/[\u4e00-\u9fff]/.test(zh)) errors.push(`${position} has no Chinese translation`)
+  if (typeof form === 'string' && form !== form.trim().toLowerCase()) errors.push(`${position} form must be trimmed lowercase`)
+  if (!hasPhraseForm(en, form)) errors.push(`${position} does not contain ${JSON.stringify(form)}`)
+  const phraseTokens = new Set(
+    name
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter((token) => token.length >= 2 && !PHRASE_STOPWORDS.has(token)),
+  )
+  if (zh.split(/[^A-Za-z]+/).some((part) => part && phraseTokens.has(part.toLowerCase()))) {
+    errors.push(`${position} gives the phrase away in its translation, which dictation shows`)
+  }
+}
+
+/** The meanings that the verified phrase-example dictionaries give each phrase. */
+const phraseMeanings = new Map()
+listPhraseDictionaries().forEach(({ url }) =>
+  readWords(url).forEach(({ name, trans }) => phraseMeanings.set(name, (phraseMeanings.get(name) ?? new Set()).add(meaningKey(trans)))),
+)
+
+Object.entries(readJson(PHRASES)).forEach(([name, entry]) => {
+  const position = `the phrase example of ${name} in ${PHRASES}`
+  if (!/\s/.test(name)) errors.push(`${position} must be a multi-word phrase (single words belong in ${LIBRARY})`)
+  if (!phraseMeanings.has(name)) errors.push(`${position} belongs to no verified phrase dictionary entry`)
+  if (!entry || typeof entry !== 'object') {
+    errors.push(`${position} is not an object`)
+    return
+  }
+  checkPhraseExample(position, name, entry)
+  if (entry.other !== undefined) {
+    if (!Array.isArray(entry.other) || entry.other.length === 0) {
+      errors.push(`${position} has an invalid other list`)
+    } else {
+      const keys = entry.other.flatMap((other) => other.for.map(meaningKey))
+      if (new Set(keys).size !== keys.length) errors.push(`${position} lists an override meaning twice`)
+      entry.other.forEach((other) => {
+        other.for
+          .filter((text) => !phraseMeanings.get(name)?.has(meaningKey(text)))
+          .forEach((text) => errors.push(`${position} override is for a meaning that no verified phrase dictionary has: ${text}`))
+        if (other.en || other.zh) checkPhraseExample(position, name, other)
+        checkNoteFields(position, other, false)
+      })
+    }
+  }
+})
+
+const KANA_2CHAR_VERBS = {
+  ある: ['ある', 'あり', 'あっ', 'あれ'],
+  なる: ['なる', 'なり', 'なっ', 'なれ'],
+  やる: ['やる', 'やり', 'やっ', 'やれ'],
+  する: ['する', 'し', 'すれ', 'せ'],
+  くる: ['くる', 'き', 'こ', 'くれ'],
+  いる: ['いる', 'い'],
+  はく: ['はく', 'はき', 'はい', 'はけ'],
+  がる: ['がる', 'がり', 'がっ', 'がれ'],
+  すく: ['すく', 'すき', 'すい', 'すけ'],
+  おる: ['おる', 'おり', 'おっ', 'おれ'],
+}
+
+/** Whether a Japanese sentence contains the target word (exact form or standard verb/adjective stem). */
+const jaHasWord = (sentence, notation) => {
+  if (!sentence || !notation) return false
+  const surf = notation
+    .replace(/[(（][^）)]*[)）]/g, '')
+    .replace(/[①②③④⑤⑥⑦⑧⑨⑩]/g, '')
+    .trim()
+  const rawParts = surf
+    .split(/[/／・,、\s-]+/)
+    .map((part) => part.replace(/^[～〜~・]+|[～〜~・]+$/g, ''))
+    .filter(Boolean)
+  const parts = rawParts.length > 1 ? rawParts.filter((part) => part !== 'する') : rawParts
+  const candidates = parts.length > 0 ? parts : rawParts
+
+  return candidates.some((part) => {
+    if (sentence.includes(part)) return true
+    if (part.endsWith('する') && part.length >= 3 && sentence.includes(part.slice(0, -2))) return true
+    if (Object.hasOwn(KANA_2CHAR_VERBS, part) && KANA_2CHAR_VERBS[part].some((form) => sentence.includes(form))) return true
+    const hasKanji = /[\u4e00-\u9fff々]/.test(part)
+    if (hasKanji) {
+      if (part.length >= 2 && /[\u3040-\u309f]$/.test(part)) {
+        if (sentence.includes(part.slice(0, -1))) return true
+        if (part.length >= 3 && /[\u3040-\u309f]{2}$/.test(part) && sentence.includes(part.slice(0, -2))) return true
+        const lead = part.match(/^[\u4e00-\u9fff々]+/)
+        if (lead && sentence.includes(lead[0])) return true
+      }
+      const kanjis = part.match(/[\u4e00-\u9fff々]+/g) ?? []
+      if (kanjis.some((chunk) => chunk.length >= 2 && sentence.includes(chunk))) return true
+      if (kanjis.length >= 2 && kanjis.every((chunk) => sentence.includes(chunk))) return true
+    } else if (part.length >= 3 && /[\u3040-\u309f]$/.test(part) && sentence.includes(part.slice(0, -1))) {
+      return true
+    }
+    return false
+  })
+}
+
+/** Valid "name\tnotation" keys and meaningKeys across all non-kana Japanese dictionaries. */
+const japaneseWordKeys = new Set()
+const japaneseWordMeanings = new Map()
+listJapaneseDictionaries().forEach(({ url }) =>
+  readWords(url).forEach((word) => {
+    if (word?.name && word?.notation) {
+      const key = jaWordKey(word)
+      japaneseWordKeys.add(key)
+      japaneseWordMeanings.set(key, (japaneseWordMeanings.get(key) ?? new Set()).add(meaningKey(word.trans)))
+    }
+  }),
+)
+
+const checkJapaneseEntry = (position, notation, entry) => {
+  const { ja, zh } = entry
+  if (typeof ja !== 'string' || !ja.trim() || typeof zh !== 'string' || !zh.trim()) {
+    errors.push(`${position} is incomplete`)
+  } else {
+    if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(ja)) errors.push(`${position} has no Japanese text`)
+    if (!/[\u4e00-\u9fff]/.test(zh)) errors.push(`${position} has no Chinese translation`)
+    if (!jaHasWord(ja, notation)) errors.push(`${position} does not contain ${notation}: ${ja}`)
+  }
+  checkNoteFields(position, entry, false)
+}
+
+Object.entries(readJson(JA_LIBRARY)).forEach(([key, entry]) => {
+  const position = `the Japanese example of ${key} in ${JA_LIBRARY}`
+  const tabAt = key.indexOf('\t')
+  if (tabAt <= 0 || tabAt === key.length - 1) {
+    errors.push(`${position} must use "name\\tnotation" as its key`)
+    return
+  }
+  if (!japaneseWordKeys.has(key)) errors.push(`${position} belongs to no Japanese dictionary entry`)
+  const notation = key.slice(tabAt + 1)
+  if (!entry || typeof entry !== 'object') {
+    errors.push(`${position} is not an object`)
+    return
+  }
+  checkJapaneseEntry(position, notation, entry)
+  if (entry.other !== undefined) {
+    if (!Array.isArray(entry.other) || entry.other.length === 0) {
+      errors.push(`${position} has an invalid other list`)
+    } else {
+      const mks = entry.other.flatMap((o) => o.for.map(meaningKey))
+      if (new Set(mks).size !== mks.length) errors.push(`${position} lists an override meaning twice`)
+      entry.other.forEach((other) => {
+        other.for
+          .filter((text) => !japaneseWordMeanings.get(key)?.has(meaningKey(text)))
+          .forEach((text) => errors.push(`${position} override is for a meaning that no Japanese dictionary has: ${text}`))
+        checkJapaneseEntry(position, notation, other)
+      })
+    }
+  }
+})
+
+/** Valid word names (exact-case and lowercased) across English and Coder dictionaries. */
+const noteWordExactNames = new Set()
+const noteWordNames = new Set()
+entries
+  .filter(({ id, language }) => language === 'en' || id === 'coder')
+  .forEach(({ url }) =>
+    readWords(url).forEach(({ name }) => {
+      if (typeof name === 'string' && name.trim()) {
+        const trimmed = name.trim()
+        noteWordExactNames.add(trimmed)
+        noteWordNames.add(trimmed.toLowerCase())
+      }
+    }),
+  )
+
+Object.entries(readJson(NOTES)).forEach(([key, note]) => {
+  const position = `the note of ${key} in ${NOTES}`
+  if (!key || key !== key.trim()) errors.push(`${position} key must be trimmed`)
+  else if (key !== key.toLowerCase() && !noteWordExactNames.has(key))
+    errors.push(`${position} mixed-case key must match an exact dictionary word name`)
+  else if (!noteWordNames.has(key.toLowerCase())) errors.push(`${position} belongs to no English or Coder dictionary word`)
+  if (!note || typeof note !== 'object') errors.push(`${position} is not an object`)
+  else checkNoteFields(position, note, true)
+})
+
+const checkSimpleLibrary = (relativePath, validKeys, label) => {
+  if (!fs.existsSync(path.join(root, relativePath))) return
+  Object.entries(readJson(relativePath)).forEach(([key, entry]) => {
+    const position = `the ${label} entry of ${key} in ${relativePath}`
+    if (!validKeys.has(key)) errors.push(`${position} belongs to no ${label} dictionary word`)
+    if (!entry || typeof entry !== 'object') {
+      errors.push(`${position} is not an object`)
+      return
+    }
+    const hasExample = entry.text !== undefined || entry.zh !== undefined
+    if (hasExample) {
+      if (typeof entry.text !== 'string' || !entry.text.trim() || typeof entry.zh !== 'string' || !entry.zh.trim()) {
+        errors.push(`${position} example is incomplete`)
+      } else if (!/[\u4e00-\u9fff]/.test(entry.zh)) {
+        errors.push(`${position} example has no Chinese translation`)
+      }
+    }
+    checkNoteFields(position, entry, !hasExample)
+  })
+}
+
+const codeWordKeys = new Set()
+listCodeDictionaries().forEach(({ id, url }) =>
+  readWords(url).forEach(({ name }) => {
+    if (typeof name === 'string' && name.trim()) codeWordKeys.add(codeWordKey(id, name))
+  }),
+)
+checkSimpleLibrary(CODE_LIBRARY, codeWordKeys, 'code')
+
+const deWordKeys = new Set()
+listGermanDictionaries().forEach(({ url }) =>
+  readWords(url).forEach(({ name }) => {
+    if (typeof name === 'string' && name.trim()) deWordKeys.add(name.trim())
+  }),
+)
+checkSimpleLibrary(DE_LIBRARY, deWordKeys, 'German')
+
+const idWordKeys = new Set()
+listIndonesianDictionaries().forEach(({ url }) =>
+  readWords(url).forEach(({ name }) => {
+    if (typeof name === 'string' && name.trim()) idWordKeys.add(name.trim())
+  }),
+)
+checkSimpleLibrary(ID_LIBRARY, idWordKeys, 'Indonesian')
+
+const kkWordKeys = new Set()
+listKazakhDictionaries().forEach(({ url }) =>
+  readWords(url).forEach(({ name }) => {
+    if (typeof name === 'string' && name.trim()) kkWordKeys.add(name.trim())
+  }),
+)
+checkSimpleLibrary(KK_LIBRARY, kkWordKeys, 'Kazakh')
 
 // Practice records find a corrected word under its new spelling. The old one must be gone, or its records would move too.
 Object.entries(loadResource('renamedWords.ts').renamedWords).forEach(([id, renames]) => {

@@ -248,6 +248,37 @@ test('a place that another tab saved is not lost', async ({ page, context }) => 
   expect(places.cet6.chapter).toBe(4)
 })
 
+test('a tab that only follows another one does not save its place', async ({ page, context }) => {
+  const other = await context.newPage()
+  await other.route('**/dict.youdao.com/**', (route) => route.abort())
+  // It would come a moment later, when the first tab can already have finished the chapter.
+  await other.addInitScript(() => {
+    const saved: string[] = []
+    Object.assign(window, { __saved: saved })
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+      if (key === 'chapterProgress' && value !== 'null') saved.push(value)
+      setItem.call(this, key, value)
+    }
+  })
+  const countSaved = () => other.evaluate(() => (window as Window & { __saved?: string[] }).__saved?.length)
+  await other.goto('/')
+  await expect.poll(() => readWord(other)).not.toBe('')
+
+  await page.bringToFront()
+  await page.goto('/')
+  const word = await typeWords(page, 3)
+  await expect.poll(() => readWord(other)).toBe(word)
+  await other.waitForTimeout(300)
+  expect(await countSaved()).toBe(0)
+
+  // Once the user types there, it does.
+  await page.close()
+  await typeWords(other, 1)
+  await expect.poll(countSaved).toBeGreaterThan(0)
+  expect((await readStorage(other, 'chapterProgress')).index).toBe(4)
+})
+
 test('a removed dictionary does not change the place in the one before the last word list', async ({ page }) => {
   await setStorage(page, {
     currentDict: 'removed-dictionary',
@@ -262,6 +293,40 @@ test('a removed dictionary does not change the place in the one before the last 
   await chapterButton(page, 2).click()
   await expect(page.getByRole('button', { name: '第 2 章' })).toBeVisible()
   expect((await readStorage(page, 'dictPlaces')).cet6.chapter).toBe(8)
+})
+
+test('someone who was in a dictionary that the site has removed goes on with CET-4', async ({ page }) => {
+  const progress = { dictId: 'IELTS-oral-900', chapter: 3, index: 5, order: [] }
+  await setStorage(page, {
+    currentDict: 'IELTS-oral-900',
+    currentChapter: 3,
+    chapterProgress: progress,
+    dictPlaces: { cet4: { chapter: 6, progress: null, leftAt: 5000 }, 'IELTS-oral-900': { chapter: 3, progress, leftAt: 6000 } },
+    sentenceDict: { dictId: 'code-review-github', wordDictId: 'IELTS-oral-900' },
+  })
+  await page.goto('/sentences')
+  await expect(page.getByText(/CET-4/).first()).toBeVisible()
+  await page.goto('/gallery')
+  await expect(page.getByRole('button', { name: /^CET-4 四级/ }).first()).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '第 7 章' })).toBeVisible()
+  await expect.poll(() => readWord(page)).not.toBe('')
+  expect(await readStorage(page, 'currentDict')).toBe('cet4')
+})
+
+test('a word list offers no way back to a removed dictionary', async ({ page }) => {
+  await setStorage(page, {
+    currentDict: 'word-book',
+    wordBookPractice: {
+      words: [
+        { name: 'cancel', trans: ['取消'], usphone: '', ukphone: '', language: 'en', languageCategory: 'en', dict: 'IELTS-oral-900' },
+      ],
+      previous: { dictId: 'IELTS-oral-900', chapter: 2, name: '雅思口语 900 句 第 3 章', progress: null },
+    },
+  })
+  await page.goto('/')
+  await expect.poll(() => readWord(page)).toBe('cancel')
+  await expect(page.getByText(/雅思口语/)).toHaveCount(0)
 })
 
 test('a finished chapter leads to the next one, except after the last', async ({ page }) => {

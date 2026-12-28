@@ -235,7 +235,7 @@ export default function ErrorBook() {
             key={`${language}-${sortType}-${currentPage}`}
             ref={scrollRef}
             tabIndex={-1}
-            className="customized-scrollbar scroll-fade -mx-2.5 mt-5 flex-1 select-text overflow-y-auto pb-6 outline-none phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
+            className="customized-scrollbar scroll-fade -mx-2.5 mt-5 flex-1 overflow-y-auto pb-6 outline-hidden select-text phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
           >
             {renderRecords.map((record) => (
               <ErrorRow key={`${record.dict}-${record.word}`} record={record} onDelete={() => handleDelete(record)} />
@@ -243,7 +243,15 @@ export default function ErrorBook() {
           </ul>
         )}
         {totalPages > 1 && <Pagination className="pt-2" page={currentPage} setPage={setPage} totalPages={totalPages} />}
-        <div role="status" className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center">
+        {/* On a phone, over the line of the main button, and of the buttons that turn the page. */}
+        <div
+          role="status"
+          className={`pointer-events-none absolute inset-x-0 bottom-16 flex justify-center ${
+            totalPages > 1
+              ? 'phone:bottom-[calc(141px+env(safe-area-inset-bottom))]'
+              : 'phone:bottom-[calc(89px+env(safe-area-inset-bottom))]'
+          }`}
+        >
           {deleted && <UndoToast text={t('errorBook.deleted', { word: deleted.group.word })} onUndo={undoDelete} />}
         </div>
       </PageFrame>

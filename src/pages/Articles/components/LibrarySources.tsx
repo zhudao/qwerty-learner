@@ -1,3 +1,4 @@
+import { Disclosure } from '@/components/ui/disclosure'
 import { TEXT_LINK } from '@/components/ui/styles'
 import { libraryArticles } from '@/resources/articles'
 import { useTranslation } from 'react-i18next'
@@ -8,10 +9,9 @@ const repositories = Array.from(new Set(libraryArticles.map(({ source }) => sour
 export default function LibrarySources() {
   const { t } = useTranslation()
   return (
-    <div className="mt-6 text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">
+    <div className="mt-6 text-[13px] leading-relaxed text-muted-foreground">
       <p>{t('article.sources')}</p>
-      <details className="mt-1.5">
-        <summary className={`w-fit cursor-pointer ${TEXT_LINK}`}>{t('article.repositories', { total: repositories.length })}</summary>
+      <Disclosure className="mt-1.5" title={t('article.repositories', { total: repositories.length })}>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {repositories.map((url) => (
             <li key={url} className="max-w-full truncate">
@@ -26,7 +26,7 @@ export default function LibrarySources() {
             {t('article.notices')}
           </a>
         </p>
-      </details>
+      </Disclosure>
     </div>
   )
 }

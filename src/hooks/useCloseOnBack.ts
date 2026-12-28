@@ -1,24 +1,40 @@
 import { useStableCallback } from './useStableCallback'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 /** What is open, the last one on top. All of it shares one entry in the history. */
 const openOverlays: (() => void)[] = []
 let isGoingBack = false
+/** In milliseconds. The browser goes back within a few of them, also on a busy phone. */
+const GO_BACK_TIME = 1000
+let goBackTimer: number | undefined
 /** What waits until nothing is open, and the history is back at the page. */
 const waiting: (() => void)[] = []
 
 const hasEntry = () => !!(window.history.state as { hasOverlay?: boolean } | null)?.hasOverlay
 
+function addEntry() {
+  if (openOverlays.length === 0 || isGoingBack || hasEntry()) return
+  window.history.pushState({ ...window.history.state, hasOverlay: true }, '')
+}
+
 function update() {
   if (isGoingBack) return
-  if (openOverlays.length > 0 && !hasEntry()) window.history.pushState({ ...window.history.state, hasOverlay: true }, '')
-  else if (openOverlays.length === 0 && hasEntry()) {
+  addEntry()
+  if (openOverlays.length === 0 && hasEntry()) {
     isGoingBack = true
     window.history.back()
+    goBackTimer = window.setTimeout(stayHere, GO_BACK_TIME)
   } else if (openOverlays.length === 0) waiting.splice(0).forEach((action) => action())
 }
 
-/** One overlay can open as another one closes. Only what comes of it counts. */
+/** Safari can come back to an entry of ours with nothing before it. Then going back does nothing, and whoever waits would do so for good. */
+function stayHere() {
+  isGoingBack = false
+  if (hasEntry()) window.history.replaceState({ ...window.history.state, hasOverlay: undefined }, '')
+  update()
+}
+
+/** For what closes: another one can open at the same time, and keeps the entry. */
 const updateLater = () => window.setTimeout(update)
 
 /** For something in an overlay that closes it, and leads to a page which is to come after this one in the history. */
@@ -28,8 +44,10 @@ export function runWhenClosed(action: () => void) {
 }
 
 window.addEventListener('popstate', () => {
+  window.clearTimeout(goBackTimer)
   const wasOurs = isGoingBack
   isGoingBack = false
+  if (wasOurs) addEntry()
   if (!wasOurs && !hasEntry()) openOverlays[openOverlays.length - 1]?.()
   updateLater()
 })
@@ -43,10 +61,11 @@ updateLater()
 export function useCloseOnBack(isOpen: boolean, onClose: () => void) {
   const close = useStableCallback(onClose)
 
-  useEffect(() => {
+  // Before the overlay is on show, and at once: a phone can be busy, and until then the button would leave the page.
+  useLayoutEffect(() => {
     if (!isOpen) return
     openOverlays.push(close)
-    updateLater()
+    addEntry()
     return () => {
       openOverlays.splice(openOverlays.lastIndexOf(close), 1)
       updateLater()

@@ -1,3 +1,4 @@
+import { listDictionaries } from '../../scripts/dictionaries'
 import { type Page, expect, test } from './setup'
 
 const searchBox = (page: Page) => page.getByRole('searchbox', { name: '搜索词典' })
@@ -73,9 +74,9 @@ const searches: [query: string, first: string, total?: number][] = [
   ['高一', '人教版 新教材 必修 1', 22],
   ['选必1', '人教版 新教材 选必 1', 6],
   ['学位英语', '成人学士学位英语', 3],
-  ['日语 N2', '日语单词 N2', 3],
+  ['日语 N2', '日语单词 N2', 4],
   ['Ｃ＃', 'C# 关键字', 3],
-  ['java', 'Java String'],
+  ['java', '现代 Java 8–21 与 Spring Boot 3 核心 API'],
 ]
 
 test('finds dictionaries of every language by their common names', async ({ page }) => {
@@ -178,8 +179,9 @@ test('suggests names that have results', async ({ page }) => {
 test('waits for the input method before it searches', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium can simulate an input method')
   const client = await page.context().newCDPSession(page)
+  const japanese = listDictionaries().filter(({ languageCategory }) => languageCategory === 'ja').length
   await searchBox(page).fill('日语')
-  await expect(count(page)).toHaveText('18 本词典')
+  await expect(count(page)).toHaveText(`${japanese} 本词典`)
   await page.keyboard.press('ControlOrMeta+a')
 
   await client.send('Input.imeSetComposition', { text: "hong'bao'shu", selectionStart: 12, selectionEnd: 12 })
@@ -191,7 +193,7 @@ test('waits for the input method before it searches', async ({ page, browserName
   await expect(searchBox(page)).toBeFocused()
   await expect(searchBox(page)).toHaveValue("hong'bao'shu")
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(count(page)).toHaveText('18 本词典')
+  await expect(count(page)).toHaveText(`${japanese} 本词典`)
 
   await client.send('Input.insertText', { text: '红宝书' })
   await expect(count(page)).toHaveText('4 本词典')
