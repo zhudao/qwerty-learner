@@ -76,6 +76,9 @@
   --color-zinc-900: #18181b;
 
   /* In rem, as in Tailwind 3. A ratio would change the lines of an element that also sets a size of its own, like `text-sm text-[15px]`. */
+  /* The titles of dialogs and rows are 17px on a phone and on a computer. */
+  --text-lg: 1.0625rem;
+
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.25rem;
   --text-base--line-height: 1.5rem;
@@ -177,4 +180,13 @@
     font-size: 22px;
     line-height: 28px;
   }
+}
+
+/*
+ * A page that scrolls ends at the footer. Its last line fades out there, so that half a line of text does not look cut.
+ * The area needs 24px of padding at its end, for the last line to be clear once the page is scrolled to it.
+ */
+@utility scroll-fade {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
 }

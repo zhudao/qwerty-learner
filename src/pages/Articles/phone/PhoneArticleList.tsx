@@ -13,6 +13,7 @@ import type { ArticleItem, ArticleListData } from '../useArticleList'
 import { hasPlace, isDone, useArticleList, useArticleListData } from '../useArticleList'
 import { useArticleSaving } from '../useArticleSaving'
 import PasteSheet from './PasteSheet'
+import ToastRow from '@/components/ToastRow'
 import UndoToast from '@/components/UndoToast'
 import PhoneFrame from '@/components/phone/PhoneFrame'
 import PhoneWaiting from '@/components/phone/PhoneWaiting'
@@ -42,7 +43,7 @@ const MESSAGE_TIME = 8000
 /** The articles on a phone: the one to go on with, those of the user, and the library. */
 export default function PhoneArticleList() {
   const { t } = useTranslation()
-  useDocumentTitle(t('sentence.switch.articles'))
+  useDocumentTitle(t('article.tabTitle'))
   const { hasFailed, retry } = useArticleSaving()
   const data = useArticleListData()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -103,7 +104,7 @@ function List({ data }: { data: ArticleListData }) {
               {name}
             </span>
             <span className="block truncate text-[13px] leading-5 text-muted-foreground">
-              {text ? `${t('common.wordCount', { total: text.wordCount.toLocaleString() })}，${getPlace(item)}` : detail}
+              {text ? `${t('common.wordCount', { total: text.wordCount.toLocaleString() })}${t('common.comma')}${getPlace(item)}` : detail}
             </span>
           </span>
           {library && (
@@ -112,7 +113,7 @@ function List({ data }: { data: ArticleListData }) {
             >
               {isPlaceShown
                 ? `${isDone(item) ? '✓ ' : ''}${getPlace(item)}`
-                : `${t(`article.levels.${library.level}`)} · ${t('common.wordCount', { total: library.wordCount.toLocaleString() })}`}
+                : `${t(`article.levels.${library.level}`)}${t('common.comma')}${t('common.wordCount', { total: library.wordCount.toLocaleString() })}`}
             </span>
           )}
         </button>
@@ -181,7 +182,9 @@ function List({ data }: { data: ArticleListData }) {
                     </span>
                     <span className="block truncate text-[13px] leading-5 text-muted-foreground">{getPlace(last)}</span>
                   </span>
-                  <span className="shrink-0 rounded-lg bg-primary px-3.5 py-2 text-[15px] font-medium text-white">{t('article.goOn')}</span>
+                  <span className="flex h-8 shrink-0 items-center rounded-full bg-primary px-3 text-[15px] font-medium text-primary-foreground">
+                    {t('article.goOn')}
+                  </span>
                 </button>
                 {last.text && renderMore(last)}
               </section>
@@ -255,8 +258,8 @@ function List({ data }: { data: ArticleListData }) {
           </>
         )}
       </div>
-      {message && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 flex justify-center px-column">
+      <ToastRow className="px-column not-empty:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        {message && (
           <UndoToast
             text={message.text}
             onUndo={() => {
@@ -264,8 +267,8 @@ function List({ data }: { data: ArticleListData }) {
               setMessage(undefined)
             }}
           />
-        </div>
-      )}
+        )}
+      </ToastRow>
       <PasteSheet
         isOpen={isPasting}
         onClose={() => setIsPasting(false)}

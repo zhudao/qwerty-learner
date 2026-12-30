@@ -4,12 +4,12 @@ import { loadShareFonts } from '@/components/ShareCard/fonts'
 import type { Assets } from '@/components/ShareCard/paint'
 import { loadLogo, measure } from '@/components/ShareCard/paint'
 import { usePicture } from '@/components/ShareCard/usePicture'
+import Tooltip from '@/components/Tooltip'
 import { Button } from '@/components/ui/button'
 import { useBackToPractice } from '@/hooks/useBackToPractice'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useLeaveOnEscape } from '@/hooks/useLeaveOnEscape'
 import { useStableCallback } from '@/hooks/useStableCallback'
-import { seenReviewAtom } from '@/hooks/useYearReview'
 import { useStats } from '@/pages/Analysis/hooks/useStats'
 import { getYearPosters } from '@/pages/Analysis/share/getYearPosters'
 import type { Poster } from '@/pages/Analysis/share/posters'
@@ -100,16 +100,14 @@ export default function YearReview() {
 
 function Pictures({ posters, assets, now, onClose }: { posters: Poster[]; assets: Assets; now: Date; onClose: () => void }) {
   const { t } = useTranslation()
-  const setSeenReview = useSetAtom(seenReviewAtom)
   const setDonationDialog = useSetAtom(donationDialogAtom)
   const [index, setIndex] = useState(0)
   const poster = posters[index]
   const isLast = index === posters.length - 1
 
   useEffect(() => {
-    setSeenReview(REVIEW_YEAR)
     recordShareAction('open', 'year')
-  }, [setSeenReview])
+  }, [])
 
   const cards = useMemo(() => {
     const date = new Date(getReviewDay(toDay(now)) * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '.')
@@ -158,15 +156,16 @@ function Pictures({ posters, assets, now, onClose }: { posters: Poster[]; assets
             />
           ))}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          title={t('hotkeys.tooltip', { text: t('common.close'), key: 'Esc' })}
-          className="absolute top-4 right-5 flex h-10 w-10 items-center justify-center rounded-lg hover:bg-(--quiet) focus:outline-hidden focus-visible:ring-2 focus-visible:ring-current"
-        >
-          <IconX className="h-5 w-5" />
-        </button>
+        <Tooltip content={t('common.close')} hotkey="esc" placement="bottom" className="absolute top-4 right-5">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-(--quiet) focus:outline-hidden focus-visible:ring-2 focus-visible:ring-current"
+          >
+            <IconX className="h-5 w-5" />
+          </button>
+        </Tooltip>
 
         <div className="flex min-h-0 w-full flex-1 items-center justify-center py-2">
           {shown && (

@@ -107,6 +107,69 @@ test('a click on the demo counts, also when the demo types in the middle of it',
   await expect(page.getByText('轮到你了')).toBeVisible()
 })
 
+const listening = (page: Page) => page.getByRole('group', { name: /^听写的小练习/ })
+/** The letters that are there, the wrong one too. */
+const readSpelled = async (page: Page) => (await listening(page).locator('p.font-mono').innerText()).replace(/[\s_]/g, '')
+
+test('the word that is heard can be spelled at once', async ({ page }) => {
+  await page.goto('/about/')
+  await listening(page).scrollIntoViewIfNeeded()
+  await listening(page).getByRole('button', { name: '听一听' }).click()
+  // The letters of the demo are gone.
+  await expect.poll(() => readSpelled(page)).toBe('')
+  // The demo would type, and make its mistake, in this time.
+  await page.waitForTimeout(2500)
+  expect(await readSpelled(page)).toBe('')
+  await page.keyboard.type('sword')
+  await expect.poll(() => readSpelled(page)).toBe('sword')
+  await expect(listening(page)).toContainText('w 不发音')
+})
+
+test('the mistake of the demo does not hold up the keys of the visitor', async ({ page }) => {
+  await page.goto('/about/')
+  await listening(page).scrollIntoViewIfNeeded()
+  await expect.poll(() => readSpelled(page), { intervals: [50] }).toBe('so')
+  await page.keyboard.type('sword')
+  await expect.poll(() => readSpelled(page)).toBe('sword')
+})
+
+test('the word that the demo has finished can be typed again', async ({ page }) => {
+  await page.goto('/about/')
+  await listening(page).scrollIntoViewIfNeeded()
+  await expect.poll(() => readSpelled(page), { timeout: 10_000 }).toBe('sword')
+  await page.keyboard.type('swo')
+  await expect.poll(() => readSpelled(page)).toBe('swo')
+})
+
+test('the cards and the puzzle go on with the keys alone', async ({ page }) => {
+  await page.goto('/about/')
+  const cards = page.getByRole('group', { name: /^记单词的小练习/ })
+  await cards.scrollIntoViewIfNeeded()
+  for (const answer of ['想起来了', '没想起来']) {
+    await cards.getByRole('button', { name: answer }).focus()
+    await page.keyboard.press('Enter')
+    await expect(cards.getByRole('button', { name: '看答案' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(cards.getByRole('button', { name: '想起来了' })).toBeFocused()
+  }
+
+  const daily = page.getByRole('group', { name: /^每日五词的小练习/ })
+  await daily.scrollIntoViewIfNeeded()
+  const options = daily.getByRole('button')
+  // One after the other, until the word is found. The focus stays on each of them, and on into the next puzzle.
+  const names = await options.allInnerTexts()
+  for (let index = 0; index < names.length; index++) {
+    await options.nth(index).focus()
+    await page.keyboard.press('Enter')
+    await expect(options.nth(index)).toBeFocused()
+    if (await daily.getByText('猜中了').isVisible()) break
+    await expect(options.nth(index)).toHaveAttribute('aria-disabled', 'true')
+  }
+  await expect(daily.getByText('猜中了')).toBeVisible()
+  await expect.poll(() => options.allInnerTexts(), { timeout: 10_000 }).not.toEqual(names)
+  await expect(daily.locator(':focus')).toHaveCount(1)
+})
+
 test('nothing moves for people who ask for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/about/')
@@ -143,6 +206,8 @@ test('a dictionary closes in a tab of its own too, where nothing is behind it', 
   await page.goto('/about/')
   const section = page.locator('#dictionaries')
   await section.getByRole('searchbox').fill('红宝书')
+  // The list before the search has a first one too.
+  await expect(section.getByText(/^\d+\s本词典$/)).toBeVisible()
   const tab = await openInNewTab(section.getByRole('listitem').getByRole('link').first())
   await expect(tab.getByRole('dialog')).toBeVisible()
   await tab.keyboard.press('Escape')
@@ -192,7 +257,7 @@ test('the introduction has all dictionaries of the site, in its numbers too', as
   await page.goto('/about/')
   const section = page.locator('#dictionaries')
   await expect(section.getByRole('heading', { level: 2 })).toHaveText(new RegExp(`^${total}\\s多本词典，总有你要的$`))
-  await expect(section).toContainText(new RegExp(`加起来\\s*${entries}\\s*万个词条`))
+  await expect(section).toContainText(new RegExp(`加起来\\s*${entries}\\s*万多个词条`))
   await expect
     .poll(async () => (await section.locator('ul.shelves b').allInnerTexts()).reduce((sum, text) => sum + Number.parseInt(text), 0))
     .toBe(lengths.length)
@@ -332,10 +397,10 @@ test('the link to pay from a computer opens the codes in English too', async ({ 
 })
 
 test.describe('in English', () => {
-  test.use({ locale: 'en-US' })
+  test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('interfaceLanguage', 'en')))
   const start = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Start practicing' }).first()
 
-  test('a browser in English gets the introduction in English, and the invitation too', async ({ page }) => {
+  test('the introduction is in English, and the invitation too', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: 'About Qwerty Learner' }).click()
     await expect(page).toHaveURL(/\/about\/$/)
@@ -364,23 +429,65 @@ test.describe('in English', () => {
     await first.click()
     await expect(page.getByRole('dialog').getByRole('heading', { name })).toBeVisible()
   })
+})
 
-  test('people who used the site when it was only in Chinese keep it', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('phoneticConfig', JSON.stringify({ isOpen: true, type: 'us' })))
+test('a phone without Chinese starts in Chinese', async ({ browser }) => {
+  const page = await (await browser.newContext({ ...PHONE_OPTIONS, locale: 'en-US' })).newPage()
+  await emulatePhone(page)
+  await page.goto('/')
+  await expect(heading(page)).toBeVisible()
+  await expect(page).toHaveURL(/4173\/$/)
+})
+
+test.describe('in a browser in English', () => {
+  test.use({ locale: 'en-US' })
+
+  test('the introduction is in Chinese until the visitor changes it', async ({ page }) => {
     await page.goto('/about/')
     await expect(heading(page)).toBeVisible()
-  })
-
-  test('a phone starts with it, and goes on to the practice', async ({ browser }) => {
-    const page = await (await browser.newContext({ ...PHONE_OPTIONS, locale: 'en-US' })).newPage()
-    await emulatePhone(page)
-    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans')
+    await page.getByRole('banner').getByRole('button', { name: 'English' }).click()
     await expect(englishHeading(page)).toBeVisible()
-    await expect(page).toHaveURL(/\/about\/$/)
-    await start(page).click()
-    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.reload()
+    await expect(englishHeading(page)).toBeVisible()
   })
+})
+
+for (const language of ['zh', 'en']) {
+  test(`the word lists open from the introduction: ${language}`, async ({ page, request }) => {
+    await page.goto(`/about/?lang=${language}`)
+    const links = page.locator('#dictionaries li a[href*="wordlist/"]')
+    await expect(links).toHaveCount(12)
+    const all = page.locator('#dictionaries a[href="../wordlist/"]')
+    const count = (await (await request.get('/sitemap.xml')).text()).match(/\/wordlist\/[^/<]+\//g)?.length
+    await expect(all).toHaveText(new RegExp(`\\b${count}\\b`))
+    // In the page of the server too, for those who come without a script.
+    const source = await (await request.get('/about/')).text()
+    const addresses = await links.evaluateAll((elements) => elements.map((element) => element.getAttribute('href') ?? ''))
+    for (const address of addresses) {
+      expect(address).toMatch(/^\.\.\/wordlist\/[a-z0-9]+\/$/)
+      expect(source.split(`href="${address}"`)).toHaveLength(3)
+      expect(await (await request.get(address.slice(2))).text(), address).toContain('单词表</')
+    }
+    await links.first().click()
+    await expect(page).toHaveURL(/\/wordlist\/cet4\/$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('四级')
+    await page.goBack()
+    await expect(links.first()).toBeInViewport()
+  })
+}
+
+test('the figures lead to where they come from', async ({ page }) => {
+  await page.goto('/about/')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'VS Code 五星评价' })).toHaveAttribute(
+    'href',
+    /^https:\/\/marketplace\.visualstudio\.com\/items\?itemName=Kaiyi\.qwerty-learner$/,
+  )
+  for (const name of ['GitHub Star', 'GitHub Fork'])
+    await expect(main.getByRole('link', { name })).toHaveAttribute('href', 'https://github.com/RealKai42/qwerty-learner')
+  // Words for people, and nothing that asks a search engine for stars.
+  expect(await page.content()).not.toMatch(/aggregateRating|ratingValue/i)
 })
 
 test('the introduction and the practice share the language', async ({ page }) => {
@@ -500,7 +607,7 @@ test.describe('on a phone', () => {
   test('the button to pay is in view at once, with the amount that was chosen', async ({ page }) => {
     // An iPhone SE while Safari shows its bars.
     await page.setViewportSize({ width: 375, height: 553 })
-    await page.goto('/')
+    await page.goto('/about/')
     const dialog = page.getByRole('dialog')
     for (const amount of ['6 元', '50 元', '随意']) {
       await amounts(page)
@@ -534,16 +641,24 @@ test.describe('on a phone', () => {
     })
   }
 
-  test('the first visit starts with the introduction, before the app has loaded', async ({ page }) => {
-    // The app itself would go by /mobile.
+  test('the first visit says what this is, at its own address', async ({ page }) => {
+    // A search engine comes as a phone too. If this address led elsewhere, it would drop the page that it has for it.
     const addresses: string[] = []
     page.on('framenavigated', (frame) => addresses.push(new URL(frame.url()).pathname))
     await page.goto('/')
     await expect(heading(page)).toBeVisible()
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://qwerty.kaiyi.cool/')
+    await expect(page.getByRole('link', { name: '词库' })).toHaveAttribute('href', '/gallery')
+    expect(new Set(addresses)).toEqual(new Set(['/']))
+
+    await page.getByRole('link', { name: '看看介绍' }).tap()
     await expect(page).toHaveURL(/\/about\/$/)
-    expect(addresses).toEqual(['/', '/about/'])
-    // Back leads out of the site, and not to the same page again.
-    expect(await page.evaluate(() => history.length)).toBe(2)
+    await expect(page.getByText('需要注册吗？')).toBeVisible()
+    await page.goBack()
+    await page.getByRole('button', { name: '开始练习' }).tap()
+    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+    await page.goto('/')
+    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
   })
 
   test('the invitation in a tab of its own leads to the introduction', async ({ page }) => {
@@ -636,7 +751,7 @@ test.describe('on a phone', () => {
         throw new DOMException('Full', 'QuotaExceededError')
       }
     })
-    await page.goto('/')
+    await page.goto('/about/')
     await expect(heading(page)).toBeVisible()
     await page.getByRole('main').getByRole('link', { name: '开始练习' }).first().click()
     await expect.poll(() => readPhoneWord(page)).toBe('cancel')

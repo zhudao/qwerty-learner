@@ -39,7 +39,9 @@ export default function RecentDictionaries({ practices, currentDictId, onOpen }:
           const isCurrent = id === currentDictId
           const startsAgain = isAtEnd && isFinished
           const stop = place.progress ? t('gallery.inProgress', { word: place.progress.index + 1 }) : ''
-          const status = startsAgain ? t('gallery.finished') : [getChapterName(dictionary, place.chapter), stop].filter(Boolean).join(' · ')
+          const status = startsAgain
+            ? t('gallery.finished')
+            : [getChapterName(dictionary, place.chapter), stop].filter(Boolean).join(t('common.comma'))
 
           const onContinue = () => {
             if (next) openChapter(next.dictionary.id, getStartOfNextVolume(practices.get(next.dictionary.id)))
@@ -76,11 +78,17 @@ export default function RecentDictionaries({ practices, currentDictId, onOpen }:
                 <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted-foreground tabular-nums">{status}</span>
               </button>
               {isPhone ? (
-                <RowButton isMain={isCurrent} label={label} className="mx-3 flex shrink-0" onClick={onContinue}>
+                <RowButton isMain={isCurrent} label={label} className="mr-4 ml-3 flex shrink-0" onClick={onContinue}>
                   {action}
                 </RowButton>
               ) : (
-                <Button type="button" variant={isCurrent ? 'default' : 'outline'} aria-label={label} className="mx-3" onClick={onContinue}>
+                <Button
+                  type="button"
+                  variant={isCurrent ? 'default' : 'outline'}
+                  aria-label={label}
+                  className="mr-4 ml-3"
+                  onClick={onContinue}
+                >
                   {action}
                 </Button>
               )}

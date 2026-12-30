@@ -1,6 +1,6 @@
 {
   "app": {
-    "pageTitle": "Qwerty Learner 官网 — 为键盘工作者设计的单词记忆与英语肌肉记忆锻炼软件"
+    "pageTitle": "Qwerty Learner 官网 — 英文打字练习与单词记忆"
   },
   "chapter": {
     "name": "第 {{number}} 章"
@@ -18,7 +18,8 @@
     "pageFailed": "页面加载失败",
     "pageFailedDetail": "请检查网络，然后刷新。练习记录不会丢失。",
     "reload": "刷新",
-    "goPractice": "去练习"
+    "goPractice": "去练习",
+    "comma": "，"
   },
   "donate": {
     "reasons": {
@@ -211,8 +212,7 @@
     "words": {
       "title": "练过 {{total}} 个单词",
       "remembered": "其中 {{total}} 个隔天还能打对。",
-      "note": "每个点是一个单词，按第一次练的先后排列。",
-      "stages": "先后至少隔 1、2、4、7 天再练，每次都一次打对，算记牢。打错或看了答案，就回到待巩固。看着单词打的也算。"
+      "stages": "先后至少隔 1、2、4、7 天再练，每次都一次打对，算记牢。打错或看了答案，就回到待巩固。看着单词打的也算，记单词时的选择也算。"
     },
     "totals": {
       "letters": "打过的字母",
@@ -224,19 +224,18 @@
     "growth": {
       "title": "单词是这样攒起来的",
       "added": "最近四周多了 {{total}} 个单词",
-      "note": "下面一层是隔天还能打对的，越高越好。",
       "tip": "{{date}}\n练过 {{total}} 个\n在记 {{learning}}，记牢 {{remembered}}"
     },
     "recall": {
       "title": "隔了{{gap}}，还能一次打对 {{share}}",
       "note": "隔几天再练同一个词，一次打对的比例。看着打和默写都算。",
-      "gaps": ["1 天", "2 到 3 天", "4 到 7 天", "8 到 15 天", "16 到 30 天", "一个月以上"],
+      "gaps": [" 1 天", " 2 到 3 天", " 4 到 7 天", " 8 到 15 天", " 16 到 30 天", "一个月以上"],
       "shortGaps": ["1 天", "2–3 天", "4–7 天", "8–15 天", "16–30 天", "一个月+"],
       "tip": "隔了{{gap}}\n{{total}} 次里有 {{share}} 一次打对"
     },
     "chapters": {
       "title": "词典练到哪了",
-      "note": "每一格是一章，颜色越突出，一次打对的词越多。点一格就去练那一章。",
+      "note": "每一格是一章。颜色越突出，一次打对的词越多。",
       "count": "{{done}} / {{total}} 章",
       "unfinished": "还没练完",
       "share": "{{share}} 的词一次打对",
@@ -268,7 +267,7 @@
     "hours": {
       "mostly": "多半在 {{start}} 到 {{end}} 练",
       "most": "{{start}} 到 {{end}} 练得最多",
-      "note": "{{share}} 的字母是这段时间打的。圆越大，打得越多。",
+      "note": "{{share}} 的字母是这段时间打的。",
       "letters": "打了 {{total}} 个字母"
     },
     "speed": {
@@ -279,10 +278,11 @@
       "change": "头 {{weeks}} 周平均 {{first}}，最近练的 {{weeks}} 周平均 {{recent}}。",
       "note": "WPM 是每分钟打的单词数，和结算页的算法一样。",
       "weekly": "每周的速度",
-      "best": "最快的一周是 {{value}} WPM。不到 20 个词的周不算。",
+      "best": "最快的一周是 {{value}} WPM。",
       "onComputer": "只算在电脑上打的。",
       "onPhone": "只算在手机上打的。",
-      "week": "{{date}}那一周"
+      "week": "{{date}}那一周",
+      "bestInfo": "不到 20 个词的周不算。"
     },
     "accuracy": {
       "title": "正确率",
@@ -333,14 +333,12 @@
     },
     "mistakes": {
       "title": "打错过的词",
-      "note": "错得最多的排在前面，已经记牢的不算。",
       "tip": "错过 {{total}} 次",
       "practice": "练这 {{total}} 个词"
     },
     "sentences": {
       "title": "练过 {{total}} 句",
       "remembered": "其中 {{total}} 句隔天复习时不看英文也打对了。",
-      "note": "每个点是一句，按第一次练的先后排列。",
       "dotsLabel": "句子图，每个点是一个练过的句子",
       "review": "今日复习 {{total}} 句",
       "stageDetail": {
@@ -360,9 +358,7 @@
     "articles": {
       "title": "打完 {{total}} 篇文章",
       "started": "打过 {{total}} 篇文章",
-      "note": "每一行是一篇，最近打的在前面。",
       "again": "有 {{total}} 篇看着打完了不止一遍，其中 {{faster}} 篇比第一遍快了。",
-      "openRow": "点一行接着打。",
       "finished": "打完 {{total}} 遍",
       "inRound": "这一遍打到 {{share}}",
       "gain": "比第一遍 +{{value}}",
@@ -380,7 +376,6 @@
       "copySpeedOnComputer": "电脑上看着打的速度",
       "copySpeedOnPhone": "手机上看着打的速度",
       "peeked": "，看过答案",
-      "mistakesNote": "错得最多的排在前面。",
       "comma": "，"
     },
     "textSpeed": {
@@ -464,7 +459,8 @@
         "note": "都是一个字母一个字母打完的",
         "recent": "书架上是最近打完的 {{total}} 篇"
       }
-    }
+    },
+    "howCounted": "{{title}}：怎么算的"
   },
   "yearReview": {
     "title": "{{year}} 年度回顾",
@@ -519,6 +515,7 @@
     },
     "empty": "还没有错词",
     "emptyDetail": "练习时输错的单词会自动记录在这里。",
+    "remembered": "后来隔几天再练都对了的词，排在后面",
     "deleted": "已删除「{{word}}」的错误记录",
     "openDetail": "查看 {{word}} 的详细记录",
     "detail": "{{word}} 的详细记录",
@@ -548,6 +545,7 @@
     "contact": "想要添加友链？请联系邮箱："
   },
   "gallery": {
+    "tabTitle": "词库：四六级、考研、雅思、托福和中小学课本",
     "continue": "继续练习 {{name}}",
     "practiced": "{{times}} 次",
     "inProgress": "第 {{word}} 词",
@@ -577,6 +575,7 @@
     "search": {
       "label": "搜索词典",
       "placeholder": "搜索词典，例如 雅思、红宝书、人教版三年级",
+      "shortPlaceholder": "搜索词典，例如 雅思、红宝书",
       "clear": "Esc 清空",
       "count_one": "{{count}} 本词典",
       "count_other": "{{count}} 本词典",
@@ -780,7 +779,9 @@
       "undoFailed": "撤销没有完成，请再试一次。",
       "invalidFile": "无法读取「{{file}}」。请选择从这里存的备份文件（.gz）。现在的数据没有改变。",
       "importFailed": "合并没有完成，原来的记录都还在。请再试一次。",
-      "withoutDicts": "自己的词库没能读出来，这份备份里没有词库，练习记录都在。"
+      "withoutDicts": "自己的词库没能读出来，这份备份里没有词库，练习记录都在。",
+      "newClueRounds": "每日五词的成绩会多 {{total}} 组。",
+      "newCards": "记单词会多 {{total}} 条记录。"
     },
     "sound": {
       "word": "单词发音",
@@ -938,7 +939,25 @@
     "autoPlayTip": "关掉后，按 {{key}} 才朗读",
     "autoPlayTipWithoutHotkey": "关掉后，点喇叭才朗读"
   },
+  "listening": {
+    "name": "听写",
+    "toggle": "听写：听读音，拼出单词",
+    "start": "按任意键，开始听写",
+    "tip": "空格再听一遍，按住 {{key}} 看答案",
+    "tipWithoutHotkey": "空格再听一遍，把鼠标移到单词上看答案",
+    "tipOnPhone": "点喇叭再听一遍，按住横线看答案",
+    "startOnPhone": "点任意字母，开始听写",
+    "noSound": "这个词的读音放不出来，先看释义拼",
+    "answer": "看着打一遍，再听下一个",
+    "allRight": "这 {{total}} 个词都听写对了"
+  },
   "about": {
+    "welcome": {
+      "lead": "免费，开源，打开就能用。",
+      "introduction": "看看介绍",
+      "hasRecords": "在电脑上练过？",
+      "import": "导入备份"
+    },
     "start": "开始练习",
     "slogan": "为键盘工作者设计的单词记忆与英语肌肉记忆锻炼软件",
     "freeFor": "开源、非盈利，已经免费开了 {{days, number}} 天。"
@@ -1061,13 +1080,16 @@
     "tipSplit": "拆词",
     "tipUse": "用法",
     "tatoeba": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR）",
-    "tatoebaEdited": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR，有修改）"
+    "tatoebaEdited": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR，有修改）",
+    "read": "朗读例句",
+    "readFailed": "现在读不了例句。请检查网络，或在系统设置里添加英语语音。"
   },
   "knownWords": {
     "title": "熟词",
     "add": "标为熟悉",
     "addHint": "标为熟悉，以后跳过",
     "remove": "取消熟悉",
+    "addedShort": "「{{word}}」已标为熟悉",
     "added": "已标为熟悉「{{word}}」，以后的章节会跳过",
     "removed": "已取消熟悉「{{word}}」",
     "skipped": "本章 {{total}} 词，跳过 {{skipped}} 个熟词",
@@ -1100,8 +1122,9 @@
     "laterRange": "{{total}} 个 {{min}}–{{max}} 天后再见",
     "learned": "{{total}} 个已经记牢",
     "left": "{{total}} 个还没复习",
-    "today": "今天练了 {{total}} 词 · 连续 {{days}} 天",
-    "continue": "继续 {{name}}"
+    "today": "今天练了 {{total}} 词，连续 {{days}} 天",
+    "continue": "继续 {{name}}",
+    "introCards": "练过的词，会在快忘的时候再来一次。先看英文想意思，熟一点以后看中文打出来，想不起来的隔天就再来。以前的练习记录也算在内。"
   },
   "phonetic": {
     "us": "美",
@@ -1113,7 +1136,9 @@
     "wordBook": "生词本",
     "statistics": "统计",
     "wordList": "词表",
-    "yearReview": "年度回顾"
+    "yearReview": "年度回顾",
+    "dailyWords": "每日五词",
+    "memorize": "记单词"
   },
   "sentence": {
     "switch": {
@@ -1220,8 +1245,7 @@
     "title": "自动保存",
     "intro": "练习记录平时存在浏览器里，清空或重装浏览器就没了。让它们同时存进电脑上的一个文件夹，就不怕丢。",
     "label": "自动保存到文件夹",
-    "offDescription": "每练完一章自动存一次。清空或重装浏览器后，再选一次这个文件夹，记录就都回来了。",
-    "howTo": "请在「文档」里新建一个文件夹再选中它，比如叫 Qwerty Learner。「文档」「桌面」「下载」本身，浏览器不让选。",
+    "offDescription": "每练完一章自动存一次，重装浏览器也不怕丢。请在「文档」里新建一个文件夹。",
     "pick": "选择文件夹",
     "change": "更换",
     "stop": "停止",
@@ -1269,6 +1293,7 @@
     "showWord": "显示第 {{number}} 个单词"
   },
   "article": {
+    "tabTitle": "英语文章打字练习：中英对照",
     "intro": "从文章库中选一篇，或粘贴自己的英文。",
     "goOn": "接着打",
     "own": "我贴的",
@@ -1294,7 +1319,7 @@
       "2": "中等",
       "3": "较难"
     },
-    "levelCount": "{{level}} · {{total}} 篇",
+    "levelCount": "{{level}}，{{total}} 篇",
     "part": "第 {{number}} 段",
     "partOf": "第 {{number}} / {{total}} 段",
     "sentenceOf": "第 {{number}} / {{total}} 句",
@@ -1539,6 +1564,31 @@
     "keep": "不删",
     "duplicate": "词库里已有"
   },
+  "autoReview": {
+    "title": "自动复习",
+    "part": "复习",
+    "description": "每章后面接着复习几个以前打过的词",
+    "tooltipOn": "自动复习已打开：每章后面接着复习几个以前打过的词",
+    "tooltipOff": "打开自动复习：每章后面接着复习几个以前打过的词",
+    "note": "{{name}}的新词打完了，接着复习 {{total}} 个词，看中文打出来。",
+    "noteMissed": "{{name}}的新词打完了，把打错的 {{total}} 个再打一遍，看中文打出来。",
+    "noteOnPhone": "新词打完了，接着复习 {{total}} 个词，看中文打出来",
+    "noteMissedOnPhone": "新词打完了，把打错的 {{total}} 个再打一遍，看中文打出来",
+    "peek": "想不起来就按住 {{key}} 看答案",
+    "peekWithoutHotkey": "想不起来就把鼠标移到单词上看答案",
+    "result": "复习 {{total}} 个，想起 {{recalled}} 个，没想起来的明天再来",
+    "resultAllRecalled": "复习 {{total}} 个，全想起来了",
+    "dayDone": "，今天的复习做完了",
+    "forgotten": "没想起来的词",
+    "skippedChapter": "{{name}}都是熟词，已跳过",
+    "skippedChapters": "有 {{total}} 章都是熟词，已跳过",
+    "practiceAnyway": "照样练",
+    "tip": "可以试试「自动复习」：每章后面接着复习几个以前打过的词。",
+    "turnOn": "打开",
+    "turnedOn": "「自动复习」已打开，从下一章开始。在顶上随时可以关掉。",
+    "turnedOnPhone": "「自动复习」已打开，从下一章开始。菜单里随时可以关掉。",
+    "noThanks": "不用了"
+  },
   "missedPractice": {
     "title": "再练一遍",
     "start": "再练这 {{total}} 个词",
@@ -1562,11 +1612,11 @@
     "shareAgain": "图片画好了，请再点一次。",
     "pressImageInstead": "这里存不了。请长按大图，存到相册。",
     "pressImage": "也可以长按图片，存到相册。",
-    "chapterSquares": "点小方块看这一章。",
     "keyboard": "键盘",
     "about": "关于",
     "computerPage": "换成电脑版页面",
     "row": {
+      "dictation": "默写",
       "listen": "朗读",
       "prev": "上一句",
       "saved": "生词",
@@ -1646,5 +1696,203 @@
         "detail": "它用的是那台电脑上的练习记录。复制这个链接，到电脑上打开就是这一页。"
       }
     }
+  },
+  "dailyWords": {
+    "title": "每日五词",
+    "place": "第 {{number}} 个，共 {{total}} 个",
+    "more": "继续玩",
+    "menu": {
+      "new": "看搭配，猜单词。今天的五个还没猜",
+      "started": "今天的还没猜完，接着来",
+      "done": "今天的猜完了，还可以继续玩"
+    },
+    "tier": {
+      "label": "难度",
+      "easy": "轻松",
+      "standard": "标准",
+      "hard": "挑战",
+      "easyDetail": "看两条搭配，从四个词里选",
+      "standardDetail": "有中文和首字母，把词打出来",
+      "hardDetail": "从少见的搭配猜起，只看英文",
+      "current": "难度：{{name}}"
+    },
+    "start": {
+      "easy": "哪个词能同时填进这几个空？",
+      "standard": "这些空是同一个词，首字母给你了",
+      "hard": "看搭配，想出空里的词，直接打出来"
+    },
+    "take": {
+      "clue": "再看一条",
+      "translation": "看中文",
+      "sentence": "看例句",
+      "letters": "给一半字母",
+      "options": "四选一",
+      "translationAndLetter": "看中文和首字母",
+      "answer": "看答案"
+    },
+    "given": {
+      "clue": "再给你一条",
+      "translation": "再给你中文",
+      "sentence": "再给你一个例句",
+      "letters": "给你一半字母",
+      "options": "从这四个里选",
+      "translationAndLetter": "给你中文和首字母"
+    },
+    "wrong": "不是 {{word}}。",
+    "alsoFits": "{{word}} 也说得通，但不是它。",
+    "tryAgain": "再想想",
+    "spelling": "差一点，拼写再看看：{{letters}}",
+    "check": "猜这个",
+    "erase": "删除",
+    "keySpace": "空格",
+    "gap": "{{total}} 个字母的空",
+    "tried": "猜过的词",
+    "options": "从四个词里选一个",
+    "guessedAtOnce": "一次提示都没用",
+    "guessed": "猜出来了，用了 {{count}} 次提示",
+    "missed": "这个词先记下来",
+    "otherUse": "还能这么用",
+    "next": "下一个",
+    "showResults": "看结果",
+    "result": {
+      "title": "猜出 {{count}} 个",
+      "detail": "{{tier}}，一共用了 {{hints}} 次提示。",
+      "tryHarder": "很轻松？下次试试「{{tier}}」。",
+      "tryEasier": "有点难的话，换成「{{tier}}」。",
+      "noHint": "没用提示",
+      "hints": "{{count}} 次提示",
+      "missed": "没猜出来",
+      "addWord": "加入生词本",
+      "added": "已加入",
+      "addLabel": "把 {{word}} 加入生词本",
+      "removeLabel": "把 {{word}} 移出生词本",
+      "tomorrow": "明天有新的五个词。还想玩的话，后面都是四级词。",
+      "newDay": "已经是新的一天，今天的五个词来了。",
+      "today": "猜今天的五个词",
+      "allPlayed": "题库里的词都猜过了，明天再来。",
+      "more": "再来五个",
+      "copy": "复制成绩",
+      "copied": "已复制，里面没有答案",
+      "copyFailed": "没有复制成功",
+      "copyText": "{{title}} · {{tier}}\n猜出 {{count}}/{{total}}，用了 {{hints}} 次提示\n{{marks}}",
+      "detailNone": "{{tier}}。"
+    },
+    "loadFailed": "题目没有加载出来",
+    "loadFailedDetail": "请检查网络，再试一次。"
+  },
+  "memorize": {
+    "title": "记单词",
+    "loadFailed": "单词没有加载出来",
+    "loadFailedDetail": "请检查网络，再试一次。已经记过的不会丢。",
+    "saveFailed": "浏览器没能存下刚才的记录，会在下一个词时再试一次",
+    "start": {
+      "title": "今天 {{total}} 个词",
+      "reviews": "复习 {{total}} 个",
+      "news": "新词 {{total}} 个",
+      "minutes": "大约 {{total}} 分钟",
+      "how": "看英文想意思，没想起来的会早点再来。",
+      "howSpell": "看英文想意思，熟了以后看着中文打出来，没想起来的会早点再来。",
+      "source": "新词来自「{{name}}」",
+      "behind": "到期的词比较多，先把它们复习好，今天不加新词。",
+      "go": "开始",
+      "change": "换词典"
+    },
+    "kind": {
+      "fresh": "新词",
+      "met": "练过的词",
+      "review": "复习",
+      "again": "再来一次"
+    },
+    "flip": "看答案",
+    "keySpace": "空格",
+    "forgotten": "没想起来",
+    "recalled": "想起来了",
+    "againSoon": "过几个词再来",
+    "tomorrow": "明天再来",
+    "inDays": "{{count}} 天后再来",
+    "copy": "照着打一遍，记得更牢",
+    "spell": "看着中文，把词打出来",
+    "giveUp": "想不起来",
+    "shown": "照着打完，过几个词再来",
+    "spelled": "打对了，{{when}}",
+    "missed": "没记住也没关系，过几个词再来",
+    "next": "下一个",
+    "known": "早就会了",
+    "knownDone": "「{{word}}」已标为熟词，不再出现",
+    "undo": "撤销",
+    "undoLast": "撤销最后一个",
+    "progress": "今天的进度",
+    "done": {
+      "title": "今天的 {{total}} 个词记完了",
+      "titleNone": "今天没有要记的词",
+      "detail": "{{recalled}} 个一次就想起来",
+      "detailNew": "新词 {{total}} 个",
+      "streak": "连续 {{total}} 天",
+      "tomorrow": "明天有 {{total}} 个词要复习。",
+      "tomorrowNone": "明天没有到期的词。",
+      "left": "还有 {{total}} 个到期的词，今天有空可以接着复习。",
+      "forgotten": "第一次没想起来的",
+      "more": "再来 {{total}} 个",
+      "moreReviews": "接着复习",
+      "back": "回到练习",
+      "noMore": "这本词典的词都学过了，可以去词库换一本。",
+      "noMoreWordBook": "生词本里没有新的英语单词了。",
+      "notEnglish": "记单词现在只支持英语。你正在练的不是英语词典，换一本英语词典就有新词了。",
+      "gallery": "去词库",
+      "open": "{{word}} 的详情",
+      "wordBookEmpty": "生词本里还没有英语单词。练习时收藏的词会放在那里，也可以先从词典里选新词。",
+      "useDict": "从词典里选新词"
+    },
+    "settings": {
+      "title": "记单词设置",
+      "newPerDay": "每天新词",
+      "load5": "每天坚持的话，两个月后每天复习 30 个左右，约 6 分钟。到期的词多了，新词会自动减少。",
+      "load10": "每天坚持的话，两个月后每天复习 60 个左右，约 12 分钟。到期的词多了，新词会自动减少。",
+      "load20": "每天坚持的话，两个月后每天复习 120 个左右，约 24 分钟。到期的词多了，新词会自动减少。",
+      "goal": "要记到",
+      "know": "认识",
+      "spell": "会拼写",
+      "knowDetail": "一直是看英文想意思。适合主要为了阅读的人。",
+      "spellDetail": "先看英文想意思，熟一点以后看中文打出来。",
+      "source": "新词来自",
+      "dict": "正在练的词典",
+      "wordBook": "生词本",
+      "sourceDetail": "在章节里打过的词会排在前面。",
+      "load30": "每天坚持的话，两个月后每天复习 180 个左右，约 36 分钟。到期的词多了，新词会自动减少。",
+      "load50": "每天坚持的话，两个月后每天复习 300 个左右，约 1 小时。到期的词多了，新词会自动减少。",
+      "sound": "自动发音",
+      "soundDetail": "先读单词，翻开答案后再读例句。和练习页是同一个设置。"
+    },
+    "pace": {
+      "learned": "「{{name}}」已学 {{learned}} / {{total}} 个词",
+      "measured": "照现在的速度，大约还要 {{time}}",
+      "planned": "每天 {{count}} 个新词，大约要 {{time}}",
+      "finished": "全部学过了",
+      "days_one": "{{count}} 天",
+      "days_other": "{{count}} 天",
+      "months_one": "{{count}} 个月",
+      "months_other": "{{count}} 个月",
+      "learnedOnly": "已学 {{learned}} / {{total}} 个词"
+    },
+    "list": {
+      "title": "背过的词",
+      "sorted": "按下次复习的时间排列",
+      "search": "搜索单词或释义",
+      "clear": "清除搜索",
+      "found": "找到 {{total}} 个",
+      "none": "没有找到「{{query}}」",
+      "noneDetail": "这里只有记单词或默写时考过的词。",
+      "due": "该复习了",
+      "tomorrow": "明天",
+      "inDays_one": "{{count}} 天后",
+      "inDays_other": "{{count}} 天后",
+      "next": "下次复习：{{date}}",
+      "empty": "还没有背过的词",
+      "emptyDetail": "在「记单词」里考过的词会排在这里，能看到每个词下次什么时候复习。",
+      "begin": "去记单词",
+      "back": "返回记单词",
+      "unavailable": "记录没有读出来"
+    },
+    "senses": "常用意思"
   }
 }

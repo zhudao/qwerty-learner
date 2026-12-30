@@ -47,7 +47,7 @@ let leftFrom: { rowId: string; top: number } | undefined
 export default function ArticleList() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  useDocumentTitle(t('sentence.switch.articles'))
+  useDocumentTitle(t('article.tabTitle'))
   const { hasFailed, retry } = useArticleSaving()
   const data = useArticleListData()
 
@@ -191,7 +191,9 @@ function List({ data, onOpen }: ListProps) {
         {item.name}
       </span>
       <span className="block truncate text-[13px] leading-5 text-muted-foreground">
-        {item.text ? `${t('common.wordCount', { total: item.text.wordCount.toLocaleString() })}，${getPlace(item)}` : item.detail}
+        {item.text
+          ? `${t('common.wordCount', { total: item.text.wordCount.toLocaleString() })}${t('common.comma')}${getPlace(item)}`
+          : item.detail}
       </span>
     </span>
   )
@@ -228,7 +230,7 @@ function List({ data, onOpen }: ListProps) {
             >
               {isPlaceShown
                 ? `${isDone(item) ? '✓ ' : ''}${getPlace(item)}`
-                : `${t(`article.levels.${library.level}`)} · ${t('common.wordCount', { total: library.wordCount.toLocaleString() })}`}
+                : `${t(`article.levels.${library.level}`)}${t('common.comma')}${t('common.wordCount', { total: library.wordCount.toLocaleString() })}`}
             </span>
           )}
         </button>
@@ -240,6 +242,7 @@ function List({ data, onOpen }: ListProps) {
   return (
     <PageFrame
       title={t('sentence.switch.articles')}
+      tabTitle={t('article.tabTitle')}
       onClose={leave}
       actions={
         // Outside the part that scrolls, so that it is always there. Its keys lead to the list below.
@@ -271,10 +274,10 @@ function List({ data, onOpen }: ListProps) {
         ref={scrollRef}
         data-scroll
         tabIndex={-1}
-        className="scroll-fade -mx-2 mt-1 min-h-0 flex-1 overflow-y-auto px-2 outline-hidden"
+        className="-mx-2 mt-1 min-h-0 flex-1 overflow-y-auto scroll-fade px-2 outline-hidden"
         onKeyDown={onKeyDown}
       >
-        <div ref={listRef} className="w-full max-w-2xl pb-10">
+        <div ref={listRef} className="w-full pb-10">
           <p className="mb-5 text-[15px] text-muted-foreground">{t('article.intro')}</p>
           <PasteEntry
             draft={draft}
@@ -300,25 +303,32 @@ function List({ data, onOpen }: ListProps) {
           {last && !isSearching && (
             <section aria-label={t('article.goOn')} className="mt-7">
               <h2 className={`mb-2.5 ${HEADING}`}>{t('article.goOn')}</h2>
-              <div className="flex items-center gap-1.5 rounded-lg border border-border px-1.5 py-0.5">
+              <div
+                className={`relative flex items-center gap-2 rounded-lg border border-input transition-colors hover:border-input-hover hover:bg-accent has-[[data-row]:active]:bg-accent-press ${
+                  last.text ? 'pr-2' : 'pr-4'
+                }`}
+              >
+                {/* The whole card is the button, but for what is on top of it. */}
                 <button
                   type="button"
                   data-row
-                  className={ROW}
+                  className="flex min-w-0 flex-1 items-center py-3.5 pr-2 pl-4 text-left after:absolute after:-inset-px after:rounded-lg focus:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring"
                   onClick={goOn}
                   onPointerEnter={() => preloadArticle(last.id)}
                   onFocus={() => preloadArticle(last.id)}
                 >
                   {renderName(
-                    last.library ? { ...last, detail: `${isEnglish ? last.library.author : last.library.title}，${getPlace(last)}` } : last,
+                    last.library
+                      ? { ...last, detail: `${isEnglish ? last.library.author : last.library.title}${t('common.comma')}${getPlace(last)}` }
+                      : last,
                   )}
                 </button>
                 {/* The same as the row, for those who look for a button. */}
-                <Button type="button" tabIndex={-1} className="gap-2" onClick={goOn}>
+                <Button type="button" tabIndex={-1} className="relative gap-2" onClick={goOn}>
                   {t('article.goOn')}
                   <Kbd isOnColor>Enter</Kbd>
                 </Button>
-                {renderMenu(last)}
+                {last.text && <div className="relative">{renderMenu(last)}</div>}
               </div>
             </section>
           )}

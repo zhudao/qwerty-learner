@@ -1,4 +1,5 @@
-import { PracticeStatusContext, TypingDispatchContext, TypingStateActionType } from '../../store'
+import AutoReviewSwitch from '../AutoReviewSwitch'
+import ListeningSwitch from '../ListeningSwitch'
 import LoopWordSwitcher from '../LoopWordSwitcher'
 import MoreMenu from '../MoreMenu'
 import PronunciationSwitcher from '../PronunciationSwitcher'
@@ -7,43 +8,45 @@ import WordDictationSwitcher from '../WordDictationSwitcher'
 import Tooltip from '@/components/Tooltip'
 import { TOOL_BUTTON, TOOL_ICON, TOOL_LABEL, TOOL_OFF, TOOL_ON } from '@/components/ui/styles'
 import { useActionHotkey } from '@/hooks/useActionHotkey'
-import { hotkeyConfigAtom } from '@/store'
+import { activeTransVisibleAtom, hotkeyConfigAtom, isListeningAtom } from '@/store'
 import { withHotkey } from '@/utils/hotkeys'
-import { useAtomValue } from 'jotai'
-import { useContext } from 'react'
+import { useAtom, useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import IconLanguage from '~icons/tabler/language'
 
 export default function Switcher() {
   const { t } = useTranslation()
   const hotkeyConfig = useAtomValue(hotkeyConfigAtom)
-  const dispatch = useContext(TypingDispatchContext)
-  const status = useContext(PracticeStatusContext)
+  const [isTransVisible, setIsTransVisible] = useAtom(activeTransVisibleAtom)
   const translationLabel = withHotkey(t('hotkeys.actions.toggleTranslation'), hotkeyConfig.toggleTranslation)
 
+  // The meaning would give the words away. It comes by itself, at the end of each.
+  const isListening = useAtomValue(isListeningAtom)
+  const isTransOn = isTransVisible && !isListening
   const changeTransVisibleState = () => {
-    if (dispatch) {
-      dispatch({ type: TypingStateActionType.TOGGLE_TRANS_VISIBLE })
-    }
+    if (!isListening) setIsTransVisible(!isTransVisible)
   }
 
   useActionHotkey('toggleTranslation', changeTransVisibleState)
 
   return (
     // In a narrow window, the name of the dictionary needs the space more.
-    <div className="flex items-center gap-0.5 max-md:gap-0 lg:gap-1.5 max-md:[&_button]:min-w-7 max-md:[&_button]:px-1">
+    <div className="flex items-center gap-0.5 max-[820px]:gap-0 lg:gap-1.5 max-[820px]:[&_button]:min-w-7 max-[820px]:[&_button]:px-1 max-[700px]:[&_button]:min-w-[26px]">
+      <AutoReviewSwitch />
       <PronunciationSwitcher />
       <LoopWordSwitcher />
       <WordDictationSwitcher />
+      <ListeningSwitch />
       <Tooltip content={t('hotkeys.actions.toggleTranslation')} hotkey={hotkeyConfig.toggleTranslation} placement="bottom">
         <button
-          className={`${TOOL_BUTTON} ${status?.isTransVisible ? TOOL_ON : TOOL_OFF}`}
+          className={`${TOOL_BUTTON} ${isTransOn ? TOOL_ON : TOOL_OFF} disabled:pointer-events-none disabled:opacity-40`}
           type="button"
+          disabled={isListening}
           onClick={(e) => {
             changeTransVisibleState()
             e.currentTarget.blur()
           }}
-          aria-pressed={status?.isTransVisible}
+          aria-pressed={isTransOn}
           aria-label={translationLabel}
         >
           <IconLanguage className={TOOL_ICON} />

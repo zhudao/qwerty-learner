@@ -2,6 +2,7 @@ import type { TypingState } from '@/pages/Typing/store/type'
 import {
   currentChapterAtom,
   currentDictInfoAtom,
+  isListeningAtom,
   isOpenDarkModeAtom,
   keySoundsConfigAtom,
   phoneticConfigAtom,
@@ -9,8 +10,10 @@ import {
   randomConfigAtom,
   wordDictationConfigAtom,
 } from '@/store'
+import { isAutoReviewAtom } from '@/store/autoReviewAtom'
 import type { InfoPanelType } from '@/typings'
 import type { PronunciationType } from '@/typings'
+import type { WordResult } from '@/utils/clueGuess/game'
 import { isCustomDictId } from '@/utils/db/custom-dict-db'
 import { atom, useAtomValue } from 'jotai'
 import mixpanel from 'mixpanel-browser'
@@ -36,12 +39,38 @@ export function recordMissedPracticeAction(total: number) {
   mixpanel.track('missed-practice', { total })
 }
 
+/** The words from earlier after a chapter: how many there were, and how many were typed and remembered. It never names a word. */
+export function recordChapterReview(counts: { total: number; typed: number; recalled: number }) {
+  mixpanel.track('chapter-review', counts)
+}
+
+/** `isInReview`: turned off in the middle of the words from earlier. */
+export function recordAutoReviewSwitch(isOpen: boolean, source: 'header' | 'phone' | 'results' | 'settings', isInReview = false) {
+  mixpanel.track('auto-review', { isOpen, source, isInReview })
+}
+
 /**
  * A group of sentences, or an article, is typed to the end. Only that it happened: not which one, and not how well. The
  * address of the page is sent with every event, and has the id of the article, so it is cut.
  */
 export function recordFinishedText(type: 'sentences' | 'article') {
   mixpanel.track(type === 'article' ? 'Article' : 'Sentences', { $current_url: window.location.origin + window.location.pathname })
+}
+
+/**
+ * One word of the daily words is over: which question, how much help it took, and whether it was guessed. The questions are
+ * the same for everyone, and this shows which of them are too hard. It never says who plays.
+ */
+export function recordClueGuess({ word, isGuessed, hints, tier }: WordResult, isDaily: boolean) {
+  mixpanel.track('clue-guess', {
+    question: word,
+    isGuessed,
+    // The clue at which the word was guessed or given up, from 1.
+    step: hints + 1,
+    tier,
+    isDaily,
+    $current_url: window.location.origin + window.location.pathname,
+  })
 }
 
 export type analysisType = 'open'
@@ -98,6 +127,7 @@ export function recordDonationAction(event: DonationEvent) {
  */
 export type ModeInfo = {
   modeDictation: boolean
+  modeListening: boolean
   modeDark: boolean
   modeShuffle: boolean
 
@@ -129,6 +159,7 @@ export type ChapterLogUpload = ModeInfo & {
   countInput: number
   countCorrect: number
   countTypo: number
+  modeAutoReview: boolean
 }
 
 const reportedDictNameAtom = atom((get) => {
@@ -146,6 +177,7 @@ export function useMixPanelWordLogUploader(typingState: TypingState) {
   const pronunciationConfig = useAtomValue(pronunciationConfigAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const wordDictationConfig = useAtomValue(wordDictationConfigAtom)
+  const isListening = useAtomValue(isListeningAtom)
 
   const wordLogUploader = useCallback(
     (wordLog: { headword: string; timeStart: string; timeEnd: string; countInput: number; countCorrect: number; countTypo: number }) => {
@@ -155,6 +187,7 @@ export function useMixPanelWordLogUploader(typingState: TypingState) {
         chapter: (currentChapter + 1).toString(),
         wordlist: dictName,
         modeDictation: wordDictationConfig.isOpen,
+        modeListening: isListening,
         modeDark: isDarkMode,
         modeShuffle: randomConfig.isOpen,
         enabledKeyboardSound: keySoundsConfig.isOpen,
@@ -176,6 +209,7 @@ export function useMixPanelWordLogUploader(typingState: TypingState) {
       pronunciationConfig.type,
       randomConfig.isOpen,
       wordDictationConfig.isOpen,
+      isListening,
     ],
   )
 
@@ -192,6 +226,8 @@ export function useMixPanelChapterLogUploader(typingState: TypingState) {
   const pronunciationConfig = useAtomValue(pronunciationConfigAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
   const wordDictationConfig = useAtomValue(wordDictationConfigAtom)
+  const isAutoReview = useAtomValue(isAutoReviewAtom)
+  const isListening = useAtomValue(isListeningAtom)
 
   const chapterLogUploader = useCallback(() => {
     const props: ChapterLogUpload = {
@@ -203,7 +239,9 @@ export function useMixPanelChapterLogUploader(typingState: TypingState) {
       chapter: (currentChapter + 1).toString(),
       wordlist: dictName,
       modeDictation: wordDictationConfig.isOpen,
+      modeListening: isListening,
       modeDark: isDarkMode,
+      modeAutoReview: isAutoReview,
       modeShuffle: randomConfig.isOpen,
       enabledKeyboardSound: keySoundsConfig.isOpen,
       enabledPhotonicsSymbol: phoneticConfig.isOpen,
@@ -217,12 +255,14 @@ export function useMixPanelChapterLogUploader(typingState: TypingState) {
     currentChapter,
     dictName,
     isDarkMode,
+    isAutoReview,
     keySoundsConfig.isOpen,
     phoneticConfig.isOpen,
     pronunciationConfig.isOpen,
     pronunciationConfig.type,
     randomConfig.isOpen,
     wordDictationConfig.isOpen,
+    isListening,
   ])
   return chapterLogUploader
 }

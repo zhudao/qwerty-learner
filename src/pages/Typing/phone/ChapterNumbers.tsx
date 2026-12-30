@@ -1,4 +1,4 @@
-import { CurrentWordContext, TypingContext } from '../store'
+import { CurrentWordContext, TypingContext, getAccuracy } from '../store'
 import KeyRow from '@/components/phone/KeyRow'
 import { formatDuration } from '@/utils'
 import type { ReactNode } from 'react'
@@ -16,10 +16,10 @@ type ChapterNumbersProps = {
 export default function ChapterNumbers({ actions, tip, toast }: ChapterNumbersProps) {
   const { t } = useTranslation()
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
-  const { isTyping, timerData } = useContext(TypingContext)!.state
+  const { isTyping, timerData, chapterData } = useContext(TypingContext)!.state
   // eslint-disable-next-line  @typescript-eslint/no-non-null-assertion
   const { index, words } = useContext(CurrentWordContext)!
-  const { time, wpm, accuracy } = timerData
+  const { time, wpm } = timerData
 
   return (
     <KeyRow
@@ -37,17 +37,17 @@ export default function ChapterNumbers({ actions, tip, toast }: ChapterNumbersPr
       <div className="min-w-0 text-right text-[13px] leading-[17px] text-balance text-muted-foreground">
         <div role="status">{tip}</div>
         {!tip && (
-          <p data-testid="chapter-numbers" className="whitespace-nowrap tabular-nums">
+          <p data-testid="chapter-numbers" className="whitespace-nowrap tabular-nums [@media(max-width:359px)]:[&:lang(en)]:hidden">
             {isTyping ? (
               <>
                 {/* The first to give way to the buttons on a narrow phone. */}
-                <span className="[@media(max-width:374px)]:hidden">
+                <span className="mr-3 [@media(max-width:399px)]:hidden [@media(max-width:429px)]:[&:lang(en)]:hidden">
                   <span className="sr-only">{t('speed.time')} </span>
-                  {`${formatDuration(time)} · `}
+                  {formatDuration(time)}
                 </span>
-                {`${wpm} WPM · `}
+                <span className="mr-3 [@media(max-width:340px)]:hidden">{`${wpm} WPM`}</span>
                 <span className="sr-only">{t('result.accuracy')} </span>
-                {`${accuracy}%`}
+                {`${getAccuracy(chapterData)}%`}
               </>
             ) : (
               `${index + 1} / ${words.length}`

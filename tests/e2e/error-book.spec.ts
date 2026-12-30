@@ -1,8 +1,9 @@
+import { addData } from './backup-helpers'
 import { PHONE_OPTIONS, emulatePhone, setBefore } from './phone-helpers'
 import { type Page, expect, readWord, test } from './setup'
 import { readFileSync } from 'node:fs'
 
-type Mistake = { word: string; dict: string; wrongCount: number; chapter?: number }
+type Mistake = { word: string; dict: string; wrongCount: number; chapter?: number; timeStamp?: number; isPeeked?: boolean }
 
 const wordsOf = (file: string): string[] =>
   JSON.parse(readFileSync(`public/dicts/${file}`, 'utf8')).map(({ name }: { name: string }) => name)
@@ -101,6 +102,150 @@ test('practices the mistakes of all dictionaries in the order of the list', asyn
   await page.getByRole('button', { name: '返回练习' }).click()
   await expect(page.getByRole('link', { name: 'CET-4' })).toBeVisible()
   await expect.poll(() => readWord(page)).toBe('cancel')
+})
+
+test('words that were right again on later days come after the others, and come back with the next mistake', async ({ page }) => {
+  const day = (daysAgo: number) => Math.floor(Date.now() / 1000) - daysAgo * 86_400
+  const right = (word: string, daysAgo: number, more: Partial<Mistake> = {}) => ({
+    word,
+    dict: 'cet4',
+    wrongCount: 0,
+    timeStamp: day(daysAgo),
+    ...more,
+  })
+  await openErrorBook(page, [
+    // Most mistakes of all, and right a day later and four days after that, once in another dictionary.
+    { word: 'cancel', dict: 'cet4', wrongCount: 9, timeStamp: day(10) },
+    { word: 'explosive', dict: 'cet4', wrongCount: 5, timeStamp: day(10) },
+    { word: 'numerous', dict: 'cet4', wrongCount: 3, timeStamp: day(10) },
+    { word: 'govern', dict: 'cet4', wrongCount: 1, timeStamp: day(10) },
+    // Right many times, but all on the day of the mistake.
+    right('explosive', 10),
+    right('explosive', 10),
+    right('explosive', 10),
+    right('cancel', 9),
+    right('numerous', 9),
+    right('cancel', 5, { dict: 'cet6' }),
+    // The answer was in view.
+    right('numerous', 5, { isPeeked: true }),
+  ])
+  const names = () => page.getByRole('button', { name: /的详细记录$/ }).allTextContents()
+  const note = page.getByText('后来隔几天再练都对了的词，排在后面')
+  await expect.poll(names).toEqual(['explosive', 'numerous', 'govern', 'cancel'])
+  await expect(note).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'cancel' })).toContainText('错 9 次')
+  await page.getByRole('button', { name: '排序' }).click()
+  await page.getByText('错误从少到多').click()
+  await expect.poll(names).toEqual(['govern', 'numerous', 'explosive', 'cancel'])
+
+  // The practice has the order of the list, and nothing is deleted.
+  await startButton(page).click()
+  await startTyping(page, 'govern')
+  for (const word of ['govern', 'numerous', 'explosive']) await typeWord(page, word)
+  await expect.poll(() => readWord(page)).toBe('cancel')
+  await page.keyboard.type('x')
+  await page.waitForTimeout(400)
+  await typeWord(page, 'cancel')
+  await page.getByRole('button', { name: '返回错题本' }).click()
+  await page.waitForURL('**/error-book')
+  await expect.poll(names).toEqual(['govern', 'numerous', 'explosive', 'cancel'])
+  await expect(note).toBeHidden()
+  await expect(page.getByRole('listitem').filter({ hasText: 'cancel' })).toContainText('错 10 次')
+})
+
+test('an answer on a card counts like the typing on that day', async ({ page }) => {
+  const day = (daysAgo: number) => Math.floor(Date.now() / 1000) - daysAgo * 86_400
+  const right = (word: string, daysAgo: number) => ({ word, dict: 'cet4', wrongCount: 0, timeStamp: day(daysAgo) })
+  await openErrorBook(page, [
+    { word: 'cancel', dict: 'cet4', wrongCount: 9, timeStamp: day(10) },
+    { word: 'explosive', dict: 'cet4', wrongCount: 5, timeStamp: day(10) },
+    { word: 'numerous', dict: 'cet4', wrongCount: 3, timeStamp: day(10) },
+    { word: 'govern', dict: 'cet4', wrongCount: 1, timeStamp: day(10) },
+    right('cancel', 9),
+    right('cancel', 5),
+    right('govern', 9),
+    right('govern', 5),
+  ])
+  const names = () => page.getByRole('button', { name: /的详细记录$/ }).allTextContents()
+  await expect.poll(names).toEqual(['explosive', 'numerous', 'cancel', 'govern'])
+
+  const answer = (id: string, word: string, daysAgo: number, isRecalled: boolean, more: { undoes?: string } = {}) => ({
+    id,
+    word,
+    dict: 'cet4',
+    timeStamp: day(daysAgo),
+    isRecalled,
+    askedAs: 'look',
+    ...more,
+  })
+  await addData(page, {
+    cards: [
+      // Copied right twice, and then forgotten. The second try of that day changes nothing.
+      answer('a', 'cancel', 2, false),
+      answer('b', 'cancel', 2, true),
+      // Never typed again, but remembered on two later days.
+      answer('c', 'explosive', 9, true),
+      answer('d', 'explosive', 5, true),
+      // Remembered twice on one day.
+      answer('e', 'numerous', 9, true),
+      answer('f', 'numerous', 9, true),
+      // Pressed by mistake and taken back.
+      answer('g', 'govern', 2, false),
+      answer('h', 'govern', 2, false, { undoes: 'g' }),
+      // Not a mistake of the typing, so it has no place in the list.
+      answer('i', 'abandon', 2, false),
+    ],
+  })
+  await expect.poll(names).toEqual(['cancel', 'numerous', 'explosive', 'govern'])
+})
+
+test('the list does not wait for the words that go last, and does not move under the pointer', async ({ page }) => {
+  // Keeps the database busy with the practice records, as many of them do, until the test lets go.
+  await page.addInitScript(() => {
+    const getAll = IDBObjectStore.prototype.getAll
+    IDBObjectStore.prototype.getAll = function (this: IDBObjectStore, ...args) {
+      if (this.name !== 'wordRecords' || !sessionStorage.getItem('isSlow')) return getAll.apply(this, args)
+      const request = {} as IDBRequest
+      const next = () => {
+        const isSlow = sessionStorage.getItem('isSlow')
+        const step = isSlow ? this.count() : getAll.apply(this, args)
+        step.onsuccess = (event) => (isSlow ? next() : request.onsuccess?.call(request, event))
+      }
+      next()
+      return request
+    }
+  })
+  const day = (daysAgo: number) => Math.floor(Date.now() / 1000) - daysAgo * 86_400
+  const cancel = { word: 'cancel', dict: 'cet4' }
+  await openErrorBook(page, [
+    { ...cancel, wrongCount: 9, timeStamp: day(10) },
+    { word: 'explosive', dict: 'cet4', wrongCount: 5, timeStamp: day(10) },
+    { ...cancel, wrongCount: 0, timeStamp: day(9) },
+    { ...cancel, wrongCount: 0, timeStamp: day(5) },
+  ])
+  const names = () => page.getByRole('button', { name: /的详细记录$/ }).allTextContents()
+  const setSlow = (isSlow: boolean) =>
+    page.evaluate((isSlow) => (isSlow ? sessionStorage.setItem('isSlow', 'true') : sessionStorage.removeItem('isSlow')), isSlow)
+  await expect.poll(names).toEqual(['explosive', 'cancel'])
+
+  // Nobody is at the list.
+  await page.mouse.move(0, 0)
+  await setSlow(true)
+  await page.reload()
+  await expect.poll(names).toEqual(['cancel', 'explosive'])
+  await setSlow(false)
+  await expect.poll(names).toEqual(['explosive', 'cancel'])
+
+  // The pointer is at the first row, and it may click there at any time.
+  await setSlow(true)
+  await page.reload()
+  await expect.poll(names).toEqual(['cancel', 'explosive'])
+  await page.getByRole('listitem').first().hover()
+  await setSlow(false)
+  await page.waitForTimeout(1000)
+  expect(await names()).toEqual(['cancel', 'explosive'])
+  await page.mouse.move(0, 0)
+  await expect.poll(names).toEqual(['explosive', 'cancel'])
 })
 
 test('splits many mistakes into chapters, and continues after a refresh', async ({ page }) => {

@@ -1,6 +1,7 @@
+import CanonicalAddress from './components/CanonicalAddress'
 import Loading from './components/Loading'
 import PageErrorBoundary from './components/PageErrorBoundary'
-import PageShellRoute, { PageLoading, PageShell } from './components/PageShell'
+import PageShellRoute, { ColumnPagesRoute, PracticePagesRoute } from './components/PageShell'
 import ToIntroduction from './components/ToIntroduction'
 import { renderPhoneRoutes } from './components/phone/PhoneRoutes'
 import { useIsPhone } from './hooks/useIsPhone'
@@ -10,10 +11,13 @@ import './index.css'
 import {
   AnalysisPage,
   ArticlesPage,
+  DailyWordsPage,
   ErrorBookPage,
   GalleryPage,
   ImportDictPage,
   KnownWordsPage,
+  LearnedWordsPage,
+  MemorizePage,
   OwnDictPage,
   SentencePage,
   SupportPage,
@@ -27,6 +31,7 @@ import { dropFinishedChapterPlaces } from './utils/db/chapterPlaces'
 import { areResultsOpen } from './utils/openResults'
 import { loadPolyfills } from './utils/polyfills'
 import { isSupportLink } from './utils/supportLink'
+import { takeWelcome } from './utils/takeWelcome'
 import { REVIEW_PATH } from './utils/yearReview'
 import AutoSaveDialog from '@/components/BackupFolder/AutoSaveDialog'
 import AutoSaveWatcher from '@/components/BackupFolder/AutoSaveWatcher'
@@ -67,11 +72,14 @@ function Root() {
   const isPhone = useIsPhone()
   // For the styles of a phone, before the first paint.
   useLayoutEffect(() => void document.documentElement.classList.toggle('phone', isPhone), [isPhone])
+  // After the class above, and before the first paint of the app.
+  useLayoutEffect(takeWelcome, [])
   const isPhoneWidth = useIsPhoneWidth()
 
   return (
     <React.StrictMode>
       <BrowserRouter basename={REACT_APP_DEPLOY_ENV === 'pages' ? '/qwerty-learner' : ''}>
+        <CanonicalAddress />
         <PageErrorBoundary>
           <Suspense fallback={<Loading />}>
             {isSupportLink() ? (
@@ -85,39 +93,27 @@ function Root() {
                 ) : (
                   <>
                     <Route index element={<TypingPage />} />
-                    {/* These bring their own header. */}
-                    {[
-                      { path: '/sentences', Page: SentencePage },
-                      { path: '/articles', Page: ArticlesPage },
-                    ].map(({ path, Page }) => (
-                      <Route
-                        key={path}
-                        path={path}
-                        element={
-                          <Suspense
-                            fallback={
-                              <PageShell>
-                                <PageLoading />
-                              </PageShell>
-                            }
-                          >
-                            <Page />
-                          </Suspense>
-                        }
-                      />
-                    ))}
                     {/* It takes the whole window. */}
                     <Route path={REVIEW_PATH} element={<YearReviewPage />} />
                     <Route element={<PageShellRoute />}>
-                      <Route path="/gallery" element={<GalleryPage />} />
-                      <Route path="/import-dict" element={<ImportDictPage />} />
-                      {/* With the id behind the question mark: the files are found relative to the address. */}
-                      <Route path="/own-dict" element={<OwnDictPage />} />
-                      <Route path="/analysis" element={<AnalysisPage />} />
-                      <Route path="/error-book" element={<ErrorBookPage />} />
-                      <Route path="/word-book" element={<WordBookPage />} />
-                      <Route path="/known-words" element={<KnownWordsPage />} />
-                      <Route path="/friend-links" element={<FriendLinks />} />
+                      <Route element={<PracticePagesRoute />}>
+                        <Route path="/sentences" element={<SentencePage />} />
+                        <Route path="/articles" element={<ArticlesPage />} />
+                      </Route>
+                      <Route element={<ColumnPagesRoute />}>
+                        <Route path="/gallery" element={<GalleryPage />} />
+                        <Route path="/import-dict" element={<ImportDictPage />} />
+                        {/* With the id behind the question mark: the files are found relative to the address. */}
+                        <Route path="/own-dict" element={<OwnDictPage />} />
+                        <Route path="/analysis" element={<AnalysisPage />} />
+                        <Route path="/daily-words" element={<DailyWordsPage />} />
+                        <Route path="/memorize" element={<MemorizePage />} />
+                        <Route path="/learned-words" element={<LearnedWordsPage />} />
+                        <Route path="/error-book" element={<ErrorBookPage />} />
+                        <Route path="/word-book" element={<WordBookPage />} />
+                        <Route path="/known-words" element={<KnownWordsPage />} />
+                        <Route path="/friend-links" element={<FriendLinks />} />
+                      </Route>
                     </Route>
                     <Route path="/*" element={<Navigate to="/" />} />
                   </>

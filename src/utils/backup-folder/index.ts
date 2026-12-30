@@ -4,8 +4,10 @@ import type { DictRows, RecordCounts, SavedEnds } from './removed'
 import { RECORD_KINDS, countUpTo, forgetDictFloors, forgetFloors, readDictFloors, readFloors } from './removed'
 import type { BackupInfo } from '@/store/backupInfoAtom'
 import { readSettings } from '@/store/backupStateAtom'
+import { readRounds } from '@/store/clueGuessAtom'
 import { db } from '@/utils/db'
 import { articleDB } from '@/utils/db/articles'
+import { cardDB } from '@/utils/db/cards'
 import { describeCustomDicts } from '@/utils/db/custom-dict-db'
 import type { Backup } from '@/utils/db/data-export'
 import { readBackup, readBackupExtras, readPlaces } from '@/utils/db/data-export'
@@ -221,7 +223,7 @@ async function describeRecords(): Promise<{
     db.chapterRecords.toCollection().reverse().limit(1).primaryKeys(),
   ])
   const ends = { words: toId((lastWord as { id?: unknown } | undefined)?.id), chapters: toId(lastChapters[0]) }
-  const [words, chapters, reviews, sentences, articles, texts, articlePlaces, savedWords, knownWords, places] = await Promise.all([
+  const [words, chapters, reviews, sentences, articles, texts, articlePlaces, savedWords, knownWords, cards, places] = await Promise.all([
     countUpTo(db.wordRecords, ends.words),
     countUpTo(db.chapterRecords, ends.chapters),
     db.reviewRecords.count(),
@@ -231,17 +233,23 @@ async function describeRecords(): Promise<{
     articleDB.progress.toArray().catch(() => []),
     wordBookDB.words.count().catch(() => 0),
     knownWordsDB.words.count().catch(() => 0),
+    cardDB.records.count().catch(() => 0),
     readPlaces().catch(() => ({})),
   ])
   // When these can't be read, nothing is written: a file without them would look like a whole one.
   const { note, rows: dictRows } = await describeCustomDicts()
-  const changing = [lastWord, articlePlaces, places, readSettings(), dictRows, note].map((value) => hash(JSON.stringify(value) ?? ''))
+  const clueRounds = readRounds()
+  const changing = [lastWord, articlePlaces, places, readSettings(), dictRows, note, clueRounds].map((value) =>
+    hash(JSON.stringify(value) ?? ''),
+  )
   return {
-    description: [words, chapters, reviews, sentences, articles, texts, savedWords, knownWords, ...changing].join(','),
-    counts: { words, chapters, sentences, articles },
+    description: [words, chapters, reviews, sentences, articles, texts, savedWords, knownWords, cards, ...changing].join(','),
+    counts: { words, chapters, sentences, articles, cards },
     ends,
     dictRows,
-    isEmpty: words + chapters + reviews + sentences + articles + texts + savedWords + knownWords + Object.keys(dictRows).length === 0,
+    isEmpty:
+      words + chapters + reviews + sentences + articles + texts + savedWords + knownWords + cards === 0 &&
+      Object.keys(dictRows).length + Object.keys(clueRounds).length === 0,
   }
 }
 
@@ -313,6 +321,10 @@ async function save() {
     if (!folder) return
     if ((await folder.queryPermission({ mode: 'readwrite' })) !== 'granted') return showMeta('paused')
 
+    // The user may take records away, or put them back, while they are counted here. Of the notes about that, only the
+    // ones from before the counting are done with after this write. A later one is still needed by the next write.
+    const floors = readFloors()
+    const dictFloors = readDictFloors()
     const { description, counts, ends, dictRows, isEmpty } = await describeRecords()
     if (meta.saved === description && !meta.failures) return showMeta('on')
     // A file without anything is of no use.
@@ -322,18 +334,25 @@ async function save() {
     // took some away or merged some in, means that something went wrong here: the file from before stays, and a new
     // one begins. Of the words and the chapters only the ones up to the last ids in the file are counted, so that new
     // practice can't hide a loss.
-    const floors = readFloors()
     const { savedCounts, savedEnds, savedDicts = {} } = meta
-    const dictFloors = readDictFloors()
     const [oldWords, oldChapters] = await Promise.all([
       countUpTo(db.wordRecords, savedEnds?.words),
       countUpTo(db.chapterRecords, savedEnds?.chapters),
     ])
     const left: RecordCounts = { ...counts, words: oldWords, chapters: oldChapters }
+    // The counts may be from before or from after such a change, so that both numbers are right.
+    const laterFloors = readFloors()
+    const laterDictFloors = readDictFloors()
     // Each dictionary by itself, so that a new one can't hide that another one is gone.
-    const isDictShrunk = Object.keys(savedDicts).some((id) => (dictRows[id] ?? 0) < (dictFloors[id] ?? savedDicts[id]))
+    const isDictShrunk = Object.entries(savedDicts).some(
+      ([id, saved]) => (dictRows[id] ?? 0) < Math.min(dictFloors[id] ?? saved, laterDictFloors[id] ?? saved),
+    )
     const isShrunk =
-      isDictShrunk || (savedCounts !== undefined && RECORD_KINDS.some((kind) => left[kind] < (floors[kind] ?? savedCounts[kind] ?? 0)))
+      isDictShrunk ||
+      RECORD_KINDS.some((kind) => {
+        const saved = savedCounts?.[kind] ?? 0
+        return savedCounts !== undefined && left[kind] < Math.min(floors[kind] ?? saved, laterFloors[kind] ?? saved)
+      })
 
     setState({ isSaving: true })
     const start = Date.now()

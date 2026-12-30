@@ -19,6 +19,7 @@ import {
 import type { BackupFile } from './backup-helpers'
 import { START, closeData, merge, openData, readData, readStorage, rowsOf, undoButton, wordRecord, writeData } from './backup-helpers'
 import { type Page, expect, readWord, test } from './setup'
+import { readFileSync } from 'node:fs'
 
 /** Saving to a folder is in the browsers with the engine of Chrome only. */
 test.skip(({ browserName }) => browserName !== 'chromium')
@@ -569,7 +570,68 @@ test('records that the user deletes do not start a new file', async ({ page }) =
   await expect.poll(async () => (await readData(page)).wordRecords.length).toBe(250)
   await leaveTab(page)
   await expect.poll(() => sizesOf(page)).toEqual([250])
-  expect((await readStorage(page)).backupFolderRemoved).toBeUndefined()
+  // The file is there a moment before the site hears of it.
+  await expect.poll(async () => (await readStorage(page)).backupFolderRemoved).toBeUndefined()
+})
+
+const isSaving = (page: Page) =>
+  page.evaluate(async () => (await navigator.locks.query()).held?.some(({ name }) => name === 'qwerty-backup-folder') ?? false)
+
+/** A save that begins now has counted the words, and then waits for the sentences until the returned function is called. */
+async function holdSave(page: Page, isDark: boolean) {
+  // The page looks for something new when it opens. That is not the save to hold.
+  await page.waitForTimeout(500)
+  await expect.poll(() => isSaving(page)).toBe(false)
+  // Without anything new, there would be no save.
+  await page.evaluate((isDark) => localStorage.setItem('isOpenDarkModeAtom', String(isDark)), isDark)
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const target = window as Window & { __isHeld?: boolean }
+        const request = indexedDB.open('SentenceDB')
+        request.onsuccess = () => {
+          const transaction = request.result.transaction('records', 'readwrite')
+          transaction.oncomplete = () => request.result.close()
+          target.__isHeld = true
+          const keepOpen = () => {
+            if (target.__isHeld) transaction.objectStore('records').get(0).onsuccess = keepOpen
+          }
+          keepOpen()
+          resolve()
+        }
+      }),
+  )
+  await leaveTab(page)
+  // Nothing on the page tells how far the save is.
+  await page.waitForTimeout(500)
+  expect(await isSaving(page)).toBe(true)
+  return () => page.evaluate(() => void ((window as Window & { __isHeld?: boolean }).__isHeld = false))
+}
+
+test('records that the user deletes, or puts back, while a save has begun do not start a new file', async ({ page }) => {
+  await connected(page, 250)
+  await page.goto('/error-book')
+  /** The save after that one, which must know the same file again. */
+  const saveAgain = async (count: number) => {
+    await leaveTab(page)
+    await expect.poll(async () => (await meta(page))?.savedCounts?.words).toBe(count)
+    await expect.poll(async () => (await readStorage(page)).backupFolderRemoved).toBeUndefined()
+    expect(await sizesOf(page)).toEqual([count])
+  }
+
+  let goOn = await holdSave(page, true)
+  await page.getByRole('button', { name: '删除 cancel 的错误记录' }).click()
+  await expect.poll(async () => (await readStorage(page)).backupFolderRemoved).toBe('{"words":249}')
+  await goOn()
+  await expect.poll(() => sizesOf(page)).toEqual([249])
+  await saveAgain(249)
+
+  goOn = await holdSave(page, false)
+  await page.getByRole('button', { name: '撤销' }).click()
+  await expect.poll(async () => (await readData(page)).wordRecords.length).toBe(250)
+  await goOn()
+  await expect.poll(() => sizesOf(page)).toEqual([250])
+  await saveAgain(250)
 })
 
 test('when only the storage is cleared, saving goes on', async ({ page }) => {
@@ -626,6 +688,35 @@ test('a record that changes in place and other settings reach the file', async (
     .poll(async () => ((await backupsIn(page))[0].backup as { settings?: { fontsize?: { foreignFont: number } } }).settings?.fontsize)
     .toMatchObject({ foreignFont: 60 })
   expect(await sizesOf(page)).toEqual([250])
+})
+
+test('someone who only guesses the daily words is saved too', async ({ page }) => {
+  const words: string[] = JSON.parse(readFileSync('src/resources/clueGuess/questions.json', 'utf8')).daily[0]
+  await page.clock.install({ time: new Date('2027-01-01T04:00:00Z') })
+  await stubPicker(page)
+  await page.goto('/')
+  await connect(page)
+  await expect(savedLabel(page).first()).toBeVisible()
+  await closeData(page)
+  expect(await backupsIn(page)).toEqual([])
+
+  await page.getByRole('link', { name: '每日五词' }).click()
+  const saved = async () => {
+    const [file] = await backupsIn(page)
+    const rounds = (file?.backup as { clueGuess?: Record<string, { word: string }[]> } | undefined)?.clueGuess
+    return rounds?.['2027-01-01']?.map(({ word }) => word)
+  }
+  const gap = page.getByTestId('gap').first().locator('.sr-only')
+  for (const count of [1, 2]) {
+    await expect(gap).toContainText('个字母的空')
+    await page.keyboard.type(words[count - 1])
+    await page.keyboard.press('Enter')
+    await expect(gap).toHaveText(words[count - 1])
+    // Without leaving the page, which would save as well.
+    await page.clock.fastForward('01:05')
+    await expect.poll(saved).toEqual(words.slice(0, count))
+    await page.keyboard.press('Enter')
+  }
 })
 
 test('a write that hangs is given up, and the other tabs save', async ({ page, context }) => {

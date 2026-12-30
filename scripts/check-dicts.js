@@ -12,6 +12,7 @@ const {
   LIBRARY,
   NOTES,
   OTHER_MEANINGS,
+  SENSES,
   PHRASES,
   codeWordKey,
   jaWordKey,
@@ -23,6 +24,7 @@ const {
   listKazakhDictionaries,
   listPhraseDictionaries,
   meaningKey,
+  pickNote,
 } = require('./examples')
 
 const root = path.join(__dirname, '..')
@@ -155,6 +157,22 @@ Object.entries(readJson(LIBRARY)).forEach(([name, example]) => {
   const position = `the example of ${name} in ${LIBRARY}`
   if (!meanings.has(name)) errors.push(`${position} belongs to no word`)
   checkExample(position, name, example)
+})
+
+// Words with several common meanings. The most common one is first, and the app keeps the order.
+const library = readJson(LIBRARY)
+Object.entries(readJson(SENSES)).forEach(([name, senses]) => {
+  const position = `the meanings of ${name} in ${SENSES}`
+  if (!meanings.has(name)) errors.push(`${position} belong to no word`)
+  if (senses.length < 2 || senses.length > 3) errors.push(`${position} are not two or three`)
+  if (new Set(senses.map(({ pos, zh }) => `${pos} ${zh}`)).size !== senses.length) errors.push(`${position} have one twice`)
+  if (new Set(senses.map(({ en }) => en ?? library[name]?.en)).size !== senses.length) errors.push(`${position} have a sentence twice`)
+  senses.forEach(({ pos, zh, en, enZh, form, ...rest }) => {
+    if (!pos || !/[\u4e00-\u9fff]/.test(zh ?? '') || Object.keys(rest).length > 0) errors.push(`${position} are malformed`)
+    if (en) checkExample(`the sentence for ${zh} in ${position}`, name, { en, zh: enZh, form })
+    else if (enZh || form) errors.push(`${position} have a translation or a form without a sentence`)
+    else if (!Object.hasOwn(library, name)) errors.push(`${position} need a sentence that ${LIBRARY} does not have`)
+  })
 })
 
 /** What kind of help a tip is. The app has a name for each of them. */
@@ -434,6 +452,78 @@ Object.entries(readJson(NOTES)).forEach(([key, note]) => {
   else checkNoteFields(position, note, true)
 })
 
+/** Only a person or a place, with nothing else: "n. 约翰（男子名）", "n. 鲍勃（人名，Robert的昵称）", "n. 上海（中国东部港市）". */
+const PROPER_NAME =
+  /^(?:n\.)?\s*[\u4e00-\u9fff·]{1,12}\s*[（(][^（）()]*(?:人名|男子?名|女子?名|姓氏?|名字|昵称|地名|国名|州名|城市|港市|首都)[）)]$/
+// "n. 港口（城市）" is still the common word.
+const isProperName = (text) => PROPER_NAME.test(text.trim()) && !text.includes('港口')
+const isAbbreviation = (name, text) => /^[A-Z]{2,}$/.test(name) && /abbr|缩写|也作/.test(text)
+
+// The note of a word in capitals can come from the word without them, which has another meaning: John is not "the john".
+const notesLibrary = readJson(NOTES)
+const otherMeaningsLibrary = readJson(OTHER_MEANINGS)
+const phrasesLibrary = readJson(PHRASES)
+entries
+  .filter(({ id, language }) => language === 'en' || id === 'coder')
+  .forEach(({ id, url }) =>
+    readWords(url).forEach((word) => {
+      const name = word.name.trim()
+      const text = [].concat(word.trans).join('；')
+      const isAbbr = isAbbreviation(name, text)
+      if (/\s/.test(name) || !(isAbbr || isProperName(text))) return
+      const spelling = isAbbr ? name : name[0].toUpperCase() + name.slice(1)
+      const collocations = pickNote(notesLibrary, otherMeaningsLibrary, word, phrasesLibrary)?.c
+      // "a PhD student" is fine for PHD, "I am sorry" is not for AM.
+      const isSame = (part) => part === spelling || (isAbbr && part.toUpperCase() === name && /[A-Z].*[A-Z]/.test(part))
+      if (!collocations || collocations.some(([en]) => en.split(/[^A-Za-z]+/).some(isSame))) return
+      errors.push(
+        `the note of ${name} in ${id} is for another word: ${text} has "${collocations[0].join(' ')}". ` +
+          `Add ${spelling} to ${NOTES}, or this meaning to ${OTHER_MEANINGS}`,
+      )
+    }),
+  )
+
+/** Whether a translation only repeats the definition, or a part of it, instead of translating the sentence. */
+const repeatsMeaning = (zh, definitions) => {
+  const translation = zh.replace(/[^\u4e00-\u9fff]/g, '')
+  return definitions.some((definition) => meaningKey(definition).includes(translation))
+}
+
+/** The definitions of the words of these dictionaries. */
+const definitionsOf = (dictionaries, keyOf) => {
+  const definitions = new Map()
+  dictionaries.forEach(({ url }) =>
+    readWords(url).forEach((word) => definitions.set(keyOf(word), [...(definitions.get(keyOf(word)) ?? []), word.trans])),
+  )
+  return definitions
+}
+
+const letters = (text) => text.replace(/[^\p{L}\p{M}]/gu, '')
+
+/** Whether the sentence is little more than the word: the definition of a whole expression, such as a greeting, can translate it. */
+const isMostlyTheWord = (sentence, key) => {
+  // The key of a Japanese word is its romaji and its notation, which can end with the reading in brackets.
+  const word = key
+    .split('\t')
+    .pop()
+    .replace(/[（(].*?[）)]/g, '')
+  return letters(sentence).length <= letters(word).length * 1.6
+}
+
+const checkTranslations = (relativePath, definitions) => {
+  Object.entries(readJson(relativePath)).forEach(([key, entry]) => {
+    ;[entry, ...(entry.other ?? [])]
+      .filter(({ zh }) => /[\u4e00-\u9fff]/.test(zh ?? '') && repeatsMeaning(zh, definitions.get(key) ?? []))
+      .filter(({ ja, text }) => !isMostlyTheWord(ja ?? text ?? '', key))
+      .forEach(({ zh }) => errors.push(`the example of ${key} in ${relativePath} translates only the word, not the sentence: ${zh}`))
+  })
+}
+const trimmedName = ({ name }) => name.trim()
+checkTranslations(JA_LIBRARY, definitionsOf(listJapaneseDictionaries(), jaWordKey))
+checkTranslations(DE_LIBRARY, definitionsOf(listGermanDictionaries(), trimmedName))
+checkTranslations(ID_LIBRARY, definitionsOf(listIndonesianDictionaries(), trimmedName))
+checkTranslations(KK_LIBRARY, definitionsOf(listKazakhDictionaries(), trimmedName))
+
 const checkSimpleLibrary = (relativePath, validKeys, label) => {
   if (!fs.existsSync(path.join(root, relativePath))) return
   Object.entries(readJson(relativePath)).forEach(([key, entry]) => {
@@ -582,6 +672,17 @@ Object.keys(articleNames.articleAuthorNames).forEach((author) => {
 })
 Object.keys(articleNames.articleWords).forEach((id) => {
   if (!libraryArticles.some((article) => article.id === id)) errors.push(`article words: no article has the id ${id}`)
+})
+
+// The irregular forms of the words, as strings that the card shows. Alternatives have a slash between them.
+Object.entries(readJson('examples/forms.json')).forEach(([name, { v, n, a, m, ...rest }]) => {
+  const position = `the forms of ${name} in examples/forms.json`
+  if (!meanings.has(name)) errors.push(`${position} belong to no word`)
+  if ([v, a].some((pair) => pair && pair.length !== 2) || !(v || n || a) || Object.keys(rest).length > 0)
+    errors.push(`${position} are malformed`)
+  if (![v, n, a].flat().every((form) => form === undefined || /^[a-z]+(\/[a-z]+)*$/.test(form)))
+    errors.push(`${position} have a wrong spelling`)
+  if (m !== undefined && !/[\u4e00-\u9fff]/.test(m)) errors.push(`${position} have an empty note`)
 })
 
 if (entries.length === 0) errors.push('no dictionaries found')

@@ -1,7 +1,9 @@
 import { useResults } from '../../hooks/useResults'
 import { beginIgnoringRepeatSpace } from '../../repeatSpace'
+import { getAccuracy } from '../../store'
 import ShareButton from '../ShareButton'
 import { MissedWordNotesSource } from '../WordPanel/components/Example'
+import AutoReviewTip, { useIsAutoReviewTipOn } from './AutoReviewTip'
 import BackupReminder from './BackupReminder'
 import MoreReviewButton from './MoreReviewButton'
 import RemarkRing from './RemarkRing'
@@ -21,6 +23,7 @@ import { useEffect, useRef } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 import IconDonationHouse from '~icons/my-icons/donation-house'
+import IconReview from '~icons/tabler/calendar-repeat'
 import IconDownload from '~icons/tabler/download'
 import IconX from '~icons/tabler/x'
 
@@ -62,6 +65,7 @@ const ResultScreen = () => {
     isLastChapter,
     isPartial,
     reviewResult,
+    chapterReview,
     practicedCount,
     wrongWords,
     missedWords,
@@ -77,6 +81,8 @@ const ResultScreen = () => {
     goNext,
     exit,
   } = useResults()
+
+  const isAutoReviewTipOn = useIsAutoReviewTipOn()
 
   useHotkeys(
     'enter',
@@ -129,6 +135,8 @@ const ResultScreen = () => {
     { preventDefault: true, ignoreEventWhen: isKeyTaken },
   )
 
+  const forgotten = chapterReview?.forgotten ?? []
+
   return (
     <div className="fixed inset-0 z-30 overflow-y-auto">
       <div className="fixed inset-0 animate-in bg-indigo-50/80 backdrop-blur-[2px] duration-200 fade-in dark:bg-gray-900/80"></div>
@@ -137,20 +145,21 @@ const ResultScreen = () => {
           aria-label={t('result.label')}
           className="relative w-full max-w-4xl rounded-3xl bg-card px-9 pt-8 pb-9 text-foreground shadow-2xl shadow-indigo-200/60 has-data-backup-line:[--line-below:3.5rem] dark:shadow-black/40"
         >
-          <button
-            type="button"
-            className={`absolute top-5 right-5 ${ICON_BUTTON}`}
-            onClick={exit}
-            aria-label={t('common.close')}
-            title={isDailyReview ? t('common.close') : t(isReviewMode ? 'result.exitReview' : 'result.closeHint')}
+          <Tooltip
+            content={isDailyReview ? t('common.close') : t(isReviewMode ? 'result.exitReview' : 'result.closeHint')}
+            hotkey="esc"
+            placement="bottom"
+            className="absolute top-5 right-5"
           >
-            <IconX className="h-5 w-5" />
-          </button>
+            <button type="button" className={ICON_BUTTON} onClick={exit} aria-label={t('common.close')}>
+              <IconX className="h-5 w-5" />
+            </button>
+          </Tooltip>
 
           <h2 className="px-10 text-center text-[22px] leading-8 text-balance">
             {getDictionaryName(currentDictInfo)}{' '}
             {isReviewMode ? t('header.reviewMode') : !isDailyReview && getChapterName(currentDictInfo, currentChapter)}
-            {isMissedPractice && ` · ${t('missedPractice.title')}`}
+            {isMissedPractice && `${t('common.comma')}${t('missedPractice.title')}`}
           </h2>
           {isDailyReview && (
             // The line keeps its height until the numbers are known.
@@ -163,29 +172,53 @@ const ResultScreen = () => {
           <div className="mt-7 flex gap-3 [--panel-height:clamp(15.5rem,calc(100vh-14.5rem-var(--line-below,0rem)),26rem)]">
             <dl className="flex shrink-0 flex-col justify-between gap-3">
               <RemarkRing
-                value={practicedCount === 0 ? '–' : state.timerData.accuracy}
+                value={practicedCount === 0 ? '–' : getAccuracy(state.chapterData)}
                 format={(value) => `${Math.round(value)}%`}
                 name={t('result.accuracy')}
-                percentage={practicedCount === 0 ? 0 : state.timerData.accuracy}
+                percentage={practicedCount === 0 ? 0 : getAccuracy(state.chapterData)}
               />
               <RemarkRing value={state.timerData.time} format={(value) => formatDuration(Math.round(value))} name={t('result.time')} />
               <RemarkRing value={state.timerData.wpm} name="WPM" />
             </dl>
 
             <div className="ml-4 flex h-(--panel-height) min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-indigo-50 dark:bg-gray-700/50">
-              {listedWords.length > 0 ? (
+              {listedWords.length + forgotten.length > 0 ? (
                 <div className="customized-scrollbar group min-h-0 flex-1 overflow-y-auto p-4">
-                  <ul className="grid grid-cols-2 gap-3">
-                    {listedWords.map(({ word, wrongCount, isPeeked }, index) => (
-                      <WordChip key={`${index}-${word.name}`} word={word} wrongCount={wrongCount} isPeeked={isPeeked} index={index} />
-                    ))}
-                  </ul>
+                  {listedWords.length > 0 && (
+                    <ul className="grid grid-cols-2 gap-3">
+                      {listedWords.map(({ word, wrongCount, isPeeked }, index) => (
+                        <WordChip key={`${index}-${word.name}`} word={word} wrongCount={wrongCount} isPeeked={isPeeked} index={index} />
+                      ))}
+                    </ul>
+                  )}
+                  {forgotten.length > 0 && (
+                    <section aria-label={t('autoReview.forgotten')} className="not-first:mt-5">
+                      <h3 className="mb-2 px-1 text-[13px] font-medium text-secondary-foreground">{t('autoReview.forgotten')}</h3>
+                      <ul className="grid grid-cols-2 gap-3">
+                        {forgotten.map(({ word, wrongCount, isPeeked }, index) => (
+                          <WordChip
+                            key={`${index}-${word.name}`}
+                            word={word}
+                            wrongCount={wrongCount}
+                            isPeeked={isPeeked}
+                            index={listedWords.length + index}
+                          />
+                        ))}
+                      </ul>
+                    </section>
+                  )}
                   <MissedWordNotesSource className="mt-3 px-1" />
                 </div>
               ) : (
                 <div className="flex flex-1 items-center justify-center">
                   <SummaryIcon className={`h-24 w-24 text-indigo-200 dark:text-indigo-400/40 ${styles.chip}`} />
                 </div>
+              )}
+              {chapterReview && (
+                <p className="flex shrink-0 items-center gap-2 border-t border-indigo-200 py-2.5 pr-2.5 pl-5 text-[15px] text-secondary-foreground dark:border-indigo-400/20">
+                  <IconReview className="h-5 w-5 shrink-0 text-brand" />
+                  {chapterReview.text}
+                </p>
               )}
               <div className="flex min-h-12 shrink-0 items-center gap-3 bg-indigo-200 py-2 pr-2.5 pl-5 text-[15px] font-medium text-foreground dark:bg-indigo-500/30">
                 <p className="flex min-w-0 flex-1 items-center gap-2">
@@ -277,7 +310,7 @@ const ResultScreen = () => {
               </Button>
             )}
           </div>
-          <BackupReminder />
+          {isAutoReviewTipOn ? <AutoReviewTip /> : <BackupReminder />}
         </section>
       </div>
     </div>

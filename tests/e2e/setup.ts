@@ -86,6 +86,8 @@ export const test = base.extend<Fixtures>({
         rate: 1,
       })
       store('wordDictationConfig', { isOpen: false, type: 'hideAll', openBy: 'auto' })
+      // New users have it, and then more words follow each chapter. auto-review.spec.ts turns it on.
+      store('autoReview', { isOpen: false, isTipDue: false })
 
       const plays: string[] = []
       ;(window as Window & { __pronPlays?: string[] }).__pronPlays = plays
@@ -106,6 +108,31 @@ export const test = base.extend<Fixtures>({
     await use(page)
   },
 })
+
+/**
+ * A review as the versions before the cards have left it for English words: the list is open, in place of a chapter. Other
+ * languages still have it. Opens the page with it.
+ */
+export async function openOldReview(page: Page, words: { name: string; trans: string[]; dict: string }[], chapter = 0) {
+  await page.addInitScript(
+    ({ words, chapter }) => {
+      if (sessionStorage.getItem('old-review')) return
+      sessionStorage.setItem('old-review', 'true')
+      const store = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value))
+      store('wordBookPractice', {
+        words: words.map((word) => ({ ...word, usphone: '', ukphone: '', language: 'en', languageCategory: 'en' })),
+        previous: { dictId: 'cet4', chapter, name: `CET-4 第 ${chapter + 1} 章`, progress: null },
+      })
+      store('currentDict', 'daily-review')
+      store('currentChapter', 0)
+      const now = new Date()
+      const day = Math.floor(now.getTime() / 86_400_000 - now.getTimezoneOffset() / 1440)
+      store('dailyReview', { day, words: { en: words.map(({ name }) => name) }, missing: [] })
+    },
+    { words, chapter },
+  )
+  await page.goto('/')
+}
 
 export async function readWord(page: Page): Promise<string> {
   return page.evaluate(() => {
@@ -149,3 +176,23 @@ export async function closeNewDialog(page: Page) {
 }
 
 export { expect, type Page } from '@playwright/test'
+
+/** Every browser of the tests can play it, and it says how long it is. */
+export function createSilence(seconds: number): Buffer {
+  const rate = 8000
+  const size = Math.round(rate * seconds)
+  const file = Buffer.alloc(44 + size, 128)
+  file.write('RIFF', 0)
+  file.writeUInt32LE(36 + size, 4)
+  file.write('WAVEfmt ', 8)
+  file.writeUInt32LE(16, 16)
+  file.writeUInt16LE(1, 20)
+  file.writeUInt16LE(1, 22)
+  file.writeUInt32LE(rate, 24)
+  file.writeUInt32LE(rate, 28)
+  file.writeUInt16LE(1, 32)
+  file.writeUInt16LE(8, 34)
+  file.write('data', 36)
+  file.writeUInt32LE(size, 40)
+  return file
+}

@@ -3,26 +3,30 @@ import type { Article, Results } from '@/pages/Articles/article'
 import type { Session } from '@/pages/Sentence/session'
 import { getItems } from '@/pages/Sentence/session'
 import { getTotals } from '@/pages/Sentence/totals'
+import { getAccuracy } from '@/pages/Typing/store'
 import type { TypingState } from '@/pages/Typing/store/type'
 import { idDictionaryMap } from '@/resources/dictionary'
 import type { Dictionary } from '@/typings'
 import { db } from '@/utils/db'
 import { readArticleRecords } from '@/utils/db/articles'
+import { readAllCards } from '@/utils/db/cards'
 import { MISSED_PRACTICE_CHAPTER } from '@/utils/db/record'
 import { readSentences } from '@/utils/db/sentences'
+import { readGivenAnswers } from '@/utils/memorize/answers'
 import dayjs from 'dayjs'
 
 async function readDays(): Promise<{ days: Set<string>; sentences: number }> {
-  const [timeStamps, examples, articleSentences] = await Promise.all([
+  const [timeStamps, examples, articleSentences, cards] = await Promise.all([
     db.wordRecords.orderBy('timeStamp').keys(),
     readSentences(),
     readArticleRecords(),
+    readAllCards().catch(() => []),
   ])
   const days = new Set<string>()
   // Finding the day is slow for tens of thousands of words, so look at one of them per hour.
   let lastHour = -1
   const sentences = [...examples.filter(({ isSkipped }) => !isSkipped), ...articleSentences]
-  for (const timeStamp of [...(timeStamps as number[]), ...sentences.map(({ timeStamp }) => timeStamp)]) {
+  for (const timeStamp of [...(timeStamps as number[]), ...[...sentences, ...readGivenAnswers(cards)].map(({ timeStamp }) => timeStamp)]) {
     const hour = Math.floor(timeStamp / 3600)
     if (hour === lastHour) continue
     lastHour = hour
@@ -31,7 +35,7 @@ async function readDays(): Promise<{ days: Set<string>; sentences: number }> {
   return { days, sentences: sentences.length }
 }
 
-/** The days with practice of words, sentences or articles, as `YYYY-MM-DD`. */
+/** The days with practice of words, on cards too, of sentences or articles, as `YYYY-MM-DD`. */
 export async function readPracticeDays(): Promise<Set<string>> {
   return (await readDays()).days
 }
@@ -62,7 +66,7 @@ export async function readChapterResult(
     words: words.length,
     practicedWords: userInputLogs.filter((log) => log.correctCount > 0 || log.wrongCount > 0).length,
     wrongWords: userInputLogs.filter((log) => log.wrongCount > 0).length,
-    accuracy: state.timerData.accuracy,
+    accuracy: getAccuracy(state.chapterData),
     wpm: state.timerData.wpm,
   }
   if (isReview) return result

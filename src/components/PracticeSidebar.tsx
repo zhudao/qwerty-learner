@@ -2,21 +2,31 @@ import SidebarMark from './SidebarMark'
 import { SURFACE } from '@/components/ui/styles'
 import { useNextPageState, usePracticePath } from '@/hooks/useBackToPractice'
 import { useLeaveArticle } from '@/hooks/useLeaveArticle'
-import { seenReviewAtom, useYearReview } from '@/hooks/useYearReview'
-import { AnalysisPage, ArticlesPage, ErrorBookPage, SentencePage, WordBookPage, YearReviewPage } from '@/pages'
+import { useYearReview } from '@/hooks/useYearReview'
+import {
+  AnalysisPage,
+  ArticlesPage,
+  DailyWordsPage,
+  ErrorBookPage,
+  MemorizePage,
+  SentencePage,
+  WordBookPage,
+  YearReviewPage,
+} from '@/pages'
 import { recordAnalysisAction, recordErrorBookAction } from '@/utils'
 import { REVIEW_PATH, REVIEW_YEAR } from '@/utils/yearReview'
-import { useAtomValue } from 'jotai'
 import type { ComponentType, MouseEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import IconSentences from '~icons/tabler/align-left'
 import IconBookmarks from '~icons/tabler/bookmarks'
 import IconYear from '~icons/tabler/calendar-star'
+import IconMemorize from '~icons/tabler/cards'
 import IconChartBar from '~icons/tabler/chart-bar'
 import IconArticles from '~icons/tabler/file-text'
 import IconWords from '~icons/tabler/letter-case'
 import IconNotebook from '~icons/tabler/notebook'
+import IconDailyWords from '~icons/tabler/puzzle'
 
 const ITEM =
   'relative flex h-[52px] w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-[11px] leading-none transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-lg:[&:lang(en)]:text-[10px] lg:text-xs lg:leading-none'
@@ -73,7 +83,8 @@ export default function PracticeSidebar({ children }: { children?: ReactNode }) 
   const practicePath = usePracticePath()
   const nextPageState = useNextPageState()
   const hasYearReview = useYearReview()
-  const seenReview = useAtomValue(seenReviewAtom)
+  const isAtMemorize = pathname === '/memorize'
+  const isAtDailyWords = pathname === '/daily-words'
 
   return (
     <div className="absolute inset-y-0 left-0 z-20 flex w-12 scrollbar-none flex-col items-center gap-1 overflow-y-auto px-0.5 pt-2 lg:w-[76px] lg:px-2 max-lg:[&:lang(en)]:w-14">
@@ -98,6 +109,28 @@ export default function PracticeSidebar({ children }: { children?: ReactNode }) 
         ))}
       </nav>
       <span aria-hidden="true" className={SEPARATOR} />
+      {/* The words to remember, over all chapters. It leads back to the practice, as the pages below do. */}
+      <SidebarLink
+        to="/memorize"
+        Icon={IconMemorize}
+        text={t('sidebar.memorize')}
+        label={t('memorize.title')}
+        // The list of the learned words belongs to it.
+        current={isAtMemorize ? 'page' : pathname === '/learned-words' ? 'true' : undefined}
+        state={isAtMemorize ? state : nextPageState}
+        preload={MemorizePage.preload}
+      />
+      {/* Something to play beside the practice. */}
+      <SidebarLink
+        to="/daily-words"
+        Icon={IconDailyWords}
+        text={t('sidebar.dailyWords')}
+        label={t('dailyWords.title')}
+        current={isAtDailyWords ? 'page' : undefined}
+        state={isAtDailyWords ? state : nextPageState}
+        preload={DailyWordsPage.preload}
+      />
+      <span aria-hidden="true" className={SEPARATOR} />
       <nav aria-label={t('sidebar.pages')} className="flex w-full shrink-0 flex-col gap-1">
         {PAGES.map(({ path, Icon, text, label, preload, record }) => (
           <SidebarLink
@@ -120,7 +153,6 @@ export default function PracticeSidebar({ children }: { children?: ReactNode }) 
             text={t('sidebar.yearReview')}
             label={t('yearReview.title', { year: REVIEW_YEAR })}
             current={undefined}
-            isNew={seenReview !== REVIEW_YEAR}
             state={nextPageState}
             preload={YearReviewPage.preload}
           />
@@ -140,21 +172,18 @@ type SidebarLinkProps = {
   text: string
   label?: string
   current: 'page' | 'true' | undefined
-  /** Has a dot until it is opened. */
-  isNew?: boolean
   state?: object
   preload?: () => Promise<unknown>
   /** A click that opens a new tab does not call it. */
   onClick?: (event: MouseEvent) => void
 }
 
-function SidebarLink({ to, Icon, text, label, current, isNew = false, state, preload, onClick }: SidebarLinkProps) {
+function SidebarLink({ to, Icon, text, label, current, state, preload, onClick }: SidebarLinkProps) {
   return (
     <Link
       to={to}
       state={state}
       aria-label={label}
-      title={label}
       aria-current={current}
       // Without a connection, the page is loaded again when it is opened.
       onPointerEnter={() => preload?.().catch(() => undefined)}
@@ -166,9 +195,9 @@ function SidebarLink({ to, Icon, text, label, current, isNew = false, state, pre
       className={`${ITEM} ${current ? ITEM_ON : ITEM_OFF}`}
     >
       {current && <SidebarMark path={to} />}
-      {isNew && <span aria-hidden="true" className="absolute top-[7px] left-[calc(50%+7px)] h-[7px] w-[7px] rounded-full bg-[#d9351e]" />}
       <Icon className={`${ICON} ${current ? 'text-brand' : ''}`} />
-      <span>{text}</span>
+      {/* Four characters in bold are as wide as the narrow bar. */}
+      <span className={text.length > 3 ? 'whitespace-nowrap max-lg:text-[10px]' : ''}>{text}</span>
     </Link>
   )
 }
@@ -183,7 +212,7 @@ type SidebarButtonProps = {
 
 export function SidebarButton({ Icon, text, label, onClick }: SidebarButtonProps) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className={`${ITEM} ${ITEM_OFF}`}>
+    <button type="button" aria-label={label} onClick={onClick} className={`${ITEM} ${ITEM_OFF}`}>
       <Icon className={ICON} />
       <span>{text}</span>
     </button>

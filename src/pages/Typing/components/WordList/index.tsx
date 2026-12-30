@@ -5,11 +5,12 @@ import WordRow, { getWrittenWord } from './WordRow'
 import { useLoadPastRecords, useOftenWrong } from './useOftenWrong'
 import Drawer from '@/components/Drawer'
 import { SidebarButton } from '@/components/PracticeSidebar'
+import Tooltip from '@/components/Tooltip'
 import { DialogTitle } from '@/components/ui/dialog'
 import { ICON_BUTTON } from '@/components/ui/styles'
 import { useStableCallback } from '@/hooks/useStableCallback'
 import { getDictionaryName } from '@/i18n/dictionary'
-import { activeDictationConfigAtom, currentChapterAtom, currentDictInfoAtom, isReviewModeAtom } from '@/store'
+import { activeDictationConfigAtom, chapterReviewAtom, currentChapterAtom, currentDictInfoAtom, isReviewModeAtom } from '@/store'
 import type { WordWithIndex } from '@/typings'
 import { getChapterName } from '@/utils'
 import { useWordsInWordBook } from '@/utils/db/word-book'
@@ -40,9 +41,10 @@ export default function WordList({ skippedCount, emptyText }: WordListProps) {
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
   const currentChapter = useAtomValue(currentChapterAtom)
   const isReviewMode = useAtomValue(isReviewModeAtom)
+  const isReviewing = useAtomValue(chapterReviewAtom) !== null
   const title = `${getDictionaryName(currentDictInfo)} ${
     isReviewMode ? t('header.reviewMode') : getChapterName(currentDictInfo, currentChapter)
-  }`
+  }${isReviewing ? `${t('common.comma')}${t('autoReview.part')}` : ''}`
 
   function closeModal() {
     setIsOpen(false)
@@ -60,15 +62,11 @@ export default function WordList({ skippedCount, emptyText }: WordListProps) {
       <Drawer open={isOpen} onClose={closeModal} initialFocus={focusRef}>
         <DialogTitle className="flex items-center justify-between py-3 pr-3 pl-5">
           {title}
-          <button
-            type="button"
-            onClick={closeModal}
-            aria-label={t('header.closeWordList')}
-            title={t('hotkeys.tooltip', { text: t('common.close'), key: 'Esc' })}
-            className={ICON_BUTTON}
-          >
-            <IconX className="h-5 w-5" />
-          </button>
+          <Tooltip content={t('common.close')} hotkey="esc" placement="bottom">
+            <button type="button" onClick={closeModal} aria-label={t('header.closeWordList')} className={ICON_BUTTON}>
+              <IconX className="h-5 w-5" />
+            </button>
+          </Tooltip>
         </DialogTitle>
         <List skippedCount={skippedCount} emptyText={emptyText} focusRef={focusRef} />
       </Drawer>

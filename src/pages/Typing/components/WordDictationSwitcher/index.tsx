@@ -20,7 +20,8 @@ export default function WordDictationSwitcher() {
   const setWordDictationConfig = useSetAtom(wordDictationConfigAtom)
   const hotkey = useAtomValue(hotkeyConfigAtom).toggleDictation
   const isPronunciationOpen = useAtomValue(pronunciationIsOpenAtom)
-  const { isOpen } = wordDictationConfig
+  // Listening hides the words too, and has a button of its own.
+  const isOpen = wordDictationConfig.isOpen && !wordDictationConfig.isListening
   const label = withHotkey(t('dictation.toggle'), hotkey)
 
   const onToggleWordDictation = () => setIsOpen(!isOpen)
@@ -50,7 +51,7 @@ export default function WordDictationSwitcher() {
         label={t('dictation.mode')}
         isOn={isOpen}
         buttonClassName="w-4! min-w-0! px-0!"
-        button={<IconChevronDown className="h-3.5 w-3.5" />}
+        button={<IconChevronDown className={`h-3.5 w-3.5 ${isOpen ? '' : 'text-faint-foreground'}`} />}
       >
         <RadioList
           title={t('dictation.mode')}

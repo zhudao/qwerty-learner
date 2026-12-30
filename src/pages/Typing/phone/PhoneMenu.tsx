@@ -1,15 +1,28 @@
 import { useReviewCount, useStartReview } from '../components/DailyReview/useDailyReview'
-import { PracticeStatusContext, TypingDispatchContext, TypingStateActionType } from '../store'
+import { PracticeStatusContext } from '../store'
 import { donationDialogAtom } from '@/components/Donation'
 import Sheet from '@/components/phone/Sheet'
 import { useComputerPage } from '@/components/phone/useComputerPage'
 import { SettingGroup, SettingSwitch } from '@/components/ui/setting-row'
 import { FOCUS_RING } from '@/components/ui/styles'
 import { useNextPageState } from '@/hooks/useBackToPractice'
-import { currentDictIdAtom, hintSoundsConfigAtom, keySoundsConfigAtom, pronunciationConfigAtom } from '@/store'
+import {
+  activeTransVisibleAtom,
+  chapterReviewAtom,
+  currentDictIdAtom,
+  currentDictInfoAtom,
+  hintSoundsConfigAtom,
+  isListeningAtom,
+  keySoundsConfigAtom,
+  pronunciationConfigAtom,
+} from '@/store'
+import { canAutoReviewAtom, isAutoReviewAtom } from '@/store/autoReviewAtom'
+import { clueGuessRoundsAtom } from '@/store/clueGuessAtom'
 import { sentenceConfigAtom } from '@/store/sentenceAtom'
 import { recordAnalysisAction, recordErrorBookAction } from '@/utils'
+import { ROUND_LENGTH, getDay } from '@/utils/clueGuess/rounds'
 import { INTRODUCTION_URL } from '@/utils/introduction'
+import { recordAutoReviewSwitch } from '@/utils/mixpanel'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import type { ComponentType } from 'react'
 import { useContext } from 'react'
@@ -19,11 +32,13 @@ import IconDonationHouse from '~icons/my-icons/donation-house'
 import IconBookmarks from '~icons/tabler/bookmarks'
 import IconBooks from '~icons/tabler/books'
 import IconReview from '~icons/tabler/calendar-repeat'
+import IconMemorize from '~icons/tabler/cards'
 import IconChartBar from '~icons/tabler/chart-bar'
 import IconChevronRight from '~icons/tabler/chevron-right'
 import IconKnown from '~icons/tabler/circle-check'
 import IconList from '~icons/tabler/list'
 import IconNotebook from '~icons/tabler/notebook'
+import IconDailyWords from '~icons/tabler/puzzle'
 
 /** The pages beside the practice, and the switches that are needed most. */
 export default function PhoneMenu({ isOpen, ...props }: ContentProps & { isOpen: boolean }) {
@@ -55,9 +70,16 @@ function Content({ onClose, onOpenWords, onStartReview, isText = false }: Conten
   const [keySounds, setKeySounds] = useAtom(keySoundsConfigAtom)
   const [hintSounds, setHintSounds] = useAtom(hintSoundsConfigAtom)
   const status = useContext(PracticeStatusContext)
-  const dispatch = useContext(TypingDispatchContext)
+  const [isTransVisible, setIsTransVisible] = useAtom(activeTransVisibleAtom)
+  // The meaning comes by itself then, at the end of each word.
+  const isListening = useAtomValue(isListeningAtom)
   const currentDictId = useAtomValue(currentDictIdAtom)
+  const [isAutoReview, setIsAutoReview] = useAtom(isAutoReviewAtom)
+  const canAutoReview = useAtomValue(canAutoReviewAtom)
+  const isInReview = useAtomValue(chapterReviewAtom) !== null
   const reviewCount = useReviewCount(`${currentDictId}/${status?.isFinished}`)
+  // English words come on cards, and the page has more to do than what is due.
+  const isEnglish = useAtomValue(currentDictInfoAtom).language === 'en'
   const openComputerPage = useComputerPage()
 
   const open = (path: string) => () => {
@@ -67,13 +89,15 @@ function Content({ onClose, onOpenWords, onStartReview, isText = false }: Conten
 
   return (
     <>
+      <DailyWordsLink onClick={open('/daily-words')} />
       <nav className="-mx-2 grid grid-cols-4 gap-y-1">
         <Item
-          Icon={IconReview}
-          text={t('phone.review')}
+          Icon={isEnglish ? IconMemorize : IconReview}
+          text={t(isEnglish ? 'memorize.title' : 'phone.review')}
           badge={reviewCount}
-          disabled={reviewCount === 0}
+          disabled={!isEnglish && reviewCount === 0}
           onClick={() => {
+            if (isEnglish) return open('/memorize')()
             onClose()
             onStartReview()
           }}
@@ -109,6 +133,17 @@ function Content({ onClose, onOpenWords, onStartReview, isText = false }: Conten
       </nav>
       <div className="mt-2 border-t border-border pt-1">
         <SettingGroup>
+          {status && canAutoReview && (
+            <SettingSwitch
+              label={t('autoReview.title')}
+              description={t('autoReview.description')}
+              checked={isAutoReview}
+              onChange={(isOpen) => {
+                recordAutoReviewSwitch(isOpen, 'phone', isInReview)
+                setIsAutoReview(isOpen)
+              }}
+            />
+          )}
           <SettingSwitch
             label={t(isText ? 'sentence.settings.readAloud' : 'pronunciation.toggleWord')}
             description={t('phone.muteTip')}
@@ -127,11 +162,12 @@ function Content({ onClose, onOpenWords, onStartReview, isText = false }: Conten
               setHintSounds((old) => ({ ...old, isOpen }))
             }}
           />
-          {status && dispatch && (
+          {status && (
             <SettingSwitch
               label={t('header.translation')}
-              checked={status.isTransVisible}
-              onChange={() => dispatch({ type: TypingStateActionType.TOGGLE_TRANS_VISIBLE })}
+              checked={isTransVisible && !isListening}
+              disabled={isListening}
+              onChange={setIsTransVisible}
             />
           )}
           <Row text={t('phone.allSettings')} onClick={open('/settings')} />
@@ -140,6 +176,29 @@ function Content({ onClose, onOpenWords, onStartReview, isText = false }: Conten
         </SettingGroup>
       </div>
     </>
+  )
+}
+
+/** On a line of its own: it is something to play, not a page about the practice. */
+function DailyWordsLink({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
+  const rounds = useAtomValue(clueGuessRoundsAtom)
+  const count = rounds[getDay(Date.now())]?.length ?? 0
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`mb-2 flex min-h-14 w-full items-center gap-3 rounded-xl bg-brand-soft px-4 py-2 text-left active:bg-brand-soft-hover ${FOCUS_RING}`}
+    >
+      <IconDailyWords className="h-6 w-6 shrink-0 text-brand" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-medium text-foreground">{t('dailyWords.title')}</span>
+        <span className="block text-[13px] text-muted-foreground">
+          {t(count === 0 ? 'dailyWords.menu.new' : count < ROUND_LENGTH ? 'dailyWords.menu.started' : 'dailyWords.menu.done')}
+        </span>
+      </span>
+      <IconChevronRight className="-mr-1.5 h-5 w-5 shrink-0 text-faint-foreground" />
+    </button>
   )
 }
 

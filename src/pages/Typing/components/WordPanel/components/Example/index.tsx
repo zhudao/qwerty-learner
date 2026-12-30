@@ -10,6 +10,7 @@ import { splitAtWord } from '@/utils/exampleWord'
 import { formatHotkey } from '@/utils/hotkeys'
 import { examplesFetcher, getExampleUrl, getNotesUrl, getWordLookupKey, notesFetcher } from '@/utils/wordListFetcher'
 import { useAtomValue } from 'jotai'
+import type { ReactNode } from 'react'
 import { memo, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import useSWR from 'swr'
@@ -119,9 +120,11 @@ function Example({ word, words, showTrans, isWordHidden, onHide, onLook }: Examp
           <div className="absolute -top-0.5 -right-10 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
             {/* Reaches over the gap, so that the pointer can get to the button. */}
             <span aria-hidden="true" className="absolute inset-y-0 -left-3 w-3" />
-            <button type="button" onClick={onHide} aria-label={t('example.hide')} title={t('example.hide')} className={ICON_BUTTON}>
-              <IconEyeOff className="h-[18px] w-[18px]" />
-            </button>
+            <Tooltip content={t('example.hide')}>
+              <button type="button" onClick={onHide} aria-label={t('example.hide')} className={ICON_BUTTON}>
+                <IconEyeOff className="h-[18px] w-[18px]" />
+              </button>
+            </Tooltip>
           </div>
         </div>
       ) : (
@@ -148,6 +151,8 @@ type ExampleTextProps = {
   /** Optional mobile tap handler to open notes in a bottom sheet. */
   onOpenNotes?: () => void
   onLook?: (isLooking: boolean) => void
+  /** A button right after the last word of the sentence. It reaches over the edge, so there must be room for it at the side. */
+  action?: ReactNode
 } & Pick<ExampleProps, 'showTrans' | 'isWordHidden'>
 
 export function ExampleText({
@@ -160,6 +165,7 @@ export function ExampleText({
   inlineNotes = true,
   onOpenNotes,
   onLook,
+  action,
 }: ExampleTextProps) {
   const { t } = useTranslation()
   // In dictation, non-English/code sentences cannot be safely masked by English Latin word splitting.
@@ -178,18 +184,25 @@ export function ExampleText({
           lang={textLang}
           translate="no"
           className={`leading-normal text-secondary-foreground ${
-            isCodeExample ? 'font-mono text-[0.88em] phone:text-[0.92em]' : 'text-[0.95em] phone:text-[1em]'
+            isCodeExample ? 'font-mono text-[calc(16em/18)] phone:text-[0.92em]' : 'text-[calc(17em/18)] phone:text-[1em]'
           }`}
         >
           {plainText}
         </p>
       ) : (
         /* The translator of a browser puts its own elements in place of the text. React then fails to change a part of the sentence, so another sentence is another element. */
-        <p key={example.en} lang="en" translate="no" className="text-[0.95em] leading-normal text-secondary-foreground phone:text-[1em]">
+        <p
+          key={example.en}
+          lang="en"
+          translate="no"
+          className="text-[calc(17em/18)] leading-normal text-secondary-foreground phone:text-[1em]"
+        >
           <Sentence example={example} word={word} isWordHidden={isWordHidden} />
+          {/* It takes no room, or it could go to a line of its own. */}
+          {action && <span className="-mr-8 inline-block align-middle phone:-mr-11">{action}</span>}
         </p>
       )}
-      <p className="mt-0.5 text-[0.8em] leading-normal text-muted-foreground phone:text-[0.867em]">
+      <p className="mt-0.5 text-[calc(14em/18)] leading-normal text-muted-foreground phone:text-[0.867em]">
         {showTrans && <span className="mr-2.5">{example.zh}</span>}
         <Source example={example} />
         {inlineNotes && showTrans && !isWordHidden && hasNotesDict && dictId && (
@@ -336,6 +349,13 @@ export function StudyNotesPeek({ word, isOpen }: { word: Word; isOpen: boolean }
     element.style.marginTop = ''
     const overflow = element.getBoundingClientRect().bottom + 8 - window.innerHeight
     if (overflow > 0) element.style.marginTop = `${-overflow}px`
+    // What it would cut through, or nearly touch, goes out of sight as a whole until it is gone.
+    const bottom = element.getBoundingClientRect().bottom + 8
+    const covered = Array.from(document.querySelectorAll<HTMLElement>('[data-below-word]')).filter(
+      (row) => row.getBoundingClientRect().top < bottom,
+    )
+    covered.forEach((row) => (row.style.visibility = 'hidden'))
+    return () => covered.forEach((row) => (row.style.visibility = ''))
   }, [isOpen, note])
   if (!isOpen || !note) return null
   return (
@@ -385,16 +405,18 @@ export function MissedWordNotesSource({ className = '' }: { className?: string }
   return <p className={`hidden text-xs text-muted-foreground group-has-data-note:block ${className}`}>{t('example.notesAi')}</p>
 }
 
+type StudyNotesCardProps = { example?: WordExample; note?: WordNote; word: string; action?: ReactNode }
+
 /** The example and the notes in a dialog, or only the notes in a sheet of a phone. */
-export function StudyNotesCard({ example, note, word }: { example?: WordExample; note?: WordNote; word: string }) {
+export function StudyNotesCard({ example, note, word, action }: StudyNotesCardProps) {
   const hasNote = Boolean((note?.c && note.c.length > 0) || note?.m)
   if (!example && !hasNote) return null
 
   return (
     <div className="mt-4 w-full rounded-lg bg-muted px-4 py-3 text-sm">
       {example && (
-        <div className="text-center phone:text-left">
-          <ExampleText example={example} word={word} showTrans isWordHidden={false} inlineNotes={false} />
+        <div className={`text-center phone:text-left ${action ? 'px-4 phone:pr-7 phone:pl-0' : ''}`}>
+          <ExampleText example={example} word={word} showTrans isWordHidden={false} inlineNotes={false} action={action} />
         </div>
       )}
       {note && hasNote && (

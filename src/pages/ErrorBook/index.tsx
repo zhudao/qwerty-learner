@@ -2,6 +2,7 @@ import DropdownExport from './DropdownExport'
 import ErrorRow from './ErrorRow'
 import Pagination, { ITEM_PER_PAGE } from './Pagination'
 import RowDetail from './RowDetail'
+import { useRememberedWords } from './hooks/useRememberedWords'
 import { loadPracticeWords } from './loadPracticeWords'
 import { currentRowDetailAtom } from './store'
 import type { groupedWordRecords } from './type'
@@ -9,6 +10,7 @@ import BackToDictionaryButton from '@/components/BackToDictionaryButton'
 import LanguageTabs from '@/components/LanguageTabs'
 import PageFrame, { EmptyMessage } from '@/components/PageFrame'
 import PracticeListButtons from '@/components/PracticeListButtons'
+import ToastRow from '@/components/ToastRow'
 import UndoToast from '@/components/UndoToast'
 import SelectBox from '@/components/ui/select-box'
 import { useBackToPractice } from '@/hooks/useBackToPractice'
@@ -24,8 +26,9 @@ import type { LanguageType } from '@/typings'
 import { db, subscribeToLateMistakes, useDeleteMistakes } from '@/utils/db'
 import type { IWordRecord, WordRecord } from '@/utils/db/record'
 import { getCurrentName } from '@/utils/renamedWords'
+import { getScheduleKey } from '@/utils/review/schedule'
 import { useAtom, useAtomValue } from 'jotai'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type ISortType = 'asc' | 'desc' | 'none'
@@ -51,6 +54,12 @@ export default function ErrorBook() {
     [groupedRecords, language],
   )
 
+  const { words: rememberedWords, load: loadRemembered, apply: applyRemembered, listRef, listProps } = useRememberedWords()
+  const isRemembered = useCallback(
+    (group: groupedWordRecords) => rememberedWords.has(getScheduleKey(getLanguage(group), group.word)),
+    [rememberedWords],
+  )
+
   const [currentPage, setCurrentPage] = usePageMemory('error-book/page', 1)
   const totalPages = Math.ceil(languageRecords.length / ITEM_PER_PAGE)
   const [sortType, setSortType] = usePageMemory<ISortType>('error-book/sort', 'desc')
@@ -73,9 +82,10 @@ export default function ErrorBook() {
   const setPage = useCallback(
     (page: number) => {
       if (page < 1 || page > totalPages) return
+      applyRemembered()
       setCurrentPage(page)
     },
-    [setCurrentPage, totalPages],
+    [applyRemembered, setCurrentPage, totalPages],
   )
 
   const setSort = useCallback(
@@ -87,15 +97,11 @@ export default function ErrorBook() {
   )
 
   const sortedRecords = useMemo(() => {
-    if (sortType === 'none') return languageRecords
-    return [...languageRecords].sort((a, b) => {
-      if (sortType === 'asc') {
-        return a.wrongCount - b.wrongCount
-      } else {
-        return b.wrongCount - a.wrongCount
-      }
-    })
-  }, [languageRecords, sortType])
+    const direction = { asc: 1, desc: -1, none: 0 }[sortType]
+    return [...languageRecords].sort(
+      (a, b) => Number(isRemembered(a)) - Number(isRemembered(b)) || direction * (a.wrongCount - b.wrongCount),
+    )
+  }, [isRemembered, languageRecords, sortType])
 
   const renderRecords = useMemo(() => {
     const start = (currentPage - 1) * ITEM_PER_PAGE
@@ -117,12 +123,20 @@ export default function ErrorBook() {
 
   const scrollRef = useScrollMemory<HTMLUListElement>('error-book', `${language}-${sortType}-${currentPage}`)
 
+  const setList = useCallback(
+    (element: HTMLUListElement | null) => {
+      listRef.current = element
+      scrollRef(element)
+    },
+    [listRef, scrollRef],
+  )
+
   const loadRecords = useCallback(() => {
     db.wordRecords
       .where('wrongCount')
       .above(0)
       .toArray()
-      .then((records) => {
+      .then(async (records) => {
         const groupsByKey = new Map<string, groupedWordRecords>()
 
         records.forEach((record) => {
@@ -144,9 +158,10 @@ export default function ErrorBook() {
           }, 0)
         })
 
+        await loadRemembered()
         setGroupedRecords(groups)
       })
-  }, [])
+  }, [loadRemembered])
 
   useEffect(() => {
     loadRecords()
@@ -222,6 +237,7 @@ export default function ErrorBook() {
           languages={languages}
           value={language}
           onChange={(item) => {
+            applyRemembered()
             setSelectedLanguage(item)
             setCurrentPage(1)
           }}
@@ -233,27 +249,26 @@ export default function ErrorBook() {
           // The key returns to the top when the page changes.
           <ul
             key={`${language}-${sortType}-${currentPage}`}
-            ref={scrollRef}
+            ref={setList}
+            {...listProps}
             tabIndex={-1}
-            className="customized-scrollbar scroll-fade -mx-2.5 mt-5 flex-1 overflow-y-auto pb-6 outline-hidden select-text phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
+            className="customized-scrollbar -mx-2.5 mt-5 flex-1 overflow-y-auto scroll-fade pb-6 outline-hidden select-text phone:-mx-column phone:mt-0 phone:overscroll-contain phone:px-column"
           >
-            {renderRecords.map((record) => (
-              <ErrorRow key={`${record.dict}-${record.word}`} record={record} onDelete={() => handleDelete(record)} />
+            {renderRecords.map((record, index) => (
+              <Fragment key={`${record.dict}-${record.word}`}>
+                {isRemembered(record) && (index === 0 || !isRemembered(renderRecords[index - 1])) && (
+                  // Not one of the words.
+                  <li role="presentation" className="px-2.5 pt-6 pb-2 text-[13px] text-muted-foreground first:pt-2 phone:px-0">
+                    {t('errorBook.remembered')}
+                  </li>
+                )}
+                <ErrorRow record={record} onDelete={() => handleDelete(record)} />
+              </Fragment>
             ))}
           </ul>
         )}
+        <ToastRow>{deleted && <UndoToast text={t('errorBook.deleted', { word: deleted.group.word })} onUndo={undoDelete} />}</ToastRow>
         {totalPages > 1 && <Pagination className="pt-2" page={currentPage} setPage={setPage} totalPages={totalPages} />}
-        {/* On a phone, over the line of the main button, and of the buttons that turn the page. */}
-        <div
-          role="status"
-          className={`pointer-events-none absolute inset-x-0 bottom-16 flex justify-center ${
-            totalPages > 1
-              ? 'phone:bottom-[calc(141px+env(safe-area-inset-bottom))]'
-              : 'phone:bottom-[calc(89px+env(safe-area-inset-bottom))]'
-          }`}
-        >
-          {deleted && <UndoToast text={t('errorBook.deleted', { word: deleted.group.word })} onUndo={undoDelete} />}
-        </div>
       </PageFrame>
       <RowDetail currentRowDetail={currentRowDetail} allRecords={sortedRecords} />
     </>

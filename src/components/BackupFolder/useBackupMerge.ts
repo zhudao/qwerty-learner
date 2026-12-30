@@ -24,8 +24,17 @@ export type PendingMerge = {
   folder?: FileSystemDirectoryHandle
 }
 
-export const hasSomethingNew = ({ added, newSavedWords, newKnownWords, newSentences, newArticles, customDicts }: MergePreview) =>
-  added + newSavedWords + newKnownWords + newSentences + newArticles + countCustomDictChanges(customDicts) > 0
+export const hasSomethingNew = ({
+  added,
+  newSavedWords,
+  newKnownWords,
+  newSentences,
+  newArticles,
+  customDicts,
+  newClueRounds,
+  newCards,
+}: MergePreview) =>
+  added + newSavedWords + newKnownWords + newSentences + newArticles + countCustomDictChanges(customDicts) + newClueRounds + newCards > 0
 
 export const countCustomDictChanges = ({ newDicts, changedDicts, newWords, changedWords }: MergePreview['customDicts']) =>
   newDicts + changedDicts + newWords + changedWords

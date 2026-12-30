@@ -1,7 +1,9 @@
 import { articleConfigAtom } from './articleAtom'
+import { autoReviewConfigAtom } from './autoReviewAtom'
 import { keepChapterPlace, removeChapterPlace } from './chapterPlaces'
 import type { SavedPlace } from './dictPlaceAtom'
 import { allPlacesAtom, currentPlaceAtom, openChapterAtom } from './dictPlaceAtom'
+import { storedMemorizeConfigAtom } from './memorizeAtom'
 import { sentenceConfigAtom } from './sentenceAtom'
 import type { InterfaceLanguage } from '@/i18n'
 import i18n, { changeInterfaceLanguage } from '@/i18n'
@@ -24,7 +26,9 @@ import {
   isShowExampleAtom,
   isShowPrevAndNextWordAtom,
   isTextSelectableAtom,
+  isTransVisibleAtom,
   keySoundsConfigAtom,
+  listeningChoiceAtom,
   loopWordConfigAtom,
   phoneticConfigAtom,
   pronunciationConfigAtom,
@@ -60,11 +64,15 @@ const SETTINGS = {
   phoneticConfig: phoneticConfigAtom,
   isOpenDarkModeAtom,
   wordDictationConfig: wordDictationConfigAtom,
+  isListening: listeningChoiceAtom,
   dailyReviewConfig: dailyReviewConfigAtom,
   hasSeenReviewIntro: hasSeenReviewIntroAtom,
+  isTransVisible: isTransVisibleAtom,
   isShowExample: isShowExampleAtom,
   sentenceConfig: sentenceConfigAtom,
   articleConfig: articleConfigAtom,
+  memorizeConfig: storedMemorizeConfigAtom,
+  autoReview: autoReviewConfigAtom,
 } as unknown as Record<string, SettingAtom>
 const LANGUAGE_KEY = 'interfaceLanguage'
 
