@@ -4,7 +4,9 @@ import ReviewNote from '../DailyReview/ReviewNote'
 import PrevAndNextWord from '../PrevAndNextWord'
 import Progress from '../Progress'
 import SkippedNote from '../SkippedNote'
+import ClickToStart from './components/ClickToStart'
 import Example, { StudyNotesPeek } from './components/Example'
+import type { WordUpdateAction } from './components/InputHandler'
 import KeyboardNotice from './components/KeyboardNotice'
 import Translation from './components/Translation'
 import WordComponent from './components/Word'
@@ -17,21 +19,32 @@ import { useActionHotkey, useHoldHotkey } from '@/hooks/useActionHotkey'
 import { useNeedsKeyboard } from '@/hooks/useNeedsKeyboard'
 import { usePreloadPronunciationSound } from '@/hooks/usePronunciation'
 import { useStableCallback } from '@/hooks/useStableCallback'
+import { getOwnDict } from '@/hooks/useWordAccent'
 import {
   activeDictationConfigAtom,
   chapterReviewAtom,
   currentDictInfoAtom,
+  isIgnoreCaseAtom,
   isShowAnswerOnHoverAtom,
   isShowExampleAtom,
+  isShowKeyboardAtom,
   isShowPrevAndNextWordAtom,
+  isShowingFingersAtom,
   loopWordConfigAtom,
 } from '@/store'
 import type { Word } from '@/typings'
+import { needsAllRows } from '@/utils/fingers'
 import { isControlChosenByKeyboard } from '@/utils/hotkeys'
 import { usesTextArea } from '@/utils/inputMethod'
+import { getPlainWord } from '@/utils/writtenWord'
 import { useAtom, useAtomValue } from 'jotai'
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+/** The same height for a short and a long sentence, as far as the window has the room, so that the keyboard stays where it is. */
+const ABOVE_KEYBOARD =
+  'group/keyboard flex w-full flex-col items-center justify-center min-h-[min(22rem,100vh-502px-var(--more-rows)*42px)] [@media(max-height:800px)]:min-h-[min(22rem,100vh-476px-var(--more-rows)*38px)] [@media(min-height:681px)_and_(max-height:740px)]:min-h-[min(22rem,100vh-428px-var(--more-rows)*32px)]! [@media(max-height:680px)]:min-h-[min(22rem,100vh-416px-var(--more-rows)*28px-var(--taller-keys)*12px)]!'
 
 type WordPanelProps = {
   /** How many words of the chapter are left out, because the user knows them. */
@@ -47,8 +60,19 @@ function WordPanel({ skippedCount }: WordPanelProps) {
   const isShowPrevAndNextWord = useAtomValue(isShowPrevAndNextWordAtom)
   const isWaitingForKeyboard = useNeedsKeyboard() && !isTyping
   const [wordComponentKey, setWordComponentKey] = useState(0)
+  /** Below the word and its example, where the keyboard of the language stands. */
+  const [keyboardPlace, setKeyboardPlace] = useState<HTMLElement | null>(null)
   const [currentWordExerciseCount, setCurrentWordExerciseCount] = useState(0)
   const currentLanguage = useAtomValue(currentDictInfoAtom).language
+  const isShowKeyboard = useAtomValue(isShowKeyboardAtom)
+  const isShowingFingers = useAtomValue(isShowingFingersAtom)
+  const hasKeyboard = isShowingFingers || ((currentLanguage === 'ko' || currentLanguage === 'ru') && isShowKeyboard)
+  // For all words of the chapter, so that the keyboard keeps its size.
+  const isIgnoreCase = useAtomValue(isIgnoreCaseAtom)
+  const isFullKeyboard = useMemo(
+    () => isShowingFingers && words.some(({ name }) => needsAllRows(name, isIgnoreCase)),
+    [isShowingFingers, words, isIgnoreCase],
+  )
   const isReviewing = useAtomValue(chapterReviewAtom) !== null
   const loopConfig = useAtomValue(loopWordConfigAtom)
   // A word that was just typed shows nothing about the memory.
@@ -61,8 +85,11 @@ function WordPanel({ skippedCount }: WordPanelProps) {
   const neighboursRef = useFadeOnChange<HTMLDivElement>(currentWord)
   const nextWord = words[index + 1] as Word | undefined
 
-  usePreloadPronunciationSound(nextWord && getPronunciationText(nextWord, currentLanguage), nextWord?.notation, isTyping)
+  usePreloadPronunciationSound(nextWord && getPronunciationText(nextWord, currentLanguage), nextWord?.notation, isTyping, {
+    dict: getOwnDict(nextWord),
+  })
 
+  const typeLetterRef = useRef<(action: WordUpdateAction) => void>()
   const reloadCurrentWordComponent = useCallback(() => {
     setWordComponentKey((old) => old + 1)
   }, [])
@@ -116,7 +143,7 @@ function WordPanel({ skippedCount }: WordPanelProps) {
   // A text area starts from the start button instead.
   const { isOpen: isDictation, isListening } = useAtomValue(activeDictationConfigAtom)
   const canBrowse = isShowPrevAndNextWord && !isDictation && !usesTextArea(currentLanguage)
-  const onBrowse = useCallback(() => dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true }), [dispatch])
+  const start = useCallback(() => dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true }), [dispatch])
 
   useActionHotkey('prevWord', () => onSkipWord('prev'))
   useActionHotkey('nextWord', () => onSkipWord('next'))
@@ -156,7 +183,12 @@ function WordPanel({ skippedCount }: WordPanelProps) {
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center">
-      <div ref={neighboursRef} className="flex h-20 w-full shrink-0 grow-0 justify-between pt-5 pr-6 pl-16 lg:pr-10 lg:pl-24">
+      <div
+        ref={neighboursRef}
+        className={`flex h-20 w-full shrink-0 grow-0 justify-between pt-5 pr-6 pl-16 lg:pr-10 lg:pl-24 ${
+          hasKeyboard ? '[@media(max-height:640px)]:h-14 [@media(max-height:640px)]:pt-1' : ''
+        }`}
+      >
         {isShowPrevAndNextWord && isTyping && (
           <>
             <PrevAndNextWord type="prev" />
@@ -165,52 +197,61 @@ function WordPanel({ skippedCount }: WordPanelProps) {
         )}
       </div>
       <div className="flex w-full grow flex-col items-center justify-center">
-        {isWaitingForKeyboard && <KeyboardNotice onBrowse={canBrowse ? onBrowse : undefined} />}
-        {currentWord && (
-          <div className={isWaitingForKeyboard ? 'hidden' : 'relative flex w-full justify-center'}>
-            {!isTyping && (
-              <div className="absolute flex h-full w-full justify-center">
-                <div className="z-10 flex w-full items-center bg-white/60 backdrop-blur-xs dark:bg-gray-900/60">
-                  <p className="w-full text-center text-lg text-secondary-foreground select-none">
-                    <span className="shiny-text">
-                      {t(hasStarted ? 'practice.continue' : isListening ? 'listening.start' : 'practice.start')}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            )}
-            <div className="relative max-w-full px-12 lg:px-20 max-md:[&:lang(en)]:px-14">
-              {/* The next practice can begin with the word on show. What was typed of it belongs to the one before. */}
-              <WordComponent
-                key={`${practiceId}-${wordComponentKey}`}
-                word={currentWord}
-                willRepeat={currentWordExerciseCount < loopWordTimes - 1}
-                onFinish={onFinish}
-                onMarkedKnown={onMarkedKnown}
-                onMeaningDue={setExplainedWord}
+        <div
+          data-keyboard={hasKeyboard || undefined}
+          className={hasKeyboard ? ABOVE_KEYBOARD : 'contents'}
+          style={{ '--more-rows': isFullKeyboard ? 1 : 0, '--taller-keys': isShowingFingers ? 0 : 1 } as CSSProperties}
+        >
+          {isWaitingForKeyboard && <KeyboardNotice onBrowse={canBrowse ? start : undefined} />}
+          {currentWord && (
+            <div className={isWaitingForKeyboard ? 'hidden' : 'relative flex w-full justify-center'}>
+              <ClickToStart
+                isTyping={isTyping}
+                text={t(hasStarted ? 'practice.continue' : isListening ? 'listening.start' : 'practice.start')}
+                onStart={start}
               />
-              <Translation
-                word={currentWord}
-                trans={currentWord.trans.join('；')}
-                showTrans={shouldShowTranslation}
-                onHoverChange={handleShowTranslation}
-              />
-              {isShowExample && !isListening && (
-                <Example
+              <div className="relative max-w-full px-12 lg:px-20 max-md:[&:lang(en)]:px-14">
+                {/* The next practice can begin with the word on show. What was typed of it belongs to the one before. */}
+                <WordComponent
+                  key={`${practiceId}-${wordComponentKey}`}
                   word={currentWord}
-                  words={words}
-                  showTrans={shouldShowTranslation}
-                  isWordHidden={isDictation && !isPeeking}
-                  onHide={hideExample}
-                  onLook={setIsOnHint}
+                  willRepeat={currentWordExerciseCount < loopWordTimes - 1}
+                  onFinish={onFinish}
+                  typeLetterRef={typeLetterRef}
+                  onMarkedKnown={onMarkedKnown}
+                  onMeaningDue={setExplainedWord}
+                  keyboardPlace={keyboardPlace}
+                  isFullKeyboard={isFullKeyboard}
                 />
-              )}
-              <StudyNotesPeek word={currentWord} isOpen={isLooking} />
+                <Translation
+                  word={currentWord}
+                  trans={currentWord.trans.join('；')}
+                  showTrans={shouldShowTranslation}
+                  onHoverChange={handleShowTranslation}
+                />
+                {isShowExample && !isListening && (
+                  <Example
+                    word={currentWord}
+                    words={words}
+                    showTrans={shouldShowTranslation}
+                    isWordHidden={isDictation && !isPeeking}
+                    onHide={hideExample}
+                    onLook={setIsOnHint}
+                  />
+                )}
+                <StudyNotesPeek word={currentWord} isOpen={isLooking} />
+              </div>
             </div>
-          </div>
+          )}
+        </div>
+        {!isWaitingForKeyboard && (
+          <div
+            ref={setKeyboardPlace}
+            className="not-empty:mt-10 [@media(max-height:740px)]:not-empty:mt-2! [@media(max-height:800px)]:not-empty:mt-4"
+          />
         )}
       </div>
-      <div className="flex h-12 shrink-0 items-start justify-center gap-3">
+      <div className={`flex h-12 shrink-0 items-start justify-center gap-3 ${hasKeyboard ? '[@media(max-height:740px)]:pt-2' : ''}`}>
         {isShowSkip && (
           <Button type="button" variant="outline" onClick={() => dispatch({ type: TypingStateActionType.SKIP_WORD })}>
             {t('practice.skip')}
@@ -224,9 +265,15 @@ function WordPanel({ skippedCount }: WordPanelProps) {
             {!isTyping && !hasStarted && !isWaitingForKeyboard && <RestoreHint />}
           </>
         )}
-        {/* A little higher than this row, so that it does not stand on the progress bar. In a low window, the notes need the place. */}
-        <div role="status" className={`z-20 -translate-y-4 ${isLooking ? '[@media(max-height:760px)]:invisible' : ''}`}>
-          {markedWord && <UndoToast text={t('knownWords.added', { word: markedWord.name })} onUndo={undoMarked} />}
+        {/* A little higher than this row, so that it does not stand on the progress bar. In a low window, the notes
+ or the keyboard need the place. */}
+        <div
+          role="status"
+          className={`z-20 -translate-y-4 ${hasKeyboard ? '[@media(max-height:740px)]:-translate-y-2! [@media(max-height:900px)]:translate-y-0' : ''} ${isLooking ? '[@media(max-height:760px)]:invisible' : ''}`}
+        >
+          {markedWord && (
+            <UndoToast text={t('knownWords.added', { word: getPlainWord(markedWord, currentLanguage) })} onUndo={undoMarked} />
+          )}
           {isExampleJustHidden && <UndoToast text={t('example.hidden')} onUndo={() => toggleExample(true)} />}
         </div>
       </div>

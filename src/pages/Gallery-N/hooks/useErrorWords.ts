@@ -3,6 +3,7 @@ import { db, subscribeToLateMistakes } from '@/utils/db'
 import type { WordRecord } from '@/utils/db/record'
 import { getCurrentName } from '@/utils/renamedWords'
 import { wordListFetcher } from '@/utils/wordListFetcher'
+import { findByName } from '@/utils/writtenWord'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 
@@ -14,6 +15,9 @@ type groupRecord = {
 export type TErrorWordData = {
   word: string
   originData: Word
+  /** Of all words with this name, see `findByName`. */
+  notation?: string
+  trans: string[]
   errorCount: number
   errorChar: string[]
   latestErrorTime: number
@@ -64,12 +68,14 @@ export default function useErrorWordData(dict: Dictionary, reload: boolean) {
             }
           })
 
-          const word = wordList.find((word) => word.name === groupRecord.word)
-          if (!word) return
+          const found = findByName(wordList, groupRecord.word)
+          if (!found) return
 
           const errorData: TErrorWordData = {
             word: groupRecord.word,
-            originData: word,
+            originData: found.word,
+            notation: found.notation,
+            trans: found.trans,
             errorCount: groupRecord.records.reduce((acc, cur) => {
               acc += cur.wrongCount
               return acc
@@ -88,6 +94,7 @@ export default function useErrorWordData(dict: Dictionary, reload: boolean) {
 
         setErrorData(res)
       })
+      .catch((error) => console.error('读取错词时出错：', error))
   }, [dict.id, wordList, reload, lateCount])
 
   return { errorWordData, isLoading, error }

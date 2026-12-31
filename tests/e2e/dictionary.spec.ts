@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test('opens on the default dictionary', async ({ page }) => {
   await page.getByText('CET-4').hover()
-  await expect(page.getByText('词典切换')).toBeVisible()
+  await expect(page.getByText('换词典')).toBeVisible()
 })
 
 test('switches the category', async ({ page }) => {
@@ -36,6 +36,7 @@ test('switches the category', async ({ page }) => {
 
   await chooseRadio(page, '日语')
   await expect(page.getByRole('button', { name: /^日语常见词/ }).first()).toBeVisible()
+  await chooseRadio(page, '英语')
   await chooseRadio(page, '编程')
   await expect(page.getByRole('button', { name: /^程序员常用词/ })).toBeVisible()
 })

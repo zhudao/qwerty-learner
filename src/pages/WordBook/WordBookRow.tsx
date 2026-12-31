@@ -4,6 +4,7 @@ import { getPronunciationText } from '@/components/WordPronunciationIcon'
 import { getDictionaryName } from '@/i18n/dictionary'
 import { idDictionaryMap } from '@/resources/dictionary'
 import type { IWordBookEntry } from '@/utils/db/record'
+import { getPlainWord } from '@/utils/writtenWord'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 
@@ -18,6 +19,7 @@ export default function WordBookRow({ entry, removeText, onOpen, onRemove }: Wor
   const { t, i18n } = useTranslation()
   const { trans } = useCurrentEntry(entry)
   const dict = idDictionaryMap[entry.dict]
+  const name = getPlainWord(entry, entry.language)
   const added = dayjs(entry.addedAt)
   const isThisYear = added.year() === dayjs().year()
   // A date of this year needs no year. An older one needs no day.
@@ -27,7 +29,12 @@ export default function WordBookRow({ entry, removeText, onOpen, onRemove }: Wor
     <BookRow
       word={entry.name}
       notation={entry.notation}
-      sound={{ text: getPronunciationText(entry, entry.language), language: entry.language, notation: entry.notation }}
+      sound={{
+        text: getPronunciationText(entry, entry.language),
+        language: entry.language,
+        accent: dict?.accent,
+        notation: entry.notation,
+      }}
       meaning={trans.join('；')}
       note={dict ? getDictionaryName(dict) : entry.dict}
       value={
@@ -35,8 +42,8 @@ export default function WordBookRow({ entry, removeText, onOpen, onRemove }: Wor
           {added.format(formats[isThisYear ? 0 : 1])}
         </time>
       }
-      open={{ label: t('wordBook.openWord', { word: entry.name }), onClick: onOpen }}
-      remove={{ label: t('wordBook.removeWord', { word: entry.name }), title: removeText, onClick: onRemove }}
+      open={{ label: t('wordBook.openWord', { word: name }), onClick: onOpen }}
+      remove={{ label: t('wordBook.removeWord', { word: name }), title: removeText, onClick: onRemove }}
     />
   )
 }

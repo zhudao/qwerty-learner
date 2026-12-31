@@ -92,6 +92,33 @@ test('a word whose sound could not be loaded ahead loads it again', async ({ pag
   expect(count(requests, 'explosive')).toBe(2)
 })
 
+test('a word whose sound could not be loaded is heard when the user asks for it again', async ({ page }) => {
+  const isBroken = { current: true }
+  const requests = await recordRequests(page, () => isBroken.current)
+  await page.addInitScript(() => {
+    const sounds: HTMLAudioElement[] = []
+    Object.assign(window, { __sounds: sounds })
+    const { play } = HTMLAudioElement.prototype
+    HTMLAudioElement.prototype.play = function (this: HTMLAudioElement) {
+      if (this.src.includes('audio=cancel')) sounds.push(this)
+      return play.call(this)
+    }
+  })
+  await start(page)
+  const speaker = page.getByRole('button', { name: '播放发音' }).first()
+  await expect.poll(() => count(requests, 'cancel')).toBeGreaterThan(0)
+  await page.waitForTimeout(800)
+  isBroken.current = false
+  await speaker.click()
+  const isHeard = () =>
+    page.evaluate(() => {
+      const { __sounds = [] } = window as Window & { __sounds?: HTMLAudioElement[] }
+      // The player of the failed download never has data. An error says nothing: without an audio device, Firefox reports one for every sound.
+      return __sounds.some(({ paused, readyState }) => !paused && readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+    })
+  await expect.poll(isHeard).toBe(true)
+})
+
 test('nothing is loaded ahead while pronunciation is off', async ({ page }) => {
   const requests = await recordRequests(page)
   await page.addInitScript(() => {
@@ -173,4 +200,59 @@ test('a switch never plays the sound that was loaded ahead for another word', as
   await expect.poll(() => playedWords(page)).toEqual(shown)
   await page.waitForTimeout(500)
   expect(await playedWords(page)).toEqual(shown)
+})
+
+test('a sound that is complete only after it began to play opens no second player', async ({ page }) => {
+  await recordRequests(page)
+  // Safari can play a sound some time before it says that all of it is there.
+  await page.addInitScript(() => {
+    const state = { isHeld: false, release: undefined as (() => void) | undefined }
+    ;(window as Window & { __late?: typeof state }).__late = state
+    window.addEventListener('keydown', () => (state.isHeld = true), { once: true, capture: true })
+    const { load } = HTMLMediaElement.prototype
+    const seen = new WeakSet<HTMLMediaElement>()
+    HTMLMediaElement.prototype.load = function (this: HTMLMediaElement) {
+      if (!seen.has(this)) {
+        seen.add(this)
+        this.addEventListener('canplaythrough', (event) => {
+          if (!event.isTrusted || !state.isHeld || state.release || !this.src.includes('audio=cancel')) return
+          event.stopImmediatePropagation()
+          state.release = () => this.dispatchEvent(new Event('canplaythrough'))
+        })
+      }
+      load.call(this)
+    }
+  })
+  const isLate = () => page.evaluate(() => (window as Window & { __late?: { release?: () => void } }).__late?.release !== undefined)
+
+  await page.goto('/')
+  await expect.poll(() => readWord(page)).toBe('cancel')
+  await expect(page.getByText('按任意键')).toBeVisible()
+  await page.waitForTimeout(1000)
+  await page.keyboard.press('Enter')
+  await expect.poll(isLate).toBe(true)
+  // The word is read again after a mistake, and that is its first time here.
+  await typeMistake(page, '0')
+  await expect.poll(() => playedWords(page)).toEqual(['cancel'])
+  await page.evaluate(() => (window as Window & { __late?: { release?: () => void } }).__late?.release?.())
+  await page.keyboard.type('cancel', { delay: 30 })
+  await expect.poll(() => readWord(page)).toBe('explosive')
+  await expect.poll(() => playedWords(page)).toEqual(['cancel', 'explosive'])
+  await page.waitForTimeout(1500)
+  expect(await playedWords(page)).toEqual(['cancel', 'explosive'])
+})
+
+test('a word is read although the browser has not answered for the one before', async ({ page }) => {
+  await recordRequests(page)
+  await page.addInitScript(() => {
+    const { play } = HTMLAudioElement.prototype
+    HTMLAudioElement.prototype.play = function (this: HTMLAudioElement) {
+      const answer = play.call(this)
+      return this.src.includes('audio=cancel') ? new Promise<void>(() => undefined) : answer
+    }
+  })
+  await start(page)
+  await expect.poll(() => playedWords(page)).toEqual(['cancel'])
+  await page.keyboard.type('cancel', { delay: 30 })
+  await expect.poll(() => playedWords(page)).toEqual(['cancel', 'explosive'])
 })

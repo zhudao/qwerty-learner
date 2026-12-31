@@ -38,9 +38,11 @@ import { restoreCountAtom } from '@/store/backupStateAtom'
 import { openChapterAtom, savedPlaceAtom } from '@/store/dictPlaceAtom'
 import { leaveFinishedAtom } from '@/store/leaveFinishedAtom'
 import { isLegal } from '@/utils'
+import { preloadChapterTexts } from '@/utils/chapterTexts'
 import { useSaveChapterRecord } from '@/utils/db'
 import { isCustomDictId } from '@/utils/db/custom-dict-db'
 import { isKeyForControl, isKeyTaken, leaveControl } from '@/utils/hotkeys'
+import { readKeyOfLanguage } from '@/utils/letterKeys'
 import { useMixPanelChapterLogUploader } from '@/utils/mixpanel'
 import { holdResults } from '@/utils/openResults'
 import { moveMisfiledRecords } from '@/utils/review/moveMisfiledRecords'
@@ -66,7 +68,7 @@ const App: React.FC = () => {
 
   const currentDictId = useAtomValue(currentDictIdAtom)
   const currentChapter = useAtomValue(currentChapterAtom)
-  const currentDictInfoId = useAtomValue(currentDictInfoAtom).id
+  const { id: currentDictInfoId, language } = useAtomValue(currentDictInfoAtom)
   const getSavedPlace = useAtomValue(savedPlaceAtom)
   const openChapter = useSetAtom(openChapterAtom)
   const randomConfig = useAtomValue(randomConfigAtom)
@@ -129,15 +131,17 @@ const App: React.FC = () => {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (isKeyTaken(e) || isKeyForControl(e)) return
-      if (!isLoading && e.key !== 'Enter' && (isLegal(e.key) || e.key === ' ') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      // With an input method on, the key itself does not tell its letter.
+      const key = readKeyOfLanguage(e, language) ?? e.key
+      if (!isLoading && key !== 'Enter' && (isLegal(key) || key === ' ') && !e.altKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
-        dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true, key: e.key })
+        dispatch({ type: TypingStateActionType.SET_IS_TYPING, payload: true, key })
       }
     }
     window.addEventListener('keydown', onKeyDown)
 
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [state.isTyping, state.isFinished, isLoading, isPhone, dispatch])
+  }, [state.isTyping, state.isFinished, isLoading, isPhone, language, dispatch])
 
   useLayoutEffect(() => {
     if (state.isTyping) leaveControl()
@@ -258,10 +262,11 @@ const App: React.FC = () => {
     // The practice comes first: its words are there, and the first pronunciation has had time to start.
     const timer = window.setTimeout(() => {
       preloadPages()
+      preloadChapterTexts(currentDictId)
       moveMisfiledRecords().catch((error) => console.error('整理练习记录时出错：', error))
     }, 1000)
     return () => window.clearTimeout(timer)
-  }, [isLoadingDict])
+  }, [isLoadingDict, currentDictId])
 
   useConfetti(shownState.isFinished && state.chapterData.correctCount > 0)
   useChapterInvite(shownState)

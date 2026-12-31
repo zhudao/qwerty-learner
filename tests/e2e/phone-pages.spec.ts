@@ -21,7 +21,7 @@ test('from CET-4 to the first word of a primary school book', async ({ page }) =
   await expect.poll(() => readPhoneWord(page)).toBe('cancel')
   // Four taps and the name.
   await page.getByRole('button', { name: /CET-6/ }).tap()
-  await page.getByRole('button', { name: '换一本词典' }).tap()
+  await page.getByRole('button', { name: '换词典' }).tap()
   await page.getByRole('searchbox').tap()
   await page.getByRole('searchbox').fill('人教版三年级上册')
   await expectToFitPhone(page)
@@ -337,6 +337,7 @@ for (const width of [320, 390]) {
     await page.goto('/gallery')
     // Otherwise the cards out of view have no layout.
     await page.addStyleTag({ content: '* { content-visibility: visible !important }' })
+    const languages = page.getByRole('radiogroup', { name: '语言' }).getByRole('radio')
     const tabs = page.getByRole('radiogroup', { name: '在学什么' }).getByRole('radio')
     await expect(tabs.first()).toBeVisible()
     const getCutNames = () =>
@@ -354,12 +355,19 @@ for (const width of [320, 390]) {
       )
     for (let tab = 0; tab < (await tabs.count()); tab += 1) {
       await tabs.nth(tab).click()
-      const shelves = page.getByRole('radiogroup').nth(1).getByRole('radio')
+      const shelves = page.getByRole('radiogroup', { name: '分类' }).getByRole('radio')
       const count = Math.max(1, await shelves.count())
       for (let shelf = 0; shelf < count; shelf += 1) {
         if (count > 1) await shelves.nth(shelf).click()
         expect(await getCutNames()).toEqual([])
       }
+    }
+    const more = page.getByRole('button', { name: '更多', exact: true })
+    if (await more.count()) await more.click()
+    for (const language of (await languages.all()).slice(1)) {
+      await language.click()
+      expect(await getCutNames()).toEqual([])
+      expect(await language.evaluate((option) => option.getBoundingClientRect().right <= innerWidth)).toBe(true)
     }
   })
 }
@@ -380,13 +388,27 @@ test('an invitation to donate compares a chapter on a phone only with others fro
   await expect(page.getByRole('heading', { name: /打得更快了/ })).toBeVisible()
 })
 
+test('the dictionaries of the user are at the end of the line of the title', async ({ page }) => {
+  await openWords(page, ['cancel'])
+  await page.goto('/gallery')
+  const mine = page.getByRole('button', { name: '我的词库' })
+  await page.getByRole('searchbox').fill('雅思')
+  await expect(page.getByRole('radio', { name: '德语' })).toBeHidden()
+  await mine.click()
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+  await expect(mine).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('把自己的单词表变成词库')).toBeVisible()
+  await page.getByRole('radio', { name: '德语' }).click()
+  await expect(mine).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('radio', { name: '德语' })).toBeChecked()
+})
+
 test('the row of tabs shows the one that is open', async ({ page }) => {
   await openWords(page, ['cancel'])
   await page.goto('/gallery')
-  const mine = page.getByRole('radio', { name: '我的词库' })
-  await mine.click()
-  const isInView = () => mine.evaluate((tab) => tab.getBoundingClientRect().right <= innerWidth)
-  await expect.poll(isInView).toBe(true)
+  const code = page.getByRole('radio', { name: '编程', exact: true })
+  await code.click()
+  await expect.poll(() => code.evaluate((tab) => tab.getBoundingClientRect().right <= innerWidth)).toBe(true)
 })
 
 test('the share picture can be saved on a phone', async ({ page }) => {
@@ -561,3 +583,20 @@ test('a few words a week on a phone do not hide the speed on the computer', asyn
   await expect(page.getByRole('heading', { name: '最近的速度是 20 WPM' })).toBeVisible()
   await expect(page.getByText('只算在电脑上打的。')).toBeVisible()
 })
+
+for (const width of [320, 390]) {
+  test(`six volumes are in two lines of three on a screen of ${width}`, async ({ page }) => {
+    await emulatePhone(page)
+    await page.setViewportSize({ width, height: 664 })
+    await page.goto('/gallery?language=ko')
+    const group = page.getByRole('group', { name: '延世韩国语' })
+    await expect(group.getByRole('button')).toHaveCount(6)
+    // With evaluateAll on the buttons of the group, the page of the test crashes in Firefox.
+    const tops = await group.evaluate((it) =>
+      Array.from(it.querySelectorAll('button')).map((button) => Math.round(button.getBoundingClientRect().top)),
+    )
+    expect(tops.slice(0, 3)).toEqual(Array(3).fill(tops[0]))
+    expect(tops.slice(3)).toEqual(Array(3).fill(tops[3]))
+    expect(tops[3]).toBeGreaterThan(tops[0])
+  })
+}

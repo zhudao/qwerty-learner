@@ -11,6 +11,7 @@ import { useIsPhone } from '@/hooks/useIsPhone'
 import { StudyNotesCard, useDictExample, useDictNote } from '@/pages/Typing/components/WordPanel/components/Example'
 import Phonetic from '@/pages/Typing/components/WordPanel/components/Phonetic'
 import type { LanguageType, Word } from '@/typings'
+import { hasSentenceVoice } from '@/utils/sentenceVoice'
 import type { ReactNode } from 'react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +19,7 @@ import { useTranslation } from 'react-i18next'
 type WordDialogProps<T> = {
   /** What to show. The dialog is open as long as there is something. */
   item: T | null | undefined
-  getName: (item: T) => string
+  getName: (item: T) => ReactNode
   /** The name of the dialog for a screen reader. */
   getLabel: (item: T) => string
   onClose: () => void
@@ -79,7 +80,8 @@ export function WordDetail({ word, dictId, language, fallback }: WordDetailProps
   const { example } = useDictExample(dictId, word?.name, word?.notation)
   const { note } = useDictNote(dictId, word?.name, word?.notation, Boolean(word))
   const soundRef = useRef<WordPronunciationIconRef>(null)
-  const exampleSound = useExampleReader(example?.en, soundRef)
+  const sentence = example?.en || (hasSentenceVoice(language) ? example?.text : undefined)
+  const exampleSound = useExampleReader(sentence, soundRef, language, dictId)
   const playWord = () => {
     exampleSound.stop()
     soundRef.current?.play()
@@ -95,6 +97,7 @@ export function WordDetail({ word, dictId, language, fallback }: WordDetailProps
             <span onClickCapture={exampleSound.stop}>
               <WordPronunciationIcon
                 lang={language}
+                dictId={dictId}
                 word={word}
                 label={t('common.playPronunciation')}
                 className={ICON_BUTTON}
@@ -111,12 +114,7 @@ export function WordDetail({ word, dictId, language, fallback }: WordDetailProps
         <p className="mt-2 text-center text-secondary-foreground phone:mt-1 phone:text-left phone:select-text">{word.trans.join('；')}</p>
       )}
       {word && (
-        <StudyNotesCard
-          example={example}
-          note={note}
-          word={word.name}
-          action={example?.en && <ExampleSoundButton sound={exampleSound} />}
-        />
+        <StudyNotesCard example={example} note={note} word={word.name} action={sentence && <ExampleSoundButton sound={exampleSound} />} />
       )}
     </>
   )

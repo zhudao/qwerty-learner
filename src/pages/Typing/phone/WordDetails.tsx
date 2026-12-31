@@ -1,9 +1,10 @@
-import { ExampleText, StudyNotesCard, useDictExample, useDictNote } from '../components/WordPanel/components/Example'
+import { ExampleText, StudyNotesCard, canHideWord, useDictExample, useDictNote } from '../components/WordPanel/components/Example'
 import { useWordSource } from '@/components/WordBookButton'
+import WrittenWord from '@/components/WrittenWord'
 import { SheetBody, SheetHeader } from '@/components/phone/Sheet'
 import SheetFrame from '@/components/phone/SheetFrame'
 import { FOCUS_RING } from '@/components/ui/styles'
-import { fontSizeConfigAtom, isShowExampleAtom } from '@/store'
+import { currentDictInfoAtom, fontSizeConfigAtom, isShowExampleAtom } from '@/store'
 import type { Word } from '@/typings'
 import { getNotesUrl } from '@/utils/wordListFetcher'
 import { useAtomValue } from 'jotai'
@@ -22,6 +23,7 @@ type WordDetailsProps = {
 /** The meaning, and the example as long as there is room for all of it. */
 function WordDetails({ word, isDictation, isListening, isTransVisible, scale }: WordDetailsProps) {
   const { t } = useTranslation()
+  const { language } = useAtomValue(currentDictInfoAtom)
   const isShowExample = useAtomValue(isShowExampleAtom)
   const { translateFont } = useAtomValue(fontSizeConfigAtom)
   const { id: sourceDictId } = useWordSource(word)
@@ -39,8 +41,7 @@ function WordDetails({ word, isDictation, isListening, isTransVisible, scale }: 
     setIsNotesOpen(false)
   }, [word.name, word.notation])
 
-  const plainExampleText = example && !example.en ? example.ja || example.text : undefined
-  const showExample = Boolean(isShowExample && !isListening && example && !(isDictation && plainExampleText))
+  const showExample = Boolean(isShowExample && !isListening && example && !(isDictation && !canHideWord(example, word.name)))
   const canOpenNotes = Boolean(notesUrl && !(notesLoaded && !note))
   const showStandaloneNotes = Boolean(
     !showExample && isShowExample && (!exampleUrl || examplesLoaded) && canOpenNotes && isTransVisible && !isDictation,
@@ -66,7 +67,7 @@ function WordDetails({ word, isDictation, isListening, isTransVisible, scale }: 
     const observer = new ResizeObserver(fit)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [word, example, showExample, isShowExample, translateFont, isDictation, isTransVisible])
+  }, [word, example, showExample, showStandaloneNotes, isShowExample, translateFont, isDictation, isTransVisible])
 
   return (
     <>
@@ -112,7 +113,10 @@ function WordDetails({ word, isDictation, isListening, isTransVisible, scale }: 
         )}
       </div>
       <SheetFrame isOpen={isNotesOpen} onClose={() => setIsNotesOpen(false)}>
-        <SheetHeader title={word.notation || word.name} onClose={() => setIsNotesOpen(false)} />
+        <SheetHeader
+          title={<WrittenWord name={word.name} notation={word.notation} language={language} />}
+          onClose={() => setIsNotesOpen(false)}
+        />
         <SheetBody>
           {note ? (
             <StudyNotesCard example={example} note={note} word={word.name} />

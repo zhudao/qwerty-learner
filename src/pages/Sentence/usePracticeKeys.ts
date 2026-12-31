@@ -2,11 +2,14 @@ import type { SentenceTyper } from './SentenceTyper'
 import { getCharacter } from './keys'
 import type { ReadAloud } from './useReadAloud'
 import { useActionHotkey, useHoldHotkey } from '@/hooks/useActionHotkey'
+import type { LanguageType } from '@/typings'
 import { isControlChosenByKeyboard, isControlFocused, isKeyTaken, leaveControl } from '@/utils/hotkeys'
+import { hasLatinAccents, readKeyOfLanguage } from '@/utils/letterKeys'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 type PracticeKeysOptions = {
   typer: SentenceTyper
+  language?: LanguageType
   readAloud: ReadAloud
   onStep: (direction: 1 | -1) => void
   onEnter: () => void
@@ -15,7 +18,7 @@ type PracticeKeysOptions = {
 }
 
 /** The keyboard of a page where sentences are typed. Tells whether another window has it. */
-export function usePracticeKeys({ typer, readAloud, onStep, onEnter, hasHiddenWords }: PracticeKeysOptions) {
+export function usePracticeKeys({ typer, language = 'en', readAloud, onStep, onEnter, hasHiddenWords }: PracticeKeysOptions) {
   const hasTypedRef = useRef(false)
   const [isAway, setIsAway] = useState(() => !document.hasFocus())
 
@@ -26,14 +29,18 @@ export function usePracticeKeys({ typer, readAloud, onStep, onEnter, hasHiddenWo
       typer.deleteBackward(event.altKey || event.ctrlKey || event.metaKey)
       return
     }
-    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey
+    // Option+S on a Mac gives ß. Windows reports AltGr as Ctrl+Alt.
+    const isAccented = hasLatinAccents(language) && event.altKey && !event.metaKey && /^[\u00c0-\u024f]$/.test(event.key)
+    if (hasModifier && !isAccented) return
     if ((event.key === 'Enter' || event.key === ' ') && isControlFocused()) return
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
       onStep(event.key === 'ArrowUp' ? -1 : 1)
       return
     }
-    const character = event.key === 'Enter' ? '' : getCharacter(event)
+    const letter = readKeyOfLanguage(event, language)
+    const character = event.key === 'Enter' ? '' : (letter ?? getCharacter(event))
     if (!character && event.key !== 'Enter') return
     event.preventDefault()
     leaveControl()

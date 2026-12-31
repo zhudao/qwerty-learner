@@ -2,14 +2,15 @@ import { SaveButton } from '../../Articles/components/TroubleWordCard'
 import type { Meaning } from '../../Articles/meanings'
 import { useMeaning } from '../../Articles/useMeaning'
 import type { TroubleWord } from '../session'
+import { useTextLanguage } from '../textLanguage'
 import ShareResultButton from '@/components/ShareCard/ShareResultButton'
 import SupportButton from '@/components/phone/SupportButton'
 import { PHONE_BUTTON, PHONE_ICON_BUTTON, PHONE_PRIMARY_BUTTON, TYPED, UNTYPED } from '@/components/phone/styles'
+import { useIsJustShown } from '@/hooks/useIsJustShown'
 import BackupReminder from '@/pages/Typing/components/ResultScreen/BackupReminder'
 import HomeScreenTip from '@/pages/Typing/phone/HomeScreenTip'
 import style from '@/pages/Typing/phone/index.module.css'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
-import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The last letters of a sentence that was typed on are not a choice, in milliseconds. */
@@ -38,9 +39,9 @@ type TextResultsProps = {
 export default function TextResults(props: TextResultsProps) {
   const { title, place, facts, troubleWords, findMeaning, shareSource, notes, others, main, children } = props
   const { t } = useTranslation()
-  const shownAtRef = useRef(performance.now())
+  const isJustShown = useIsJustShown(GRACE_TIME)
   const ignoreEarlyTap = (event: MouseEvent) => {
-    if (performance.now() - shownAtRef.current > GRACE_TIME) return
+    if (!isJustShown()) return
     event.preventDefault()
     event.stopPropagation()
   }
@@ -116,13 +117,14 @@ export default function TextResults(props: TextResultsProps) {
 
 function TroubleWordRow({ word, count, isPeeked, known }: TroubleWord & { known?: Meaning }) {
   const { t } = useTranslation()
+  const language = useTextLanguage()
   const found = useMeaning(word, known)
   return (
     <li className="flex items-center gap-1 py-2.5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2.5">
           <p
-            lang="en"
+            lang={language}
             translate="no"
             className={`min-w-0 font-mono text-[17px] leading-snug wrap-break-word ${count > 0 ? UNTYPED : TYPED}`}
           >

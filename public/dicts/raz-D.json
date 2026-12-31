@@ -579,7 +579,7 @@
   {
     "name": "squeal",
     "trans": [
-      "v. 告密；长声尖叫 n. 尖叫声"
+      "n. 尖叫声 v. 告密；长声尖叫"
     ],
     "usphone": "skwiːl",
     "ukphone": "skwiːl"
@@ -1673,8 +1673,7 @@
   {
     "name": "crashing",
     "trans": [
-      "adj. 十足的",
-      "v. 猛撞（crash 的 ing 形式）"
+      "v. 猛撞；撞击（crash 的 ing 形式）"
     ],
     "usphone": "'kræʃɪŋ",
     "ukphone": "'kræʃɪŋ"
@@ -1774,7 +1773,7 @@
   {
     "name": "fun",
     "trans": [
-      "vi. 开玩笑（fun 的第三人称单数）（非正式）"
+      "adj. 有趣的；n. 乐趣"
     ],
     "usphone": "fʌn",
     "ukphone": "fʌn"
@@ -2190,7 +2189,7 @@
   {
     "name": "neighborhood",
     "trans": [
-      "n. 附近；街坊；接近；街区"
+      "n. 街区；街坊；附近；接近"
     ],
     "usphone": "'neɪbə,hʊd",
     "ukphone": "'neɪbə,hʊd"

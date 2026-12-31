@@ -2,9 +2,11 @@ build
 node_modules
 public/dicts
 public/article-texts
+chapter-texts/*.json
 examples/*.json
 stats.html
 scripts/data
 tests/e2e/fixtures/visitors
 public/about
 src/resources/clueGuess/questions.json
+changelog/entries.json

@@ -4,6 +4,7 @@ import { currentRowDetailAtom } from '../store'
 import type { groupedWordRecords } from '../type'
 import RowPagination from './RowPagination'
 import { WordDetail, WordDialog } from '@/components/WordDetail'
+import WrittenWord from '@/components/WrittenWord'
 import { idDictionaryMap } from '@/resources/dictionary'
 import { db } from '@/utils/db'
 import { getAllNames, getCurrentName } from '@/utils/renamedWords'
@@ -24,12 +25,26 @@ export default function RowDetail({ currentRowDetail, allRecords }: RowDetailPro
   return (
     <WordDialog
       item={currentRowDetail}
-      getName={({ word }) => word}
+      getName={(shown) => <Name record={shown} />}
       getLabel={({ word }) => t('errorBook.detail', { word })}
       onClose={() => setCurrentRowDetail(null)}
     >
       {(shown) => <Details currentRowDetail={shown} allRecords={allRecords} />}
     </WordDialog>
+  )
+}
+
+function Name({ record }: { record: groupedWordRecords }) {
+  const dictInfo = idDictionaryMap[record.dict]
+  const { notation } = useGetWord(record.word, dictInfo)
+  return (
+    <WrittenWord
+      name={record.word}
+      notation={notation}
+      language={dictInfo?.language ?? 'en'}
+      isStacked
+      typedClassName="text-base leading-6"
+    />
   )
 }
 
@@ -39,7 +54,7 @@ function Details({ currentRowDetail, allRecords }: DetailsProps) {
   const { t } = useTranslation()
 
   const dictInfo = idDictionaryMap[currentRowDetail.dict]
-  const { word, isLoading, hasError } = useGetWord(currentRowDetail.word, dictInfo)
+  const { word, isLoading, hasError, isRemoved } = useGetWord(currentRowDetail.word, dictInfo)
 
   const rowDetailData: RowDetailData = useMemo(() => {
     const time =
@@ -75,7 +90,7 @@ function Details({ currentRowDetail, allRecords }: DetailsProps) {
         word={word}
         dictId={dictInfo?.id}
         language={dictInfo?.language ?? 'en'}
-        fallback={<LoadingWordUI isLoading={isLoading} hasError={hasError} />}
+        fallback={<LoadingWordUI isLoading={isLoading} hasError={hasError} isRemoved={isRemoved} />}
       />
       <dl className="mt-8 grid w-full grid-cols-3 border-t border-border pt-5 phone:mt-5">
         <Metric name={t('word.mistakes')} value={rowDetailData.wrongCount} />

@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/typings'
 
 /**
- * Where each dictionary stands in the gallery: by what people learn, not by language.
+ * Where each dictionary stands in the gallery: first the language, then what people learn it for.
  *
  * To place a new dictionary, add its id to the `items` of a shelf, or to the `volumes` of a set.
  * A dictionary that is not listed goes to the end of the first shelf that `accepts` it, or of the default one, so none is ever hidden.
@@ -10,12 +10,43 @@ import type { Dictionary } from '@/typings'
  * The names are Chinese. Their English texts are under `shelves` in src/locales/en/dictionaries.json, with {n} for a number.
  */
 export type DictionaryTab = {
+  language: DictionaryLanguage['id']
   name: string
-  icon: 'school' | 'college' | 'abroad' | 'daily' | 'code' | 'ja' | 'other'
+  /** Only for a language with more than one tab. */
+  icon?: 'school' | 'college' | 'abroad' | 'daily' | 'code'
   shelves: Shelf[]
   /** Shows the shelves below each other, for a few small ones. */
   isOnePage?: boolean
 }
+
+export type DictionaryLanguage = {
+  id: 'en' | 'ja' | 'ko' | 'de' | 'fr' | 'es' | 'ru' | 'pt' | 'it' | 'id' | 'other'
+  name: string
+  /** For a key of a phone, which has no room for four characters. */
+  shortName?: string
+  /** A letter that people know the language by, for the switch above the shelves. */
+  letter?: string
+}
+
+/**
+ * The languages in the switch above the shelves, in its order. To add one, give it a tab with `isOnePage` below, and the same
+ * shelves as the others: 入门, 教材, 考试, 常用词和用法, 生活和工作. One without a tab is not shown. On a phone, those after
+ * the sixth are behind 更多.
+ * The names also need their English texts, and the language an entry in dictionaryAliases.ts, or the search does not know it.
+ */
+export const dictionaryLanguages: DictionaryLanguage[] = [
+  { id: 'en', name: '英语', letter: 'A' },
+  { id: 'ja', name: '日语', letter: 'あ' },
+  { id: 'ko', name: '韩语', letter: '한' },
+  { id: 'de', name: '德语', letter: 'Ä' },
+  { id: 'fr', name: '法语', letter: 'Ç' },
+  { id: 'es', name: '西班牙语', shortName: '西语', letter: 'Ñ' },
+  { id: 'ru', name: '俄语', letter: 'Я' },
+  { id: 'pt', name: '葡萄牙语', shortName: '葡语', letter: 'Ã' },
+  { id: 'it', name: '意大利语', shortName: '意语', letter: 'È' },
+  { id: 'id', name: '印尼语', letter: 'Id' },
+  { id: 'other', name: '其他' },
+]
 
 export type Shelf = {
   name: string
@@ -50,6 +81,7 @@ const textbook = (text: RegExp) => (dictionary: ShelfDictionary) => dictionary.c
 
 export const dictionaryTabs: DictionaryTab[] = [
   {
+    language: 'en',
     name: '中小学',
     icon: 'school',
     shelves: [
@@ -58,6 +90,8 @@ export const dictionaryTabs: DictionaryTab[] = [
         accepts: textbook(/[一二三四五六]年级(?!起点)|小学/),
         hint: TEXTBOOK_HINT,
         items: [
+          'kebiao-2022-primary',
+          'dolch-sight-words',
           {
             name: '人教版 新教材',
             note: '三年级起点',
@@ -185,6 +219,158 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['jingtong-2024-liu1', '六上'],
             ],
           },
+          {
+            name: '北京版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['beijing-2024-liu1'],
+            volumes: [
+              ['beijing-2024-san1', '三上'],
+              ['beijing-2024-san2', '三下'],
+              ['beijing-2024-si1', '四上'],
+              ['beijing-2024-si2', '四下'],
+              ['beijing-2024-wu1', '五上'],
+              ['beijing-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '教科版（广州） 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['guangzhou-2024-liu1'],
+            volumes: [
+              ['guangzhou-2024-san1', '三上'],
+              ['guangzhou-2024-san2', '三下'],
+              ['guangzhou-2024-si1', '四上'],
+              ['guangzhou-2024-si2', '四下'],
+              ['guangzhou-2024-wu1', '五上'],
+              ['guangzhou-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '陕旅版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['shanlv-2024-liu1'],
+            volumes: [
+              ['shanlv-2024-san1', '三上'],
+              ['shanlv-2024-san2', '三下'],
+              ['shanlv-2024-si1', '四上'],
+              ['shanlv-2024-si2', '四下'],
+              ['shanlv-2024-wu1', '五上'],
+              ['shanlv-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '川教版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['chuanjiao-2024-liu1'],
+            volumes: [
+              ['chuanjiao-2024-san1', '三上'],
+              ['chuanjiao-2024-san2', '三下'],
+              ['chuanjiao-2024-si1', '四上'],
+              ['chuanjiao-2024-si2', '四下'],
+              ['chuanjiao-2024-wu1', '五上'],
+              ['chuanjiao-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '科普版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['kepu-2024-liu1'],
+            volumes: [
+              ['kepu-2024-san1', '三上'],
+              ['kepu-2024-san2', '三下'],
+              ['kepu-2024-si1', '四上'],
+              ['kepu-2024-si2', '四下'],
+              ['kepu-2024-wu1', '五上'],
+              ['kepu-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '湘鲁版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['xianglu-2024-liu1'],
+            volumes: [
+              ['xianglu-2024-san1', '三上'],
+              ['xianglu-2024-san2', '三下'],
+              ['xianglu-2024-si1', '四上'],
+              ['xianglu-2024-si2', '四下'],
+              ['xianglu-2024-wu1', '五上'],
+              ['xianglu-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '鲁科版 新教材',
+            note: '五四学制',
+            next: 'volume',
+            volumes: [
+              ['luke-wusi-2024-san1', '三上'],
+              ['luke-wusi-2024-san2', '三下'],
+              ['luke-wusi-2024-si1', '四上'],
+              ['luke-wusi-2024-si2', '四下'],
+              ['luke-wusi-2024-wu1', '五上'],
+            ],
+          },
+          {
+            name: '重大版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['chongda-2024-liu1'],
+            volumes: [
+              ['chongda-2024-san1', '三上'],
+              ['chongda-2024-san2', '三下'],
+              ['chongda-2024-si1', '四上'],
+              ['chongda-2024-si2', '四下'],
+              ['chongda-2024-wu1', '五上'],
+              ['chongda-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '辽师大版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['liaoshida-2024-liu1'],
+            volumes: [
+              ['liaoshida-2024-san1', '三上'],
+              ['liaoshida-2024-san2', '三下'],
+              ['liaoshida-2024-si1', '四上'],
+              ['liaoshida-2024-si2', '四下'],
+              ['liaoshida-2024-wu1', '五上'],
+              ['liaoshida-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '接力版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['jieli-2024-liu1'],
+            volumes: [
+              ['jieli-2024-san1', '三上'],
+              ['jieli-2024-san2', '三下'],
+              ['jieli-2024-si1', '四上'],
+              ['jieli-2024-si2', '四下'],
+              ['jieli-2024-wu1', '五上'],
+              ['jieli-2024-liu1', '六上'],
+            ],
+          },
+          {
+            name: '粤教沪外教版 新教材',
+            note: '三年级起点',
+            next: 'volume',
+            gapsBefore: ['yuehuwai-2024-liu1'],
+            volumes: [
+              ['yuehuwai-2024-san1', '三上'],
+              ['yuehuwai-2024-san2', '三下'],
+              ['yuehuwai-2024-si1', '四上'],
+              ['yuehuwai-2024-si2', '四下'],
+              ['yuehuwai-2024-wu1', '五上'],
+              ['yuehuwai-2024-liu1', '六上'],
+            ],
+          },
           { name: '译林版 旧版', volumes: [['Yilin4_2', '四下']] },
           {
             name: '人教版 旧版',
@@ -277,6 +463,7 @@ export const dictionaryTabs: DictionaryTab[] = [
         accepts: textbook(/[七八九]年级|初中|中考/),
         hint: TEXTBOOK_HINT,
         items: [
+          'kebiao-2022-junior',
           {
             name: '人教版 新教材',
             next: 'volume',
@@ -363,7 +550,27 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['huwai-2024-qi2', '七下'],
             ],
           },
-          { name: '上海 新教材', volumes: [['shanghai-6-2word', '六下']] },
+          {
+            name: '鲁教版 新教材',
+            note: '五四学制',
+            next: 'volume',
+            volumes: [
+              ['lujiao-2024-liu1', '六上'],
+              ['lujiao-2024-liu2', '六下'],
+              ['lujiao-2024-qi1', '七上'],
+            ],
+          },
+          {
+            name: '上海 新教材',
+            note: '五四学制',
+            next: 'volume',
+            volumes: [
+              ['shanghai-2024-liu1', '六上'],
+              ['shanghai-6-2word', '六下'],
+              ['shanghai-2024-qi1', '七上'],
+              ['shanghai-2024-qi2', '七下'],
+            ],
+          },
           {
             name: '人教版 旧版',
             next: 'volume',
@@ -414,8 +621,11 @@ export const dictionaryTabs: DictionaryTab[] = [
           'senior-words-shuffled',
           'gaokaozhentihexin',
           'gaokao-yuedu-gaopin',
+          'zhongzhi-2020',
           'senior-phrases',
           'writing-topic-words',
+          'gaokao-story-writing',
+          'gaokao-practical-writing',
           {
             name: '人教版 新教材',
             next: 'volume',
@@ -465,6 +675,7 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['bnu-2019-xuanbi1', '选必 1'],
               ['bnu-2019-xuanbi2', '选必 2'],
               ['bnu-2019-xuanbi3', '选必 3'],
+              ['bnu-2019-xuanbi4', '选必 4'],
             ],
           },
           {
@@ -477,6 +688,20 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['shangjiao-2020-xuanbi1', '选必 1'],
               ['shangjiao-2020-xuanbi2', '选必 2'],
               ['shangjiao-2020-xuanbi3', '选必 3'],
+              ['shangjiao-2020-xuanbi4', '选必 4'],
+            ],
+          },
+          {
+            name: '沪外教版 新教材',
+            next: 'volume',
+            volumes: [
+              ['huwai-2020-bixiu1', '必修 1'],
+              ['huwai-2020-bixiu2', '必修 2'],
+              ['huwai-2020-bixiu3', '必修 3'],
+              ['huwai-2020-xuanbi1', '选必 1'],
+              ['huwai-2020-xuanbi2', '选必 2'],
+              ['huwai-2020-xuanbi3', '选必 3'],
+              ['huwai-2020-xuanbi4', '选必 4'],
             ],
           },
           {
@@ -520,6 +745,7 @@ export const dictionaryTabs: DictionaryTab[] = [
     ],
   },
   {
+    language: 'en',
     name: '四六级 · 考研',
     icon: 'college',
     shelves: [
@@ -540,6 +766,7 @@ export const dictionaryTabs: DictionaryTab[] = [
           'cet4-sub',
           'cet6-sub',
           'cet-phrases',
+          'cet-translation-china',
         ],
       },
       {
@@ -552,6 +779,9 @@ export const dictionaryTabs: DictionaryTab[] = [
           'kaoyan-common',
           'kaoyan-exam-words',
           'kaoyan-phrases',
+          'cet-kaoyan-writing',
+          'kaoyan-interview',
+          'linguistics-literature',
           'kaoyan-rare-senses',
           '926',
           'dancimimi_1',
@@ -594,11 +824,22 @@ export const dictionaryTabs: DictionaryTab[] = [
         ],
       },
       { name: '公共英语', items: ['pets1', 'pets2', 'pets3-2023', 'pets3', 'pets4', 'pets5'] },
-      { name: '其他考试', items: ['neccs-c', 'english-ab'] },
+      { name: '其他考试', items: ['neccs-c', 'english-ab', 'english-teacher-certificate', 'politics-news-translation'] },
       {
         name: '大学教材',
         accepts: hasTag('大学教材'),
         items: [
+          {
+            name: '新视野 读写教程',
+            note: '第四版',
+            next: 'volume',
+            volumes: [
+              ['nhce4-1', '第一册'],
+              ['nhce4-2', '第二册'],
+              ['nhce4-3', '第三册'],
+              ['nhce4-4', '第四册'],
+            ],
+          },
           {
             name: '新视野 读写教程',
             note: '第三版',
@@ -623,6 +864,17 @@ export const dictionaryTabs: DictionaryTab[] = [
           },
           {
             name: '新标准 综合教程',
+            note: '第三版',
+            next: 'volume',
+            volumes: [
+              ['nsce3-1', '第一册'],
+              ['nsce3-2', '第二册'],
+              ['nsce3-3', '第三册'],
+              ['nsce3-4', '第四册'],
+            ],
+          },
+          {
+            name: '新标准 综合教程',
             note: '第二版',
             next: 'volume',
             volumes: [
@@ -643,6 +895,15 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['nce-major2-4', '第四册'],
               ['nce-major2-5', '第五册'],
               ['nce-major2-6', '第六册'],
+            ],
+          },
+          {
+            name: '英语专业 高级英语',
+            note: '第四版',
+            next: 'volume',
+            volumes: [
+              ['advanced-english4-1', '第一册'],
+              ['advanced-english4-2', '第二册'],
             ],
           },
           {
@@ -738,6 +999,7 @@ export const dictionaryTabs: DictionaryTab[] = [
     ],
   },
   {
+    language: 'en',
     name: '雅思 · 托福',
     icon: 'abroad',
     shelves: [
@@ -750,6 +1012,8 @@ export const dictionaryTabs: DictionaryTab[] = [
           'ielts-leonwang-22',
           'awl',
           'ielts-reading-words',
+          'ielts-writing-topics',
+          'ielts-speaking-topics',
           'IELTS_tinglichangjing',
           'liuxialai-ielts-listening-highfreq',
           'ielts_disorder',
@@ -866,9 +1130,18 @@ export const dictionaryTabs: DictionaryTab[] = [
         ],
       },
       {
-        name: 'KET · PET · FCE',
-        accepts: hasTag('KET', 'PET', 'FCE', 'CEFR'),
+        name: '剑桥少儿 · KET · PET · FCE',
+        accepts: hasTag('剑桥少儿', 'KET', 'PET', 'FCE', 'CEFR'),
         items: [
+          {
+            name: '剑桥少儿英语',
+            next: 'level',
+            volumes: [
+              ['yle-starters', '一级 Starters'],
+              ['yle-movers', '二级 Movers'],
+              ['yle-flyers', '三级 Flyers'],
+            ],
+          },
           'ket',
           'pet-2024',
           'fce-words',
@@ -881,6 +1154,21 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['cefr-c2', 'C2'],
             ],
           },
+        ],
+      },
+      {
+        name: '国际课程',
+        accepts: hasTag('国际课程'),
+        items: [
+          'intl-mathematics',
+          'intl-physics',
+          'intl-chemistry',
+          'intl-biology',
+          'intl-economics',
+          'intl-business',
+          'intl-computer-science',
+          'intl-geography',
+          'ap-psychology',
         ],
       },
       {
@@ -904,6 +1192,7 @@ export const dictionaryTabs: DictionaryTab[] = [
     ],
   },
   {
+    language: 'en',
     name: '日常英语',
     icon: 'daily',
     shelves: [
@@ -945,6 +1234,8 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['top_50_Prepositions', '介词'],
             ],
           },
+          // English words, for those who know German.
+          'en2german',
         ],
       },
       {
@@ -1063,15 +1354,24 @@ export const dictionaryTabs: DictionaryTab[] = [
         name: '生活 · 场景',
         items: [
           'travel-survival-english',
+          'countries-capitals-cities',
+          'home-daily-life',
+          'food-cooking-menu',
+          'beauty-shopping',
+          'internet-slang',
           'study-abroad-campus-life',
           'health-clinic-fitness',
+          'parenting-childcare',
           'job-interview-career',
+          'office-daily-english',
           'sports-outdoor-gaming-english',
+          'game-farm-life',
+          'game-block-building',
         ],
       },
       {
-        name: '短语 · 句型',
-        items: ['phrasal-verbs-core', 'golden-collocations', 'global-media-idioms'],
+        name: '动词变化 · 拼写 · 短语 · 句型',
+        items: ['irregular-verbs', 'commonly-misspelled-words', 'phrasal-verbs-core', 'golden-collocations', 'global-media-idioms'],
       },
       {
         name: '词根词缀',
@@ -1083,10 +1383,17 @@ export const dictionaryTabs: DictionaryTab[] = [
         items: [
           'academic-paper-writing',
           'finance-accounting-core',
+          'accounting-audit',
           'product-design-growth',
           'legal-contracts-compliance',
+          'legal-english',
           'cross-border-ecommerce',
+          'foreign-trade-logistics',
+          'hotel-restaurant-service',
           'hardware-semiconductor-ev',
+          'mechanical-automotive',
+          'electrical-automation',
+          'construction-site',
           'biotech-pharma-clinical',
           'psychology-cognitive-science',
           'math-physics-stem-english',
@@ -1097,12 +1404,15 @@ export const dictionaryTabs: DictionaryTab[] = [
           'Geophysics1988',
           'biomedical-terms',
           'medical-english',
+          'nursing-english',
           'aviation',
+          'maritime-english',
         ],
       },
     ],
   },
   {
+    language: 'en',
     name: '编程',
     icon: 'code',
     shelves: [
@@ -1214,12 +1524,12 @@ export const dictionaryTabs: DictionaryTab[] = [
     ],
   },
   {
+    language: 'ja',
     name: '日语',
-    icon: 'ja',
+    isOnePage: true,
     shelves: [
       {
-        name: '日语',
-        accepts: (dict) => dict.languageCategory === 'ja',
+        name: '入门',
         items: [
           {
             name: '五十音',
@@ -1228,6 +1538,39 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['japanese-katakana', '片假名'],
             ],
           },
+        ],
+      },
+      {
+        name: '教材',
+        items: [
+          {
+            name: '标准日本语',
+            volumes: [
+              ['biaori-chuji-1', '初级上'],
+              ['biaori-chuji-2', '初级下'],
+              ['biaori-zhongji-1', '中级上'],
+              ['biaori-zhongji-2', '中级下'],
+            ],
+          },
+          {
+            name: '大家的日语',
+            volumes: [
+              ['minna-no-nihongo-1', '初级 1'],
+              ['minna-no-nihongo-2', '初级 2'],
+            ],
+          },
+          {
+            name: '高考日语',
+            volumes: [
+              ['gaokao-japanese-1', '基础词'],
+              ['gaokao-japanese-2', '高中词'],
+            ],
+          },
+        ],
+      },
+      {
+        name: '考试',
+        items: [
           {
             name: '日语单词',
             note: '中文释义',
@@ -1253,6 +1596,13 @@ export const dictionaryTabs: DictionaryTab[] = [
             ],
           },
           {
+            name: '日语留考',
+            volumes: [
+              ['ja-eju-science', '数学和理科'],
+              ['ja-eju-japan-world', '综合科目'],
+            ],
+          },
+          {
             name: '日语高频单词',
             next: 'level',
             volumes: [
@@ -1262,34 +1612,342 @@ export const dictionaryTabs: DictionaryTab[] = [
               ['japanese007', 'N1'],
             ],
           },
-          'ja-travel-survival',
-          'ja-it-workplace',
-          'ja-onomatopoeia-300',
-          'ja-anime-daily-spoken',
-          'ja-jlpt-grammar-connectors',
-          'ja-compound-verbs-idioms',
+        ],
+      },
+      {
+        name: '常用词和用法',
+        accepts: (dict) => dict.languageCategory === 'ja',
+        items: [
           'japanese001-zh',
           'japanese001',
+          'ja-numbers-counters',
+          'ja-special-readings',
+          'ja-transitive-pairs',
+          'ja-false-friends',
+          'ja-loanwords',
+          'ja-jlpt-grammar-connectors',
+          'ja-compound-verbs-idioms',
+          'ja-yojijukugo',
+          'ja-onomatopoeia-300',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'ja-travel-survival',
+          'ja-living-in-japan',
+          'ja-part-time-job',
+          'ja-it-workplace',
+          'ja-news',
+          'ja-anime-daily-spoken',
+          'ja-anime-novels',
         ],
       },
     ],
   },
   {
-    name: '其他语言',
-    icon: 'other',
+    language: 'ko',
+    name: '韩语',
     isOnePage: true,
     shelves: [
       {
-        name: '德语',
-        accepts: (dict) => dict.languageCategory === 'de',
-        items: ['NewGenerationCollegeGerman1', 'NewGenerationCollegeGerman2', 'german2en', 'en2german'],
+        name: '教材',
+        accepts: (dict) => dict.languageCategory === 'ko',
+        items: [
+          {
+            name: '延世韩国语',
+            next: 'volume',
+            volumes: [
+              ['yonsei-korean-1', '1'],
+              ['yonsei-korean-2', '2'],
+              ['yonsei-korean-3', '3'],
+              ['yonsei-korean-4', '4'],
+              ['yonsei-korean-5', '5'],
+              ['yonsei-korean-6', '6'],
+            ],
+          },
+        ],
       },
+      { name: '考试', items: ['topik-1', 'topik-2', 'topik-3'] },
+      { name: '生活', items: ['korean-campus', 'korean-food', 'korean-shopping', 'korean-doctor', 'korean-drama'] },
+      { name: '学习和工作', items: ['korean-academic', 'korean-work'] },
+      { name: '词汇和变化', items: ['korean-idioms', 'korean-loanwords', 'korean-hanja-words', 'korean-irregular'] },
+    ],
+  },
+  {
+    language: 'de',
+    name: '德语',
+    isOnePage: true,
+    shelves: [
+      {
+        name: '教材',
+        items: [
+          {
+            name: '新一代大学德语',
+            next: 'volume',
+            volumes: [
+              ['NewGenerationCollegeGerman1', '1'],
+              ['NewGenerationCollegeGerman2', '2'],
+            ],
+          },
+          'german-gaozhong',
+        ],
+      },
+      { name: '考试', items: ['goethe-a1', 'goethe-a2', 'goethe-b1', 'german-b2', 'german-academic', 'german-studienkolleg'] },
+      {
+        name: '常用词和用法',
+        accepts: (dict) => dict.languageCategory === 'de',
+        items: [
+          'german2en',
+          'german-irregular-verbs',
+          'german-verb-prepositions',
+          'german-adjective-noun-prepositions',
+          'german-noun-verb-phrases',
+          'german-verb-families',
+          'german-idioms',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'german-office-visits',
+          'german-doctor',
+          'german-food',
+          'german-driving',
+          'german-work',
+          'german-nursing',
+          'german-engineering',
+          'german-business',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'fr',
+    name: '法语',
+    isOnePage: true,
+    shelves: [
+      { name: '教材', items: ['french-gaozhong'] },
+      {
+        name: '常用词和用法',
+        accepts: (dict) => dict.languageCategory === 'fr',
+        items: [
+          'french-common',
+          {
+            name: '法语进阶词',
+            next: 'volume',
+            volumes: [
+              ['french-advanced-1', '上册'],
+              ['french-advanced-2', '下册'],
+            ],
+          },
+          'french-conjugation',
+          'french-verb-prepositions',
+          'french-connectors',
+          'french-expressions',
+          'french-colloquial',
+          'french-false-friends',
+          'french-genders',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'french-travel',
+          'french-food',
+          'french-settling',
+          'french-health',
+          'french-work',
+          'french-canada',
+          'french-university',
+          'french-home',
+          'french-news',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'es',
+    name: '西班牙语',
+    isOnePage: true,
+    shelves: [
+      { name: '教材', items: ['spanish-gaozhong'] },
+      {
+        name: '常用词和用法',
+        accepts: (dict) => dict.languageCategory === 'es',
+        items: [
+          'spanish-common',
+          {
+            name: '西班牙语进阶词',
+            next: 'volume',
+            volumes: [
+              ['spanish-advanced-1', '上册'],
+              ['spanish-advanced-2', '下册'],
+            ],
+          },
+          'spanish-conjugation',
+          'spanish-verb-prepositions',
+          'spanish-connectors',
+          'spanish-expressions',
+          'spanish-colloquial',
+          'spanish-false-friends',
+          'spanish-genders',
+          'spanish-latin-america',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'spanish-travel',
+          'spanish-food',
+          'spanish-settling',
+          'spanish-health',
+          'spanish-business',
+          'spanish-university',
+          'spanish-home',
+          'spanish-news',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'ru',
+    name: '俄语',
+    isOnePage: true,
+    shelves: [
+      {
+        name: '教材',
+        accepts: (dict) => dict.languageCategory === 'ru',
+        items: ['russian-chuzhong', 'russian-gaozhong', 'russian-daxue-3'],
+      },
+      { name: '考试', items: ['russian-a1', 'russian-a2', 'russian-b1'] },
+      { name: '常用词和用法', items: ['russian-verbs-aspect', 'russian-cases', 'russian-forms', 'russian-upper', 'russian-idioms'] },
+      {
+        name: '生活和工作',
+        items: [
+          'russian-travel',
+          'russian-life',
+          'russian-medical',
+          'russian-study',
+          'russian-prep-science',
+          'russian-business',
+          'russian-engineering',
+          'russian-news',
+          'russian-culture',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'pt',
+    name: '葡萄牙语',
+    isOnePage: true,
+    shelves: [
+      { name: '入门', accepts: (dict) => dict.languageCategory === 'pt', items: ['portuguese-basic'] },
+      { name: '考试', items: ['portuguese-a2', 'portuguese-b1', 'portuguese-b2', 'portuguese-c1'] },
+      {
+        name: '常用词和用法',
+        items: [
+          'portuguese-brazil',
+          'portuguese-verb-forms',
+          'portuguese-verb-prepositions',
+          'portuguese-confusing-words',
+          'portuguese-idioms',
+          'portuguese-news',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'portuguese-travel',
+          'portuguese-paperwork',
+          'portuguese-health',
+          'portuguese-trade-brazil',
+          'portuguese-shop',
+          'portuguese-construction',
+          'portuguese-power-cars-brazil',
+          'portuguese-office',
+          'portuguese-law-macau',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'it',
+    name: '意大利语',
+    isOnePage: true,
+    shelves: [
+      { name: '入门', accepts: (dict) => dict.languageCategory === 'it', items: ['italian-basic'] },
+      { name: '考试', items: ['italian-a2', 'italian-b1', 'italian-b2', 'italian-driving'] },
+      { name: '常用词和用法', items: ['italian-verb-forms', 'italian-news', 'italian-spoken'] },
+      {
+        name: '生活和工作',
+        items: [
+          'italian-paperwork',
+          'italian-home',
+          'italian-health',
+          'italian-restaurant',
+          'italian-shop',
+          'italian-fashion',
+          'italian-trade',
+          'italian-university',
+          'italian-travel',
+          'italian-art',
+          'italian-music-terms',
+          'italian-opera',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'id',
+    name: '印尼语',
+    isOnePage: true,
+    shelves: [
+      { name: '入门', items: ['indonesian-basic'] },
+      {
+        name: '常用词和用法',
+        accepts: (dict) => dict.languageCategory === 'id',
+        items: [
+          'indonesian-a2',
+          'indonesian-b1',
+          'indonesian-b2',
+          'indonesian-affixes',
+          'indonesian-colloquial',
+          'indonesian-idioms',
+          'indonesian-news',
+          'indonesian_highFrequency_3043',
+        ],
+      },
+      {
+        name: '生活和工作',
+        items: [
+          'indonesian-travel',
+          'indonesian-food',
+          'indonesian-paperwork',
+          'indonesian-health',
+          'indonesian-customs',
+          'indonesian-factory',
+          'indonesian-safety',
+          'indonesian-smelter',
+          'indonesian-construction',
+          'indonesian-business',
+          'indonesian-hr-tax',
+          'indonesian-trade',
+        ],
+      },
+    ],
+  },
+  {
+    language: 'other',
+    name: '其他语言',
+    isOnePage: true,
+    shelves: [
       {
         name: '哈萨克语',
         accepts: (dict) => dict.languageCategory === 'kk',
         items: ['kazakh_basic_3000_arabic_hapin', 'kazakh_basic_3000_cyrillic_hapin'],
       },
-      { name: '印尼语', accepts: (dict) => dict.languageCategory === 'id', items: ['indonesian_highFrequency_3043'] },
     ],
   },
 ]

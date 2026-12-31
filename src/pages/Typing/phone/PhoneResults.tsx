@@ -9,13 +9,16 @@ import { getAccuracy } from '../store'
 import HomeScreenTip from './HomeScreenTip'
 import PhoneHeader from './PhoneHeader'
 import style from './index.module.css'
+import WrittenWord from '@/components/WrittenWord'
 import { RowButton } from '@/components/phone/KeyRow'
 import SupportButton from '@/components/phone/SupportButton'
 import { PHONE_BUTTON, PHONE_ICON_BUTTON, PHONE_PRIMARY_BUTTON, TYPED, UNTYPED } from '@/components/phone/styles'
+import { useIsJustShown } from '@/hooks/useIsJustShown'
+import { currentDictInfoAtom } from '@/store'
 import type { WordWithIndex } from '@/typings'
 import { formatDuration } from '@/utils'
+import { useAtomValue } from 'jotai'
 import type { MouseEvent, ReactNode } from 'react'
-import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The last letters of a word that was typed on are not a choice, in milliseconds. */
@@ -24,7 +27,7 @@ const GRACE_TIME = 500
 /** The results on a phone. The words are above, and the ways to go on are in the reach of the thumb. */
 export default function PhoneResults() {
   const { t } = useTranslation()
-  const shownAtRef = useRef(performance.now())
+  const isJustShown = useIsJustShown(GRACE_TIME)
   const results = useResults()
   const isAutoReviewTipOn = useIsAutoReviewTipOn()
   const { state, listedWords, missedWords, practicedCount, summary, canRepeat, canPracticeMissed, isDailyReview, isReviewMode } = results
@@ -47,7 +50,7 @@ export default function PhoneResults() {
   ]
 
   const ignoreEarlyTap = (event: MouseEvent) => {
-    if (performance.now() - shownAtRef.current > GRACE_TIME) return
+    if (!isJustShown()) return
     event.preventDefault()
     event.stopPropagation()
   }
@@ -72,6 +75,21 @@ export default function PhoneResults() {
             <p className="mt-3 text-sm text-muted-foreground">
               {t('dailyReview.today', { total: results.reviewResult.todayCount, days: results.reviewResult.streak })}
             </p>
+          )}
+          {results.chapterText && (
+            <div className="mt-4 flex min-h-11 items-center justify-between gap-3">
+              <p className="min-w-0 text-[15px] leading-snug text-secondary-foreground">
+                <Phrases
+                  text={t(results.chapterText.total ? 'chapterText.offerForSeveral' : 'chapterText.offer', {
+                    name: results.chapterText.titleZh,
+                    total: results.chapterText.total ?? results.chapterText.words.length,
+                  })}
+                />
+              </p>
+              <RowButton onClick={results.typeChapterText} className="flex shrink-0">
+                {t('chapterText.start')}
+              </RowButton>
+            </div>
           )}
           {listedWords.length > 0 && (
             <div className="mt-4 flex h-11 items-center justify-between gap-3">
@@ -128,12 +146,15 @@ type WordRowsProps = {
 
 function WordRows({ words, className = 'mt-1' }: WordRowsProps) {
   const { t } = useTranslation()
+  const { language } = useAtomValue(currentDictInfoAtom)
   return (
     <ul className={`divide-y divide-border border-t border-border ${className}`}>
       {words.map(({ word, wrongCount, isPeeked }) => (
-        <li key={word.name} className="py-2.5">
+        <li key={`${word.name}-${word.notation}`} className="py-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2.5">
-            <p className={`min-w-0 font-mono text-[17px] leading-snug wrap-break-word ${wrongCount > 0 ? UNTYPED : TYPED}`}>{word.name}</p>
+            <p className={`min-w-0 font-mono text-[17px] leading-snug wrap-break-word ${wrongCount > 0 ? UNTYPED : TYPED}`}>
+              <WrittenWord name={word.name} notation={word.notation} language={language} />
+            </p>
             {(wrongCount > 0 || isPeeked) && (
               <p className="text-sm text-muted-foreground">
                 {wrongCount > 0 ? t('errorBook.mistakeCount', { count: wrongCount }) : t('sentence.result.peeked')}

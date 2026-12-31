@@ -1333,16 +1333,25 @@ test.describe('beside the words', () => {
   test('the words stay the first page, and nothing about them changes', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('按任意键开始')).toBeVisible()
+    const start = Date.now()
     await page.keyboard.press('a')
     await type(page, 'cancelexpl', 30)
-    const readWordState = () =>
-      page.evaluate(() =>
-        ['currentDict', 'currentChapter', 'chapterProgress', 'dictPlaces', 'reviewModeInfo'].map((key) => localStorage.getItem(key)),
+    const readWordState = async () => {
+      const keys = ['currentDict', 'currentChapter', 'chapterProgress', 'dictPlaces', 'reviewModeInfo']
+      const { chapterProgress, ...others } = await page.evaluate(
+        (keys) => Object.fromEntries(keys.map((key) => [key, JSON.parse(localStorage.getItem(key) ?? 'null')])),
+        keys,
       )
+      const { time, ...stats } = chapterProgress.stats
+      return { time, others: { ...others, chapterProgress: { ...chapterProgress, stats } } }
+    }
+    // It is saved once more when the record of the first word is in the database.
+    await expect.poll(async () => (await readWordState()).others.chapterProgress.stats.wordRecordIds).toHaveLength(1)
     const before = await readWordState()
 
     await page.getByRole('link', { name: '句子' }).click()
     await expect(current(page)).toBeVisible()
+    const typingTime = Math.ceil((Date.now() - start) / 1000)
     await type(page, `${FIRST} `)
     await page.getByRole('link', { name: 'CET-4' }).click()
     await page.getByRole('searchbox').fill('CET-6')
@@ -1355,7 +1364,11 @@ test.describe('beside the words', () => {
     await expect(page.getByRole('link', { name: 'CET-6' })).toBeVisible()
     await expect(current(page)).toBeVisible()
 
-    expect(await readWordState()).toEqual(before)
+    const after = await readWordState()
+    expect(after.others).toEqual(before.others)
+    // Leaving the practice saves the time on the word that was begun. The time with the sentences is not a part of it.
+    expect(after.time).toBeGreaterThanOrEqual(before.time)
+    expect(after.time).toBeLessThanOrEqual(before.time + typingTime)
     await page.goto('/')
     await expect(page.getByRole('link', { name: 'CET-4' })).toBeVisible()
     await expect(page.getByText('按任意键继续')).toBeVisible()
@@ -1391,10 +1404,10 @@ test.describe('beside the words', () => {
     expect(await readSentence(page)).toBe(SENTENCES[80])
   })
 
-  test('a dictionary without sentences says so', async ({ page }) => {
+  test('a dictionary of another language says that only English sentences can be typed', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('currentDict', '"japanese001"'))
     await page.goto('/sentences')
-    await expect(page.getByText('这本词典还没有例句')).toBeVisible()
+    await expect(page.getByText('打句子现在只支持英语')).toBeVisible()
     await page.getByRole('button', { name: '打 CET-4 的例句' }).click()
     await expect.poll(() => readSentence(page)).toBe(FIRST)
   })

@@ -15,14 +15,16 @@ import Tooltip from '@/components/Tooltip'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { FOCUS_RING, ICON_BUTTON } from '@/components/ui/styles'
+import { useIsJustShown } from '@/hooks/useIsJustShown'
 import { getDictionaryName } from '@/i18n/dictionary'
 import { formatDuration, getChapterName, recordOpenInfoPanelAction } from '@/utils'
 import { isDialogOpen, isKeyTaken } from '@/utils/hotkeys'
 import { useSetAtom } from 'jotai'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 import IconDonationHouse from '~icons/my-icons/donation-house'
+import IconText from '~icons/tabler/article'
 import IconReview from '~icons/tabler/calendar-repeat'
 import IconDownload from '~icons/tabler/download'
 import IconX from '~icons/tabler/x'
@@ -51,7 +53,7 @@ function ignoreUntilKeyUp(code: string) {
 
 const ResultScreen = () => {
   const { t } = useTranslation()
-  const shownAtRef = useRef(Date.now())
+  const isJustShown = useIsJustShown(GRACE_TIME)
   const setDonationDialog = useSetAtom(donationDialogAtom)
   const {
     state,
@@ -74,6 +76,8 @@ const ResultScreen = () => {
     summary,
     canRepeat,
     canPracticeMissed,
+    chapterText,
+    typeChapterText,
     exportWords,
     repeat,
     dictate,
@@ -100,15 +104,26 @@ const ResultScreen = () => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      // A Chinese input method that is still on hides the letter.
-      const isR = event.key.toLowerCase() === 'r' || (event.key === 'Process' && event.code === 'KeyR')
+      // A Chinese input method that is still on hides the letter, and a Russian or Korean keyboard gives another one.
+      const hasLatinLetter = /^[a-z]$/i.test(event.key)
+      const isKey = (letter: string) => (hasLatinLetter ? event.key.toUpperCase() === letter : event.code === `Key${letter}`)
+      const isR = isKey('R')
       if (isR && canPracticeMissed && !isDialogOpen()) {
         event.preventDefault()
         event.stopImmediatePropagation()
         // The end of a word that was typed on is not a choice.
-        if (Date.now() - shownAtRef.current < GRACE_TIME) return
+        if (isJustShown()) return
         ignoreUntilKeyUp(event.code)
         practiceMissed()
+        return
+      }
+      const isT = isKey('T')
+      if (isT && chapterText && !isDialogOpen()) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (isJustShown()) return
+        ignoreUntilKeyUp(event.code)
+        typeChapterText()
         return
       }
       if (event.key !== ' ' && event.code !== 'Space') return
@@ -118,14 +133,14 @@ const ResultScreen = () => {
       event.preventDefault()
       event.stopImmediatePropagation()
       // A Space meant for the last word must not throw the results away.
-      if (Date.now() - shownAtRef.current < GRACE_TIME) return
+      if (isJustShown()) return
       beginIgnoringRepeatSpace()
       void repeat()
     }
 
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [canPracticeMissed, practiceMissed, repeat])
+  }, [canPracticeMissed, isJustShown, practiceMissed, repeat, chapterText, typeChapterText])
 
   useHotkeys(
     'shift+enter',
@@ -219,6 +234,23 @@ const ResultScreen = () => {
                   <IconReview className="h-5 w-5 shrink-0 text-brand" />
                   {chapterReview.text}
                 </p>
+              )}
+              {chapterText && (
+                <div className="flex shrink-0 items-center gap-3 border-t border-indigo-200 py-2 pr-2.5 pl-5 text-[15px] text-secondary-foreground dark:border-indigo-400/20">
+                  <p className="flex min-w-0 flex-1 items-center gap-2">
+                    <IconText className="h-5 w-5 shrink-0 text-brand" />
+                    <span className="truncate">
+                      {t(chapterText.total ? 'chapterText.offerForSeveral' : 'chapterText.offer', {
+                        name: chapterText.titleZh,
+                        total: chapterText.total ?? chapterText.words.length,
+                      })}
+                    </span>
+                  </p>
+                  <Button variant="outline" className="gap-2" type="button" onClick={typeChapterText}>
+                    {t('chapterText.start')}
+                    <Kbd>T</Kbd>
+                  </Button>
+                </div>
               )}
               <div className="flex min-h-12 shrink-0 items-center gap-3 bg-indigo-200 py-2 pr-2.5 pl-5 text-[15px] font-medium text-foreground dark:bg-indigo-500/30">
                 <p className="flex min-w-0 flex-1 items-center gap-2">

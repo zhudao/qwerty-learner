@@ -22,6 +22,7 @@
     "comma": "，"
   },
   "donate": {
+    "changelog": "看看这些年做了什么",
     "reasons": {
       "lead": "Qwerty 开源、非盈利。",
       "receipt": {
@@ -169,6 +170,7 @@
     "redBookTitle": "小红书社群",
     "links": {
       "about": "关于 Qwerty Learner",
+      "changelog": "更新日志",
       "redBook": "小红书",
       "community": "微信群",
       "vsc": "VS Code 插件",
@@ -505,6 +507,8 @@
     "exporting": "导出中…",
     "export": "导出",
     "loadFailed": "数据加载失败",
+    "removedWord": "词典里已经没有这个词",
+    "unavailable": "无法读取错题本",
     "averageTime": "平均用时",
     "practiceCount": "练习次数",
     "sort": {
@@ -574,8 +578,8 @@
     "progress": "已练习 {{done}} / {{total}} 章",
     "search": {
       "label": "搜索词典",
-      "placeholder": "搜索词典，例如 雅思、红宝书、人教版三年级",
-      "shortPlaceholder": "搜索词典，例如 雅思、红宝书",
+      "placeholder": "搜索词典，例如 雅思、红宝书、德语",
+      "shortPlaceholder": "搜索词典，例如 雅思、德语",
       "clear": "Esc 清空",
       "count_one": "{{count}} 本词典",
       "count_other": "{{count}} 本词典",
@@ -602,8 +606,12 @@
       "continue": "继续",
       "continueName": "继续 {{name}}"
     },
+    "languages": "语言",
+    "moreLanguages": "更多",
+    "fewerLanguages": "收起",
     "tabs": "在学什么",
     "shelves": "分类",
+    "newDictionaries": "最近新增 {{count}} 本词典",
     "disclaimerTitle": "词典来源与版权说明",
     "wordSeparator": "、",
     "nameWithNote": "{{name}}（{{note}}）",
@@ -621,13 +629,19 @@
     "en": "英语",
     "ja": "日语",
     "de": "德语",
+    "fr": "法语",
+    "es": "西班牙语",
+    "ru": "俄语",
+    "it": "意大利语",
+    "pt": "葡萄牙语",
     "kk": "哈萨克语",
+    "ko": "韩语",
     "id": "印尼语",
     "code": "Code"
   },
   "header": {
-    "switchDictionary": "词典切换",
-    "switchChapter": "章节切换",
+    "switchDictionary": "换词典",
+    "switchChapter": "换章节",
     "reviewMode": "错题复习",
     "openErrorBook": "查看错题本",
     "statistics": "查看数据统计",
@@ -649,7 +663,8 @@
     "closeWordList": "关闭单词列表",
     "finger": {
       "picture": "键盘上每个键该用哪根手指"
-    }
+    },
+    "loopName": "循环"
   },
   "pronunciation": {
     "closed": "发音关闭",
@@ -667,11 +682,18 @@
     "us": "美音",
     "uk": "英音",
     "de": "德语",
+    "fr": "法语",
+    "es": "西班牙语",
+    "ru": "俄语",
+    "it": "意大利语",
+    "pt": "葡萄牙语",
+    "pt-br": "葡萄牙语（巴西）",
     "romaji": "罗马音",
     "hapin": "哈拼",
     "zh": "普通话",
     "ja": "日语",
     "kk": "哈萨克语",
+    "ko": "韩语",
     "id": "印尼语"
   },
   "result": {
@@ -686,7 +708,7 @@
     "others": "练习其他章节",
     "reviewMore": "再复习 {{total}} 词",
     "label": "练习结果",
-    "otherDictionary": "选择其他词典",
+    "otherDictionary": "换词典",
     "space": "空格",
     "closeHint": "关闭，回到本章开头",
     "exitReview": "退出错题复习",
@@ -935,6 +957,9 @@
     "randomHide": "随机隐藏",
     "toggle": "默写模式",
     "mode": "隐藏方式",
+    "letterCount": "显示字母个数",
+    "letterCountTip": "关掉后只留一条横线",
+    "letterCountTipInPart": "选「全部隐藏」时才能关掉",
     "autoPlay": "默写时自动朗读",
     "autoPlayTip": "关掉后，按 {{key}} 才朗读",
     "autoPlayTipWithoutHotkey": "关掉后，点喇叭才朗读"
@@ -978,6 +1003,14 @@
     "place": "设置和练习位置没有保存，关掉页面后会丢失",
     "detail": "请检查浏览器的存储权限和磁盘空间。"
   },
+  "fingerKeyboard": {
+    "whileTyping": "练习时提示下一个键",
+    "title": "键盘提示",
+    "thumb": "拇指",
+    "withShift": "{{finger}}，{{other}}按住 Shift",
+    "dictation": "默写时不提示",
+    "listening": "听写时不提示"
+  },
   "practice": {
     "readTranslation": "朗读释义",
     "showWord": "按住 {{key}} 显示完整单词",
@@ -989,7 +1022,12 @@
     "wrongRepeatedly": "一直输不对？请检查拼写和输入法，或关闭占用键盘的浏览器插件。",
     "loadFailed": "词典加载失败",
     "loadFailedDetail": "请检查网络，然后重试。",
-    "imeTip": "请关闭输入法。这次输入已忽略，不计错。"
+    "imeTip": "请关闭输入法。这次输入已忽略，不计错。",
+    "hideKeyboard": "收起键盘",
+    "showKeyboard": "看键盘",
+    "accentNote": "注意 {{letters}}",
+    "letterTip": "{{letter}} 可以打 {{keys}}",
+    "keyboardTip": "不用切换输入法，照着亮起的键打"
   },
   "hotkeys": {
     "title": "练习页快捷键",
@@ -1049,8 +1087,14 @@
       "ja": "日语",
       "zh": "中文",
       "de": "德语",
+      "fr": "法语",
+      "es": "西班牙语",
+      "ru": "俄语",
+      "it": "意大利语",
+      "pt": "葡萄牙语",
       "kk": "哈萨克语",
       "hapin": "哈萨克语（哈拼）",
+      "ko": "韩语",
       "id": "印尼语"
     },
     "pagination": "分页",
@@ -1081,6 +1125,10 @@
     "tipUse": "用法",
     "tatoeba": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR）",
     "tatoebaEdited": "来自 Tatoeba：英文 {{author}}，中文 {{zhAuthor}}（CC BY 2.0 FR，有修改）",
+    "krdictName": "《韩国语基础词典》",
+    "krdictNameEdited": "《韩国语基础词典》，有改动",
+    "krdict": "例句来自韩国国立国语院《韩国语基础词典》（CC BY-SA 2.0 KR），中文由 AI 翻译",
+    "krdictEdited": "例句来自韩国国立国语院《韩国语基础词典》（CC BY-SA 2.0 KR，有改动），中文由 AI 翻译",
     "read": "朗读例句",
     "readFailed": "现在读不了例句。请检查网络，或在系统设置里添加英语语音。"
   },
@@ -1135,7 +1183,8 @@
     "errorBook": "错题本",
     "wordBook": "生词本",
     "statistics": "统计",
-    "wordList": "词表",
+    "wordList": "单词列表",
+    "gallery": "词库",
     "yearReview": "年度回顾",
     "dailyWords": "每日五词",
     "memorize": "记单词"
@@ -1148,11 +1197,12 @@
       "articles": "文章"
     },
     "group": "第 {{number}} 组",
-    "switchGroup": "切换组",
+    "switchGroup": "换组",
     "typed": "打过了",
     "empty": "这本词典还没有例句",
+    "notEnglish": "打句子现在只支持英语",
     "emptyDetail": "请换一本词典，或练习 CET-4 的例句。大多数英语词典都有例句。",
-    "chooseDictionary": "换一本词典",
+    "chooseDictionary": "换词典",
     "openDefault": "打 CET-4 的例句",
     "loadFailed": "句子加载失败",
     "parts": {
@@ -1235,7 +1285,7 @@
       "tomorrow": "明天将先复习 {{total}} 句，只显示中文。",
       "more": "再来一组",
       "restart": "从第 1 组再打",
-      "others": "换一本词典",
+      "others": "换词典",
       "retry": "再打出错的 {{total}} 句",
       "finishedDictionary": "这本词典的例句已全部练习。",
       "earlier": "这是最后一组。接下来练习前面未打过的例句。"
@@ -1291,6 +1341,18 @@
     "loading": "单词还在加载",
     "playWord": "播放第 {{number}} 个词的发音",
     "showWord": "显示第 {{number}} 个单词"
+  },
+  "chapterText": {
+    "name": "本章短文",
+    "nameInStats": "{{dict}} {{chapter}}的短文",
+    "offer": "短文《{{name}}》，用到这章的 {{total}} 个词",
+    "offerForSeveral": "短文《{{name}}》，用到最近学的 {{total}} 个词",
+    "start": "打短文",
+    "byAI": "AI 写的短文",
+    "source": "短文和中文翻译由 AI 生成",
+    "leave": "去下一章",
+    "finished": "短文打完了",
+    "againCloze": "挖掉这章的词再打一遍"
   },
   "article": {
     "tabTitle": "英语文章打字练习：中英对照",
@@ -1547,6 +1609,7 @@
     "toGallery": "去词库页",
     "savedAtOnce": "改动会自动保存",
     "saveFailed": "没能保存，请再试一次。",
+    "wordNotSaved": "「{{word}}」没能保存，请再加一次。",
     "lastWord": "这是最后一个词。不想要这本词库的话，请用「删除词库」。",
     "removed": "已删除 {{word}}",
     "remove": "删除 {{word}}",
@@ -1571,9 +1634,9 @@
     "tooltipOn": "自动复习已打开：每章后面接着复习几个以前打过的词",
     "tooltipOff": "打开自动复习：每章后面接着复习几个以前打过的词",
     "note": "{{name}}的新词打完了，接着复习 {{total}} 个词，看中文打出来。",
-    "noteMissed": "{{name}}的新词打完了，把打错的 {{total}} 个再打一遍，看中文打出来。",
+    "noteMissed": "{{name}}的新词打完了，把没记牢的 {{total}} 个再打一遍，看中文打出来。",
     "noteOnPhone": "新词打完了，接着复习 {{total}} 个词，看中文打出来",
-    "noteMissedOnPhone": "新词打完了，把打错的 {{total}} 个再打一遍，看中文打出来",
+    "noteMissedOnPhone": "新词打完了，把没记牢的 {{total}} 个再打一遍，看中文打出来",
     "peek": "想不起来就按住 {{key}} 看答案",
     "peekWithoutHotkey": "想不起来就把鼠标移到单词上看答案",
     "result": "复习 {{total}} 个，想起 {{recalled}} 个，没想起来的明天再来",
@@ -1587,7 +1650,9 @@
     "turnOn": "打开",
     "turnedOn": "「自动复习」已打开，从下一章开始。在顶上随时可以关掉。",
     "turnedOnPhone": "「自动复习」已打开，从下一章开始。菜单里随时可以关掉。",
-    "noThanks": "不用了"
+    "noThanks": "不用了",
+    "switchedOn": "自动复习已打开，每章后面接着复习几个词",
+    "switchedOff": "自动复习已关"
   },
   "missedPractice": {
     "title": "再练一遍",
@@ -1655,9 +1720,9 @@
       "again": "再练",
       "review": "复习"
     },
-    "otherDictionary": "换一本词典",
+    "otherDictionary": "换词典",
     "review": "今日复习",
-    "dictionaries": "词典",
+    "dictionaries": "词库",
     "allSettings": "全部设置",
     "muteTip": "听不到声音时，先看看手机的静音开关",
     "turn": "把手机竖过来接着打",
@@ -1795,7 +1860,8 @@
       "source": "新词来自「{{name}}」",
       "behind": "到期的词比较多，先把它们复习好，今天不加新词。",
       "go": "开始",
-      "change": "换词典"
+      "change": "换词典",
+      "met": "练过的词 {{total}} 个"
     },
     "kind": {
       "fresh": "新词",
@@ -1826,7 +1892,7 @@
       "title": "今天的 {{total}} 个词记完了",
       "titleNone": "今天没有要记的词",
       "detail": "{{recalled}} 个一次就想起来",
-      "detailNew": "新词 {{total}} 个",
+      "detailNew": "第一次记的 {{total}} 个",
       "streak": "连续 {{total}} 天",
       "tomorrow": "明天有 {{total}} 个词要复习。",
       "tomorrowNone": "明天没有到期的词。",
@@ -1864,15 +1930,16 @@
       "soundDetail": "先读单词，翻开答案后再读例句。和练习页是同一个设置。"
     },
     "pace": {
-      "learned": "「{{name}}」已学 {{learned}} / {{total}} 个词",
+      "learned": "「{{name}}」共 {{total}} 个词，用卡片或默写记过 {{learned}}\u00a0个",
       "measured": "照现在的速度，大约还要 {{time}}",
-      "planned": "每天 {{count}} 个新词，大约要 {{time}}",
-      "finished": "全部学过了",
+      "planned": "每天 {{count}} 个，大约要 {{time}}",
+      "finished": "全部记过了",
       "days_one": "{{count}} 天",
       "days_other": "{{count}} 天",
       "months_one": "{{count}} 个月",
       "months_other": "{{count}} 个月",
-      "learnedOnly": "已学 {{learned}} / {{total}} 个词"
+      "learnedOnly": "共 {{total}} 个词，用卡片或默写记过 {{learned}}\u00a0个",
+      "known": "熟词 {{total}} 个"
     },
     "list": {
       "title": "背过的词",

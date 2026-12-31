@@ -5,9 +5,9 @@ import TroubleWordCard from './TroubleWordCard'
 import ShareResultButton from '@/components/ShareCard/ShareResultButton'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import { useIsJustShown } from '@/hooks/useIsJustShown'
 import BackupReminder from '@/pages/Typing/components/ResultScreen/BackupReminder'
 import { isDialogOpen, isKeyForControl, leaveControl } from '@/utils/hotkeys'
-import { useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 
@@ -17,8 +17,8 @@ const MIN_TIME_TO_GO_ON = 500
 export default function ArticleResults(props: ArticleResultsProps) {
   const { library } = props.article
   const { t } = useTranslation()
-  const { title, place, facts, troubleWords, main, others, shareSource } = useArticleResults(props)
-  const [shownAt] = useState(() => performance.now())
+  const { title, place, facts, troubleWords, findMeaning, main, others, shareSource } = useArticleResults(props)
+  const isJustShown = useIsJustShown(MIN_TIME_TO_GO_ON)
 
   useHotkeys(
     'enter',
@@ -26,7 +26,7 @@ export default function ArticleResults(props: ArticleResultsProps) {
       if (isKeyForControl(event)) return
       event.preventDefault()
       // Still held down from the last sentence.
-      if (event.repeat || !main.isReady || performance.now() - shownAt < MIN_TIME_TO_GO_ON) return
+      if (event.repeat || !main.isReady || isJustShown()) return
       leaveControl()
       main.onClick()
     },
@@ -55,7 +55,7 @@ export default function ArticleResults(props: ArticleResultsProps) {
             <h3 className="mt-7 mb-2.5 text-[15px] font-semibold text-foreground">{t('sentence.result.trouble')}</h3>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-2.5">
               {troubleWords.slice(0, MAX_TROUBLE_WORDS).map((word) => (
-                <TroubleWordCard key={word.word} {...word} />
+                <TroubleWordCard key={word.word} {...word} known={findMeaning(word.word)} />
               ))}
             </ul>
           </>

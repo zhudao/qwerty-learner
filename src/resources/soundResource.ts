@@ -73,6 +73,42 @@ export const LANG_PRON_MAP: LanguagePronunciationMap = {
       },
     ],
   },
+  fr: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '法语',
+        pron: 'fr',
+      },
+    ],
+  },
+  es: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '西班牙语',
+        pron: 'es',
+      },
+    ],
+  },
+  it: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '意大利语',
+        pron: 'it',
+      },
+    ],
+  },
+  pt: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '葡萄牙语',
+        pron: 'pt',
+      },
+    ],
+  },
   romaji: {
     defaultPronIndex: 0,
     pronunciation: [
@@ -115,6 +151,24 @@ export const LANG_PRON_MAP: LanguagePronunciationMap = {
       {
         name: '哈萨克语',
         pron: 'kk',
+      },
+    ],
+  },
+  ko: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '韩语',
+        pron: 'ko',
+      },
+    ],
+  },
+  ru: {
+    defaultPronIndex: 0,
+    pronunciation: [
+      {
+        name: '俄语',
+        pron: 'ru',
       },
     ],
   },

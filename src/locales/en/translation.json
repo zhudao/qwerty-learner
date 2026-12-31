@@ -22,6 +22,7 @@
     "comma": ", "
   },
   "donate": {
+    "changelog": "See what has changed over the years",
     "reasons": {
       "lead": "Qwerty is open source and non-profit.",
       "receipt": {
@@ -169,6 +170,7 @@
     "redBookTitle": "Xiaohongshu community",
     "links": {
       "about": "About Qwerty Learner",
+      "changelog": "Changelog",
       "redBook": "Xiaohongshu",
       "community": "WeChat group",
       "vsc": "VS Code extension",
@@ -505,6 +507,8 @@
     "exporting": "Exporting...",
     "export": "Export",
     "loadFailed": "Failed to load data",
+    "removedWord": "No longer in the dictionary",
+    "unavailable": "Your mistakes could not be loaded",
     "averageTime": "Avg. time",
     "practiceCount": "Practiced",
     "sort": {
@@ -602,8 +606,12 @@
       "continue": "Continue",
       "continueName": "Continue {{name}}"
     },
+    "languages": "Language",
+    "moreLanguages": "More",
+    "fewerLanguages": "Less",
     "tabs": "What you learn",
     "shelves": "Category",
+    "newDictionaries": "{{count}} dictionaries added recently",
     "disclaimerTitle": "Sources and copyright of the dictionaries",
     "wordSeparator": ", ",
     "nameWithNote": "{{name}} ({{note}})",
@@ -621,13 +629,19 @@
     "en": "English",
     "ja": "Japanese",
     "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "ru": "Russian",
+    "it": "Italian",
+    "pt": "Portuguese",
     "kk": "Kazakh",
+    "ko": "Korean",
     "id": "Indonesian",
     "code": "Code"
   },
   "header": {
-    "switchDictionary": "Switch dictionary",
-    "switchChapter": "Switch chapter",
+    "switchDictionary": "Change dictionary",
+    "switchChapter": "Change chapter",
     "reviewMode": "Mistake review",
     "openErrorBook": "Open mistake book",
     "statistics": "View statistics",
@@ -649,7 +663,8 @@
     "closeWordList": "Close the word list",
     "finger": {
       "picture": "Which finger presses each key"
-    }
+    },
+    "loopName": "Repeat"
   },
   "pronunciation": {
     "closed": "Sound off",
@@ -667,11 +682,18 @@
     "us": "American",
     "uk": "British",
     "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "ru": "Russian",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "pt-br": "Portuguese (Brazil)",
     "romaji": "Romaji",
     "hapin": "Hapin",
     "zh": "Mandarin",
     "ja": "Japanese",
     "kk": "Kazakh",
+    "ko": "Korean",
     "id": "Indonesian"
   },
   "result": {
@@ -686,7 +708,7 @@
     "others": "Practice other chapters",
     "reviewMore": "Review {{total}} more",
     "label": "Results",
-    "otherDictionary": "Choose another dictionary",
+    "otherDictionary": "Change dictionary",
     "space": "Space",
     "closeHint": "Close and start this chapter again",
     "exitReview": "Exit the review",
@@ -935,6 +957,9 @@
     "randomHide": "Hide at random",
     "toggle": "Dictation mode",
     "mode": "Mode",
+    "letterCount": "Show number of letters",
+    "letterCountTip": "When off, there is only one line",
+    "letterCountTipInPart": "Can be turned off when all letters are hidden",
     "autoPlay": "Read words aloud in dictation",
     "autoPlayTip": "When off, press {{key}} to hear a word",
     "autoPlayTipWithoutHotkey": "When off, click the speaker to hear a word"
@@ -978,6 +1003,14 @@
     "place": "Your settings and place are not saved, and are lost when you close the page",
     "detail": "Check that the browser lets this site store data, and that the disk has free space."
   },
+  "fingerKeyboard": {
+    "whileTyping": "Show the next key while typing",
+    "title": "Key and finger hints",
+    "thumb": "Thumb",
+    "withShift": "{{finger}}, Shift with {{other}}",
+    "dictation": "No hints in dictation",
+    "listening": "No hints while listening"
+  },
   "practice": {
     "readTranslation": "Read translation aloud",
     "showWord": "Hold {{key}} to show the whole word",
@@ -989,7 +1022,12 @@
     "wrongRepeatedly": "Still not right? Check the spelling and your input method, or turn off extensions that take the keyboard.",
     "loadFailed": "The dictionary could not be loaded",
     "loadFailedDetail": "Check your connection, then try again.",
-    "imeTip": "Turn off your input method (IME). That input was ignored and does not count as a mistake."
+    "imeTip": "Turn off your input method (IME). That input was ignored and does not count as a mistake.",
+    "hideKeyboard": "Hide keyboard",
+    "showKeyboard": "Show keyboard",
+    "accentNote": "Mind the {{letters}}",
+    "letterTip": "For {{letter}}, type {{keys}}",
+    "keyboardTip": "No other keyboard needed: type the lit key"
   },
   "hotkeys": {
     "title": "Practice page shortcuts",
@@ -1049,8 +1087,14 @@
       "ja": "Japanese",
       "zh": "Chinese",
       "de": "German",
+      "fr": "French",
+      "es": "Spanish",
+      "ru": "Russian",
+      "it": "Italian",
+      "pt": "Portuguese",
       "kk": "Kazakh",
       "hapin": "Kazakh (Hapin)",
+      "ko": "Korean",
       "id": "Indonesian"
     },
     "pagination": "Pages",
@@ -1081,6 +1125,10 @@
     "tipUse": "Usage",
     "tatoeba": "From Tatoeba: English by {{author}}, Chinese by {{zhAuthor}} (CC BY 2.0 FR)",
     "tatoebaEdited": "From Tatoeba: English by {{author}}, Chinese by {{zhAuthor}} (CC BY 2.0 FR, modified)",
+    "krdictName": "Basic Korean Dictionary",
+    "krdictNameEdited": "Basic Korean Dictionary, modified",
+    "krdict": "From the Basic Korean Dictionary of the National Institute of Korean Language (CC BY-SA 2.0 KR). The Chinese is translated by AI",
+    "krdictEdited": "From the Basic Korean Dictionary of the National Institute of Korean Language (CC BY-SA 2.0 KR, modified). The Chinese is translated by AI",
     "read": "Read the example aloud",
     "readFailed": "The example cannot be read aloud right now. Check the network, or add an English voice in the system settings."
   },
@@ -1136,6 +1184,7 @@
     "wordBook": "Saved",
     "statistics": "Stats",
     "wordList": "List",
+    "gallery": "Library",
     "yearReview": "Year",
     "dailyWords": "Daily 5",
     "memorize": "Cards"
@@ -1148,11 +1197,12 @@
       "articles": "Text"
     },
     "group": "Group {{number}}",
-    "switchGroup": "Switch group",
+    "switchGroup": "Change group",
     "typed": "Typed before",
     "empty": "No example sentences in this dictionary yet",
+    "notEnglish": "Typing sentences is for English only for now",
     "emptyDetail": "Choose another dictionary, or type the sentences of CET-4. Most English dictionaries have sentences.",
-    "chooseDictionary": "Choose a dictionary",
+    "chooseDictionary": "Change dictionary",
     "openDefault": "Type the CET-4 sentences",
     "loadFailed": "Couldn't load the sentences",
     "parts": {
@@ -1235,7 +1285,7 @@
       "tomorrow": "Tomorrow starts with a review of {{total}} sentences, from the translation only.",
       "more": "Next group",
       "restart": "Start again at group 1",
-      "others": "Choose a dictionary",
+      "others": "Change dictionary",
       "retry": "Retype {{total}} with mistakes",
       "finishedDictionary": "You have typed all sentences of this dictionary.",
       "earlier": "This is the last group. Next are the earlier sentences that you have not typed yet."
@@ -1291,6 +1341,18 @@
     "loading": "The words are still loading",
     "playWord": "Play the sound of word {{number}}",
     "showWord": "Show word {{number}}"
+  },
+  "chapterText": {
+    "name": "Chapter story",
+    "nameInStats": "{{dict}}, story of {{chapter}}",
+    "offer": "“{{name}}”, a story with {{total}} words of this chapter",
+    "offerForSeveral": "“{{name}}”, a story with {{total}} words of the last chapters",
+    "start": "Type it",
+    "byAI": "written by AI",
+    "source": "The story and its translation were written by AI",
+    "leave": "Next chapter",
+    "finished": "Story finished",
+    "againCloze": "Again, with the chapter words blank"
   },
   "article": {
     "tabTitle": "Articles to type, in English and Chinese",
@@ -1547,6 +1609,7 @@
     "toGallery": "Go to dictionaries",
     "savedAtOnce": "Changes are saved automatically",
     "saveFailed": "Could not save. Please try again.",
+    "wordNotSaved": "“{{word}}” could not be saved. Please add it again.",
     "lastWord": "This is the last word. To get rid of the dictionary, delete the dictionary.",
     "removed": "Removed {{word}}",
     "remove": "Remove {{word}}",
@@ -1571,9 +1634,9 @@
     "tooltipOn": "Auto review is on: each chapter goes on with a few words from earlier",
     "tooltipOff": "Turn on auto review: each chapter goes on with a few words from earlier",
     "note": "{{name}} is done. Next, {{total}} words to review: type them from their meaning.",
-    "noteMissed": "{{name}} is done. Next, the {{total}} you missed: type them from their meaning.",
+    "noteMissed": "{{name}} is done. Next, the {{total}} you are not sure of: type them from their meaning.",
     "noteOnPhone": "New words done. Next, {{total}} to review: type them from their meaning",
-    "noteMissedOnPhone": "New words done. Next, the {{total}} you missed: type them from their meaning",
+    "noteMissedOnPhone": "New words done. Next, the {{total}} you are not sure of: type them from their meaning",
     "peek": "Can't remember? Hold {{key}} to see the answer",
     "peekWithoutHotkey": "Can't remember? Point at the word to see the answer",
     "result": "Reviewed {{total}}, remembered {{recalled}}. The others come back tomorrow",
@@ -1587,7 +1650,9 @@
     "turnOn": "Turn on",
     "turnedOn": "Auto review is on from the next chapter. You can turn it off at the top.",
     "turnedOnPhone": "Auto review is on from the next chapter. The menu turns it off.",
-    "noThanks": "No, thanks"
+    "noThanks": "No, thanks",
+    "switchedOn": "Auto review is on. Each chapter ends with a few words to review",
+    "switchedOff": "Auto review is off"
   },
   "missedPractice": {
     "title": "Once more",
@@ -1655,7 +1720,7 @@
       "again": "Again",
       "review": "Review"
     },
-    "otherDictionary": "Choose another dictionary",
+    "otherDictionary": "Change dictionary",
     "review": "Review",
     "dictionaries": "Dictionaries",
     "allSettings": "All settings",
@@ -1795,7 +1860,8 @@
       "source": "New words from “{{name}}”",
       "behind": "Many words are due. Review them first; no new words today.",
       "go": "Start",
-      "change": "Change dictionary"
+      "change": "Change dictionary",
+      "met": "{{total}} practiced before"
     },
     "kind": {
       "fresh": "New",
@@ -1826,7 +1892,7 @@
       "title": "Done for today: {{total}} words",
       "titleNone": "No words for today",
       "detail": "{{recalled}} remembered at once",
-      "detailNew": "{{total}} new",
+      "detailNew": "{{total}} asked for the first time",
       "streak": "Days in a row: {{total}}",
       "tomorrow": "Words due tomorrow: {{total}}.",
       "tomorrowNone": "Nothing is due tomorrow.",
@@ -1864,7 +1930,7 @@
       "soundDetail": "First the word, and then the example with the answer. The practice has the same setting."
     },
     "pace": {
-      "learned": "{{learned}} / {{total}} words of {{name}} learned",
+      "learned": "{{learned}} / {{total}} words of {{name}} learned from cards or memory",
       "measured": "About {{time}} to go at this speed",
       "planned": "With {{count}} new words a day, it takes about {{time}}",
       "finished": "All of them are learned",
@@ -1872,7 +1938,8 @@
       "days_other": "{{count}} days",
       "months_one": "1 month",
       "months_other": "{{count}} months",
-      "learnedOnly": "{{learned}} / {{total}} words learned"
+      "learnedOnly": "{{learned}} / {{total}} words learned from cards or memory",
+      "known": "{{total}} marked as known"
     },
     "list": {
       "title": "Learned words",

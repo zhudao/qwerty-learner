@@ -123,7 +123,7 @@ docker compose up -d
 
 ### 词库 & 导入自定义词库
 
-内置 **650+ 本词典、65 万+ 词条**，从中小学课本、四六级、考研到雅思、托福、GRE，也有程序员常用词、编程语言 API 和日语、德语等其他语言，[完整范围见下方](#-词库概览与-api-词库)。搜「红宝书」「人教版三年级」这样的叫法也能找到。
+内置 **800+ 本词典、70 万+ 词条**，从中小学课本、四六级、考研到雅思、托福、GRE，也有程序员常用词、编程语言 API 和日语、德语、韩语、法语、西班牙语、俄语、意大利语、葡萄牙语、印尼语等其他语言，[完整范围见下方](#-词库概览与-api-词库)。搜「红宝书」「人教版三年级」这样的叫法也能找到。
 
 没有你要的词典，可以粘贴文字，或拖入 Excel、CSV、TXT、Markdown 文件，导入自己的词库，也非常欢迎社区贡献更多的词库。
 
@@ -239,6 +239,10 @@ yarn build         # 生产环境构建（输出至 build/）
 
 > 备注：此脚本依赖于 `homebrew`，请确保自己电脑上可以执行 `brew` 命令。
 
+## 📜 更新日志
+
+从 2021 年 1 月的第一个提交到今天，每一年更新了什么、是谁做的，都在[更新日志](https://qwerty.kaiyi.cool/changelog/)里。
+
 ## 🏆 荣誉
 
 - GitHub 打字练习类开源项目 Star 数第一（24,000+ Stars）
@@ -254,21 +258,23 @@ yarn build         # 生产环境构建（输出至 build/）
 
 ## 📕 词库概览与 API 词库
 
-目前内置 **650+ 本词典、65 万+ 词条**，完整列表可在网站「词库」页按分类浏览与搜索：
+目前内置 **800+ 本词典、70 万+ 词条**，完整列表可在网站「词库」页按分类浏览与搜索：
 
-| 分类              | 收录范围                                                                                                                |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **中小学**        | 人教版、外研版、译林版、沪教版、北师大版、冀教版、仁爱版、湘少版、闽教版等新旧课本成套词汇，中考 / 高考核心词与短语     |
-| **四六级 · 考研** | CET-4 / CET-6、考研大纲 / 红宝书 / 闪过、专四 / 专八、专升本 / 自考、PETS 及主流大学英语教材                            |
-| **雅思 · 托福**   | IELTS（真经、王陆听力语料库等）、TOEFL、GRE、GMAT、SAT / ACT、PTE、KET / PET / FCE、CEFR C1/C2、BEC / TOEIC、多邻国     |
-| **日常与专业**    | 常用高频词（COCA / Oxford / NGSL 等）、新概念英语（含青少版）、RAZ / EF 分级阅读、词根词缀、医学 / 航空 / IT 等专业词汇 |
-| **编程与 API**    | 程序员常用词、Linux 命令、OI / XCPC、JavaScript / Python / Java / Rust / C# / Go / SQL 常用 API 与关键字、AI 词汇       |
-| **其他语言**      | 日语（五十音、N1–N5、高频词，支持平文式与训令式罗马音）、德语、哈萨克语（[哈拼](https://ha-pin.js.org)）、印尼语        |
+| 分类              | 收录范围                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **中小学**        | 人教版、外研版、译林版、沪教版、北师大版、冀教版、仁爱版、湘少版、闽教版、北京版、教科版（广州）、五四学制等新旧课本成套词汇，中考 / 高考核心词与短语                                                                                                                                                                                                                                                                       |
+| **四六级 · 考研** | CET-4 / CET-6、考研大纲 / 红宝书 / 闪过、专四 / 专八、专升本 / 自考、PETS、写作和复试、教师资格证及主流大学英语教材                                                                                                                                                                                                                                                                                                         |
+| **雅思 · 托福**   | IELTS（真经、王陆听力语料库等）、TOEFL、GRE、GMAT、SAT / ACT、PTE、KET / PET / FCE、CEFR C1/C2、BEC / TOEIC、多邻国                                                                                                                                                                                                                                                                                                         |
+| **日常与专业**    | 常用高频词（COCA / Oxford / NGSL 等）、新概念英语（含青少版）、RAZ / EF 分级阅读、词根词缀、国际课程（数理化生、经济、商务、计算机、地理、AP 心理学）、做饭点餐、护肤网购、网络俚语、游戏英语、时政翻译、医学 / 护理 / 航空 / 航海 / 法律 / 外贸 / 会计 / 酒店 / 电气 / 施工 / IT 等专业词汇                                                                                                                                |
+| **编程与 API**    | 程序员常用词、Linux 命令、OI / XCPC、JavaScript / Python / Java / Rust / C# / Go / SQL 常用 API 与关键字、AI 词汇                                                                                                                                                                                                                                                                                                           |
+| **其他语言**      | 日语（五十音、N1–N5、高频词、标准日本语初级和中级、大家的日语初级、高考日语、数字和量词、汉字特殊读法、外来语、四字熟语、中日同形词、自他动词、在日生活、打工接客、动漫轻小说、新闻、日语留考，支持平文式与训令式罗马音）、德语、韩语、法语、西班牙语、俄语、葡萄牙语、意大利语（入门到 B2、驾照理论、动词变化、新闻、口语、办事、餐馆、看病、租房、旅行、乐谱、歌剧等）、印尼语、哈萨克语（[哈拼](https://ha-pin.js.org)） |
 
 特别感谢早期及持续参与词库与 API 词库建设的社区贡献者（完整贡献记录见仓库提交历史）：
 
 - 王陆雅思王听力语料库 [@Saigyouji_WKKun](https://github.com/ggehuliang)
 - 日语常见词、N1 ～ N5 [@xiaojia](https://github.com/wetery)
+- 标准日本语的单词和课序参考 [smartsl/biaori](https://github.com/smartsl/biaori)（MIT）；高考日语的单词来自教育部《普通高中日语课程标准（2017 年版）》和《义务教育日语课程标准（2022 年版）》的附录
+- 游戏英语（农场经营、方块建造）的单词由项目自己整理，不是任何游戏的官方词表；时政翻译词典的译名参照政府工作报告和外交新闻的官方英文版
 - 哈萨克语基础 3000 词(哈拼版) 来源于 [@Elgar](https://github.com/Elgar17) 由 [@Herbert He](https://github.com/HerbertHe) 通过 [哈拼](https://ha-pin.js.org) 技术支持
 - JavaScript API [@sdu-gyf](https://github.com/sdu-gyf)
 - Node.js API [@chrysalis1215](https://github.com/chrysalis1215)
@@ -342,6 +348,42 @@ yarn build         # 生产环境构建（输出至 build/）
 有出处的例句来自 [Tatoeba](https://tatoeba.org) 的贡献者，按 [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) 使用，其余由 AI 生成。每句的来源和改动见 [examples](./examples/README.md)。
 
 CEFR C1、C2 词汇选自 Octanove Learning Inc. 的 [Octanove Vocabulary Profile C1/C2 1.0](https://github.com/openlanguageprofiles/olp-en-cefrj)，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 使用：去掉了一部分词，改了几处拼写，释义和音标是另外配的。这两本词典也按同样的协议提供。
+
+「延世韩国语」六本词典的单词和词性来自 Open Yonsei Korean Vocabulary contributors 的 [Open Yonsei Korean Vocabulary dataset 0.1.0](https://github.com/Amulopapa67/open-yonsei-korean-vocabulary)，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 使用：去掉了单词里的标记，合并了同一册里重复的词，拆开了写在一起的词，改了一些错字和词性。原数据的词性参考过韩国国立国语院《韩国语基础词典》。中文释义是我们自己写的，没有照搬原数据的释义，写完后只和它比对过，用来找错误。这些词典与延世大学无关。这六本词典也按同样的协议提供。
+
+「TOPIK 初级」「TOPIK 中级」「TOPIK 高级」词典的单词，以及标了《韩国语基础词典》的韩语例句，来自韩国国立国语院的[《韩国语基础词典》](https://krdict.korean.go.kr)，按 [CC BY-SA 2.0 KR](https://creativecommons.org/licenses/by-sa/2.0/kr/) 使用，改动过的例句标了「有改动」。中文由 AI 翻译，标了出处的例句和它们的中文按同样的协议提供。「歌德 A1」「歌德 A2」「歌德 B1」和三本 TOPIK 词典与歌德学院、TOPIK 主办方无关。
+
+其余 11 本韩语词典（留学生活、点餐、购物、看病、追剧、论文、职场、惯用语、外来语、汉字词、不规则变化）的写法、分写、词性和汉字，按《韩国语基础词典》和韩国国立国语院的[《우리말샘》](https://opendict.korean.go.kr)核对，两部词典都按 [CC BY-SA 2.0 KR](https://creativecommons.org/licenses/by-sa/2.0/kr/) 使用，惯用语和俗语也选自《韩国语基础词典》。中文释义和例句由 AI 写成。
+
+「法语常用词」和「法语进阶词」的选词和顺序参考 Boris New 和 Christophe Pallier 的 [Lexique 3.83](http://www.lexique.org) 词频，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 使用；「西班牙语常用词」和「西班牙语进阶词」参考 [spanish_data](https://github.com/doozan/spanish_data) 的词频表，它由 [FrequencyWords](https://github.com/hermitdave/FrequencyWords) 整理而来，按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 使用。我们去掉了人名、字母和粗话，补了一些词，顺序围着短文调整过；中文释义和例句是另外写的。这六本词典也按同样的协议提供。
+
+「印尼语进阶词汇 A2、B1、B2」按印尼教育和文化部 2017 年第 27 号令里对外印尼语课程第二到第四级的话题选词。印尼没有公布过分级词表，这三本不是官方词表。
+
+意大利语、葡萄牙语、印尼语的词典（「印尼语高频词汇」除外）按日常场景和难度选词，不是官方考试词表，每个词都有例句。「意大利语驾照理论」的用词对照过公开的练习题。「意大利语歌剧唱词」的例句多取自已进入公版的歌剧剧本，并注明出处。「意大利语口语、习语和手势」里的粗话有标注。葡萄牙语按葡萄牙的写法和读音，巴西的不同说法写在释义里。
+
+葡萄牙语另有几点：
+
+- 「巴西日常」「巴西外贸和商务」「巴西电力和汽车厂」三本用巴西的写法、说法和口音，葡萄牙的不同说法写在释义里。
+- A2、B1、B2、C1 可以用来准备 CIPLE、DEPLE、DIPLE、DAPLE，但考试机构没有公布单词表，选词依据是难度、场景和词频。
+- 「澳门法律和行政」的中文用澳门法律和公报里的译法。澳门的公文至今用旧写法（acção、direcção），词典用新写法，不同的地方写在释义里。
+- 中国时政词的译法对照过葡语新闻稿和澳门的双语新闻。
+- 「不规则动词变位」里的时态：
+
+  | 释义里的名字 | 葡萄牙语                   | 什么时候用                                 |
+  | ------------ | -------------------------- | ------------------------------------------ |
+  | 现在时       | presente                   | 现在、经常、马上要做的事                   |
+  | 简单过去时   | pretérito perfeito simples | 已经做完的事                               |
+  | 过去未完成时 | pretérito imperfeito       | 过去的习惯、当时的情况，也用来客气地提要求 |
+  | 条件式       | condicional                | 「会……」，假设或客气                       |
+  | 虚拟式现在时 | presente do conjuntivo     | 希望、要求、怀疑，也用来请您做、叫人别做   |
+  | 虚拟式过去时 | imperfeito do conjuntivo   | 「要是……就」                               |
+  | 虚拟式将来时 | futuro do conjuntivo       | 「等……的时候」「如果将来……」               |
+
+  巴西人说「你」常用 você，动词用「他、她、您」那一种。
+
+部分德语单词的读音（`public/sounds/de`）是预先合成的：用 [Piper](https://github.com/OHF-Voice/piper1-gpl) 的 [Thorsten](https://github.com/thorstenMueller/Thorsten-Voice) 音色生成，录音由 Thorsten Müller 以 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。部分西班牙语、法语单词的读音（`public/sounds/es`、`public/sounds/fr`）也这样合成：西班牙语用 [davefx](https://github.com/OHF-Voice/voice-datasets) 音色（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)），法语用以 [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) 录音训练的音色（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。意大利语、葡萄牙语、印尼语里在线词典没有的单词（`public/sounds/it`、`public/sounds/pt`、`public/sounds/id`）用 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) 合成，模型按 [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE) 发布。部分俄语单词的读音（`public/sounds/ru`）用 Piper 的 [dmitri](https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/dmitri/medium) 和 [denis](https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/denis/medium) 音色合成（CC0）。巴西那三本词典的读音（`public/sounds/pt-br`）用 Piper 的 [cadu](https://github.com/OHF-Voice/voice-datasets) 音色合成，录音按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。
+
+俄语单词的重音按[维基词典](https://en.wiktionary.org)的俄语词条标注（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。
 
 「每日五词」的题目由 AI 编写、另由 AI 审过，单词的难度级别来自 CEFR-J Wordlist 1.5（东京外国语大学投野由纪夫研究室编制，可免费用于研究和商业用途，需注明出处），说明见 [src/resources/clueGuess](./src/resources/clueGuess/README.md)。
 

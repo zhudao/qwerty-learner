@@ -886,10 +886,10 @@ test('the keys sound after every return', async ({ page }) => {
 
 test('the keys still sound when the phone gets the page of a computer', async ({ page }) => {
   const sound = await useStoppableSound(page)
-  await openWords(page, ['cancel', 'remote'])
-  await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+  await openWords(page, ['responsibility', 'cancel'])
+  await expect.poll(() => readPhoneWord(page)).toBe('responsibility')
   await page.waitForLoadState('networkidle')
-  await touchKeys(page, 'ca')
+  await touchKeys(page, 're')
   await page.setViewportSize({ width: 1200, height: 800 })
   await expect(page.locator('html')).not.toHaveClass(/phone/)
   await expect(page.getByRole('button', { name: '开始', exact: true })).toBeVisible()
@@ -899,11 +899,18 @@ test('the keys still sound when the phone gets the page of a computer', async ({
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: '暂停', exact: true })).toBeVisible({ timeout: 2000 })
   }).toPass()
-  // That page only starts to load its sounds when it opens, so the first letter can be too early for them.
-  await page.keyboard.press('c')
-  await page.waitForTimeout(500)
+  // That page only starts to load its sounds when it opens, so the first letters can be too early for them.
+  const letters = 'responsibility'
+  let typed = 0
+  const heardOnPhone = await sound.countHeard()
+  const typeAndCount = async () => {
+    await page.keyboard.press(letters[typed++])
+    await page.waitForTimeout(200)
+    return sound.countHeard()
+  }
+  await expect.poll(typeAndCount, { intervals: [300] }).toBeGreaterThan(heardOnPhone)
   const before = await sound.countHeard()
-  await page.keyboard.type('an', { delay: 150 })
+  await page.keyboard.type(letters.slice(typed, typed + 2), { delay: 150 })
   await expect.poll(sound.countHeard).toBe(before + 2)
 })
 
@@ -939,7 +946,10 @@ test('the first sound that is tried in the settings can be heard, also when its 
 test('a tap in the place of the last one counts again as soon as another place was tapped', async ({ page }) => {
   await openWords(page, ['cancel', 'remote'])
   await openMenu(page)
-  const reached = await page.getByRole('button', { name: '全部设置' }).evaluate(async (button: HTMLElement) => {
+  const settings = page.getByRole('button', { name: '全部设置' })
+  // Until the sheet has come to rest, the button can still be below the screen, where nothing can be tapped.
+  await settings.click({ trial: true })
+  const reached = await settings.evaluate(async (button: HTMLElement) => {
     const { left, top, width, height } = button.getBoundingClientRect()
     const here = { bubbles: true, cancelable: true, clientX: left + width / 2, clientY: top + height / 2 }
     const places: string[] = []
@@ -1055,7 +1065,7 @@ test('the words of the chapter are in the menu, and stay a secret from memory', 
   await typePhoneWord(page, 'cancel')
   await page.getByRole('button', { name: '默写', exact: true }).click()
   await openMenu(page)
-  await page.getByRole('button', { name: '词表', exact: true }).click()
+  await page.getByRole('button', { name: '单词列表', exact: true }).click()
   const list = page.getByRole('dialog')
   await expect(list.getByRole('listitem')).toHaveCount(3)
   await expect(list.getByText('cancel', { exact: true })).toBeVisible()
@@ -1225,8 +1235,8 @@ test('an empty phone goes on where the computer has stopped, and does not show t
 
   await page.getByRole('button', { name: '返回练习' }).click()
   await expect(page.getByRole('button', { name: /第 82 章/ })).toBeVisible()
-  // A new visit. The fixture sets the chapter back.
-  await page.goto('/')
+  // A new visit. The fixture sets the chapter back. Firefox often never says that the page has loaded, see practice-list.spec.ts.
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect.poll(() => readPhoneWord(page)).toBe('cancel')
 })
 

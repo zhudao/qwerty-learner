@@ -1,5 +1,5 @@
 import { listDictionaries } from '../../scripts/dictionaries'
-import { PHONE_OPTIONS, emulatePhone, openMenu, readPhoneWord } from './phone-helpers'
+import { PHONE_OPTIONS, emulateFinger, emulatePhone, openMenu, readPhoneWord } from './phone-helpers'
 import { type Page, expect, readWord, test } from './setup'
 import type { Locator } from '@playwright/test'
 
@@ -215,38 +215,43 @@ test('a dictionary closes in a tab of its own too, where nothing is behind it', 
   await expect(tab.getByRole('searchbox')).toHaveValue('红宝书')
 })
 
-for (const rel of ['opener', 'noreferrer']) {
-  // An iPhone does not say where the new tab comes from.
-  test(`the invitation in a tab of its own leads to the introduction, again and again: ${rel}`, async ({ page }) => {
+test.describe('an amount in a tab of its own', () => {
+  // The way down to the amounts is long. Without a graphics card, WebKit paints a frame in a second or two, and does not get there in time.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  for (const rel of ['opener', 'noreferrer']) {
+    // An iPhone does not say where the new tab comes from.
+    test(`the invitation in a tab of its own leads to the introduction, again and again: ${rel}`, async ({ page }) => {
+      await page.goto('/about/')
+      await amounts(page)
+        .nth(1)
+        .evaluate((link: HTMLAnchorElement, rel) => (link.rel = rel), rel)
+      const tab = await openInNewTab(amounts(page).nth(1))
+      await expect(tab.getByRole('dialog').getByRole('radio', { name: '12 元', exact: true })).toBeChecked()
+      await tab.keyboard.press('Escape')
+      await expect(amounts(tab).nth(0)).toBeInViewport()
+      await amounts(tab).nth(0).click()
+      await expect(tab.getByRole('dialog').getByRole('radio', { name: '6 元', exact: true })).toBeChecked()
+      await tab.keyboard.press('Escape')
+      await expect(tab).toHaveURL(/\/about\/#support$/)
+      await expect(amounts(tab).nth(0)).toBeInViewport()
+    })
+  }
+
+  test('an invitation with nothing behind it closes, also where the browser says that a sheet was open', async ({ page }) => {
+    // This is how Safari comes back to the first page of a tab.
+    await page.context().addInitScript(() => {
+      if (window.location.search.includes('support')) window.history.replaceState({ hasOverlay: true }, '')
+    })
     await page.goto('/about/')
     await amounts(page)
       .nth(1)
-      .evaluate((link: HTMLAnchorElement, rel) => (link.rel = rel), rel)
+      .evaluate((link: HTMLAnchorElement) => (link.rel = 'noreferrer'))
     const tab = await openInNewTab(amounts(page).nth(1))
     await expect(tab.getByRole('dialog').getByRole('radio', { name: '12 元', exact: true })).toBeChecked()
     await tab.keyboard.press('Escape')
     await expect(amounts(tab).nth(0)).toBeInViewport()
-    await amounts(tab).nth(0).click()
-    await expect(tab.getByRole('dialog').getByRole('radio', { name: '6 元', exact: true })).toBeChecked()
-    await tab.keyboard.press('Escape')
-    await expect(tab).toHaveURL(/\/about\/#support$/)
-    await expect(amounts(tab).nth(0)).toBeInViewport()
   })
-}
-
-test('an invitation with nothing behind it closes, also where the browser says that a sheet was open', async ({ page }) => {
-  // This is how Safari comes back to the first page of a tab.
-  await page.context().addInitScript(() => {
-    if (window.location.search.includes('support')) window.history.replaceState({ hasOverlay: true }, '')
-  })
-  await page.goto('/about/')
-  await amounts(page)
-    .nth(1)
-    .evaluate((link: HTMLAnchorElement) => (link.rel = 'noreferrer'))
-  const tab = await openInNewTab(amounts(page).nth(1))
-  await expect(tab.getByRole('dialog').getByRole('radio', { name: '12 元', exact: true })).toBeChecked()
-  await tab.keyboard.press('Escape')
-  await expect(amounts(tab).nth(0)).toBeInViewport()
 })
 
 test('the introduction has all dictionaries of the site, in its numbers too', async ({ page }) => {
@@ -257,10 +262,39 @@ test('the introduction has all dictionaries of the site, in its numbers too', as
   await page.goto('/about/')
   const section = page.locator('#dictionaries')
   await expect(section.getByRole('heading', { level: 2 })).toHaveText(new RegExp(`^${total}\\s多本词典，总有你要的$`))
+  // Search engines and link previews show the same number.
+  for (const name of ['name="description"', 'property="og:description"'])
+    await expect(page.locator(`meta[${name}]`)).toHaveAttribute('content', new RegExp(`${total}\\s多本词典`))
   await expect(section).toContainText(new RegExp(`加起来\\s*${entries}\\s*万多个词条`))
   await expect
     .poll(async () => (await section.locator('ul.shelves b').allInnerTexts()).reduce((sum, text) => sum + Number.parseInt(text), 0))
     .toBe(lengths.length)
+})
+
+test('the lines of the dictionaries stay in their column, however many there are', async ({ page }) => {
+  await page.goto('/about/')
+  const groups = page.locator('#dictionaries ul.shelves > li')
+  await expect(groups.locator('svg path').first()).toHaveAttribute('d', /^M/)
+  for (const width of [1440, 1200, 1024, 820, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const sizes = await groups.evaluateAll((items) =>
+      items.map((item) => {
+        const lines = item.querySelector('svg')
+        return {
+          lines: lines ? Number.parseFloat(getComputedStyle(lines).width) : 0,
+          column: Number.parseFloat(getComputedStyle(item).width),
+        }
+      }),
+    )
+    expect(sizes).toHaveLength(6)
+    for (const { lines, column } of sizes) {
+      expect(lines, `at ${width}`).toBeGreaterThan(0)
+      expect(lines, `at ${width}`).toBeLessThanOrEqual(column + 0.5)
+    }
+    // The names stay on one line.
+    for (const name of await groups.locator('b + span').all())
+      expect(await name.evaluate((item) => item.getClientRects().length), `at ${width}`).toBe(1)
+  }
 })
 
 test('what is typed into the search before the script has loaded stays, and is found', async ({ page }) => {
@@ -553,7 +587,11 @@ test('a browser from before 2023 shows the introduction, also when the demo is f
   await page.keyboard.press('z')
   await expect(page.getByText('轮到你了')).toBeVisible()
   await page.waitForTimeout(700)
-  await page.keyboard.type('governanalyseremotediscouragekettle', { delay: 60 })
+  // On a slow machine, the demo has gone on to its second word before the visitor takes over.
+  const words = ['govern', 'analyse', 'remote', 'discourage', 'kettle']
+  const start = words.indexOf(((await demo(page).locator('p.font-mono').textContent()) ?? '').trim())
+  expect(start).toBeGreaterThanOrEqual(0)
+  await page.keyboard.type(words.slice(start).join(''), { delay: 60 })
   await expect(page.getByText(/^打完了，正确率/)).toBeVisible()
   await expect(heading(page)).toBeVisible()
 })
@@ -565,6 +603,8 @@ test('an address can ask for a language, until the visitor chooses one', async (
   await expect(heading(page)).toBeVisible()
 
   await page.goto('/about/?lang=en#questions')
+  // The page scrolls there once it is loaded, and the header gets narrower. A button that moves away under the mouse gets no click.
+  await expect.poll(async () => (await page.getByRole('banner').getByRole('navigation').boundingBox())?.width).toBe(840)
   await page.getByRole('banner').getByRole('button', { name: '中文' }).click()
   await expect(heading(page)).toBeAttached()
   await expect(page).toHaveURL(/\/about\/#questions$/)
@@ -603,6 +643,9 @@ test('each amount of the introduction opens the invitation with it, and closing 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] })
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium emulates a phone with a clipboard.')
+  // While another page loads, Chromium takes the finger back from the page that is still there. That would then be a narrow window
+  // of a computer, which goes to the introduction. A real phone keeps its finger.
+  test.beforeEach(({ page }) => emulateFinger(page))
 
   test('the button to pay is in view at once, with the amount that was chosen', async ({ page }) => {
     // An iPhone SE while Safari shows its bars.

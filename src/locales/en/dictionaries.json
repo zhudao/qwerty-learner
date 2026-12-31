@@ -7,6 +7,10 @@
     "上海版": "Shanghai",
     "专业英语": "Professional English",
     "基础": "Basic",
+    "标准日本语": "Standard Japanese (Biaori)",
+    "大家的日语": "Minna no Nihongo",
+    "高考日语": "Gaokao Japanese",
+    "留考": "EJU",
     "五十音": "Kana",
     "平假名": "Hiragana",
     "片假名": "Katakana",
@@ -23,6 +27,7 @@
     "考研": "Kaoyan",
     "自考英语二": "Self-study exam English II",
     "航空": "Aviation",
+    "教师资格证": "Teacher certificate",
     "西里尔字母": "Cyrillic script",
     "译林版": "Yilin",
     "课外词汇": "Extracurricular",
@@ -33,14 +38,27 @@
     "沪外教版": "Shanghai Foreign Language",
     "英语写作": "Writing",
     "CEFR": "CEFR",
+    "剑桥少儿": "Young Learners",
     "湘少版": "Xiangshao",
     "闽教版": "Minjiao",
     "人教精通版": "PEP Jingtong",
+    "北京版": "Beijing edition",
+    "教科版（广州）": "Guangzhou edition",
+    "陕旅版": "Shaanxi edition",
+    "川教版": "Sichuan edition",
+    "科普版": "Popular Science edition",
+    "湘鲁版": "Hunan–Shandong edition",
+    "鲁科版": "Shandong Science and Technology edition",
+    "重大版": "Chongqing University edition",
+    "辽师大版": "Liaoning Normal University edition",
+    "接力版": "Jieli edition",
+    "粤教沪外教版": "Guangdong–Shanghai edition",
     "AI": "AI",
     "云原生": "Cloud-native",
     "职场实战": "Workplace",
     "CLI": "CLI",
     "TypeScript": "TypeScript",
+    "动词变化": "Verb forms",
     "短语搭配": "Phrases & collocations",
     "口语": "Spoken English",
     "易混辨析": "Confusable words",
@@ -216,6 +234,14 @@
       "name": "Advanced English 2",
       "description": "Advanced English for English majors 2, 3rd edition"
     },
+    "advanced-english4-1": {
+      "name": "Advanced English 1 (4th ed.)",
+      "description": "Advanced English for English majors 1, 4th edition"
+    },
+    "advanced-english4-2": {
+      "name": "Advanced English 2 (4th ed.)",
+      "description": "Advanced English for English majors 2, 4th edition"
+    },
     "advanced-english3-1": {
       "name": "Advanced English 1",
       "description": "Advanced English for English majors 1, 3rd edition"
@@ -247,6 +273,22 @@
     "nsce2-4": {
       "name": "New Standard 4",
       "description": "New Standard College English, integrated course 4, 2nd edition"
+    },
+    "nsce3-1": {
+      "name": "New Standard 1 (3rd ed.)",
+      "description": "New Standard College English, integrated course 1, 3rd edition"
+    },
+    "nsce3-2": {
+      "name": "New Standard 2 (3rd ed.)",
+      "description": "New Standard College English, integrated course 2, 3rd edition"
+    },
+    "nsce3-3": {
+      "name": "New Standard 3 (3rd ed.)",
+      "description": "New Standard College English, integrated course 3, 3rd edition"
+    },
+    "nsce3-4": {
+      "name": "New Standard 4 (3rd ed.)",
+      "description": "New Standard College English, integrated course 4, 3rd edition"
     },
     "nsce2-3": {
       "name": "New Standard 3",
@@ -280,6 +322,22 @@
       "name": "New Horizon 4",
       "description": "New Horizon College English, reading and writing 4, 3rd edition"
     },
+    "nhce4-1": {
+      "name": "New Horizon 1 (4th ed.)",
+      "description": "New Horizon College English, reading and writing 1, 4th edition"
+    },
+    "nhce4-2": {
+      "name": "New Horizon 2 (4th ed.)",
+      "description": "New Horizon College English, reading and writing 2, 4th edition"
+    },
+    "nhce4-3": {
+      "name": "New Horizon 3 (4th ed.)",
+      "description": "New Horizon College English, reading and writing 3, 4th edition"
+    },
+    "nhce4-4": {
+      "name": "New Horizon 4 (4th ed.)",
+      "description": "New Horizon College English, reading and writing 4, 4th edition"
+    },
     "nhce3-3": {
       "name": "New Horizon 3",
       "description": "New Horizon College English, reading and writing 3, 3rd edition"
@@ -296,6 +354,10 @@
       "name": "PRETCO levels A and B",
       "description": "Practical English Test for vocational colleges"
     },
+    "english-teacher-certificate": {
+      "name": "English teacher certificate",
+      "description": "356 terms of phonetics, vocabulary, grammar, teaching methods, assessment, and lesson plans, for the teacher certificate in English"
+    },
     "neccs-c": {
       "name": "NECCS level C",
       "description": "Core words for the National English Competition for College Students, level C"
@@ -303,6 +365,14 @@
     "cet-phrases": {
       "name": "CET phrases",
       "description": "Common phrases and collocations in CET-4 and CET-6"
+    },
+    "cet-translation-china": {
+      "name": "CET translation: Chinese culture and society",
+      "description": "Festivals, food, arts, history, places and social development for the CET translation task, by topic"
+    },
+    "politics-news-translation": {
+      "name": "Chinese politics & news translation",
+      "description": "658 common terms from government work reports and diplomatic news, following official English versions, for CATTI, MTI, and postgraduate exams"
     },
     "cet6-sub": {
       "description": "Vocabulary by Subtraction: CET-6, a short list with the most common words first"
@@ -513,7 +583,7 @@
       "description": "Everyday English for study and work"
     },
     "pet-2024": {
-      "description": "Cambridge English, 2024"
+      "description": "B1 Preliminary words: the first 1871 by topic, then the rest of the official 2025 list"
     },
     "gmat": {
       "description": "GMAT vocabulary"
@@ -548,6 +618,10 @@
       "name": "Medical English",
       "description": "Diseases, anatomy, medicines and tests, in alphabetical order"
     },
+    "nursing-english": {
+      "name": "Nursing English",
+      "description": "453 words and phrases for nurses: vital signs, medication, wounds, emergencies, mothers and babies, handover, and talking to patients"
+    },
     "biomedical-terms": {
       "name": "Biomedical English",
       "description": "Biomedical English"
@@ -555,6 +629,10 @@
     "aviation": {
       "name": "Aviation English",
       "description": "Aviation, travel and airport words, covering security, service, customs and quarantine"
+    },
+    "maritime-english": {
+      "name": "Maritime English",
+      "description": "532 terms for seafarers: ships, charts, collision rules, manoeuvring, cargo, engines, safety, emergencies, and radio phrases"
     },
     "IELTS_tinglichangjing": {
       "name": "IELTS Listening scenarios",
@@ -808,7 +886,23 @@
       "description": "IELTS Listening in 18 days, day 18"
     },
     "ket": {
-      "description": "KET 2021 words"
+      "description": "A2 Key words: the first 1147 by topic, then the rest of the official 2025 list"
+    },
+    "yle-starters": {
+      "name": "Pre A1 Starters",
+      "description": "Cambridge Young Learners Starters word list, with the numbers 1 to 20"
+    },
+    "yle-movers": {
+      "name": "A1 Movers",
+      "description": "Words new in Cambridge Young Learners Movers, with 21 to 100 and fourth to twentieth"
+    },
+    "yle-flyers": {
+      "name": "A2 Flyers",
+      "description": "Words new in Cambridge Young Learners Flyers"
+    },
+    "dolch-sight-words": {
+      "name": "Dolch sight words",
+      "description": "The 220 sight words that children learn to read first, in 5 levels, and 95 common nouns"
     },
     "act-words": {
       "name": "ACT",
@@ -829,6 +923,14 @@
     "toefl-order": {
       "name": "TOEFL, A to Z",
       "description": "Common TOEFL words in alphabetical order"
+    },
+    "ielts-writing-topics": {
+      "name": "IELTS writing topics",
+      "description": "297 words and phrases for IELTS essays by topic, such as education, technology, the environment, and crime, plus arguments and charts"
+    },
+    "ielts-speaking-topics": {
+      "name": "IELTS speaking topics",
+      "description": "373 spoken phrases and idioms for IELTS speaking by topic, such as home, work, people, hobbies, and memories, plus ways to give opinions and gain time"
     },
     "toefl-writing": {
       "name": "TOEFL Writing words",
@@ -960,6 +1062,10 @@
       "name": "Gaokao past paper words",
       "description": "Core high-frequency words from past Gaokao papers"
     },
+    "zhongzhi-2020": {
+      "name": "Vocational high school words",
+      "description": "The word list of China's 2020 English standard for vocational high schools"
+    },
     "gaokao-yuedu-gaopin": {
       "name": "Gaokao Reading words",
       "description": "High-frequency words in Gaokao Reading"
@@ -967,6 +1073,14 @@
     "zhongkaohexin": {
       "name": "Zhongkao core words",
       "description": "Core words for China's senior high entrance exam (Zhongkao)"
+    },
+    "kebiao-2022-primary": {
+      "name": "Primary curriculum words (2022)",
+      "description": "The 505 primary school words of China's 2022 English curriculum, with numbers, months and days"
+    },
+    "kebiao-2022-junior": {
+      "name": "Junior high curriculum words (2022)",
+      "description": "The 1,600 junior high words of China's 2022 English curriculum, with numbers, months, countries and festivals"
     },
     "nce1": {
       "name": "New Concept English 1",
@@ -1400,6 +1514,22 @@
       "name": "BNUP Grade 9 Vol. 1 (new)",
       "description": "BNUP Grade 9 Vol. 1, new edition from autumn 2026"
     },
+    "lujiao-2024-liu1": {
+      "name": "Lujiao Grade 6 Vol. 1 (new)",
+      "description": "Lujiao Grade 6 Vol. 1 (five-four school system), new edition from autumn 2024"
+    },
+    "lujiao-2024-liu2": {
+      "name": "Lujiao Grade 6 Vol. 2 (new)",
+      "description": "Lujiao Grade 6 Vol. 2 (five-four school system), new edition from spring 2025"
+    },
+    "lujiao-2024-qi1": {
+      "name": "Lujiao Grade 7 Vol. 1 (new)",
+      "description": "Lujiao Grade 7 Vol. 1 (five-four school system), new edition from autumn 2025"
+    },
+    "shanghai-2024-liu1": {
+      "name": "Shanghai Grade 6 Vol. 1 (new)",
+      "description": "Shanghai Grade 6 Vol. 1 (five-four school system), new edition from autumn 2024"
+    },
     "huwai-2024-qi1": {
       "name": "Shanghai Foreign Language Grade 7 Vol. 1 (new)",
       "description": "Shanghai Foreign Language Education Press Grade 7 Vol. 1, new edition from autumn 2024"
@@ -1463,6 +1593,14 @@
     "writing-topic-words": {
       "name": "High school writing topic words",
       "description": "Words and phrases for essays, in 10 topics such as the environment, culture and health"
+    },
+    "gaokao-story-writing": {
+      "name": "Gaokao story writing",
+      "description": "404 words and phrases that describe actions, faces, and feelings, for the story writing task of the Gaokao"
+    },
+    "gaokao-practical-writing": {
+      "name": "Gaokao letters and notices",
+      "description": "322 phrases for the letters, notices, and speeches of the Gaokao, by type"
     },
     "waiyan9": {
       "name": "FLTRP Grade 1 Vol. 1",
@@ -1545,8 +1683,16 @@
       "description": "FLTRP New Start Grade 6 Vol. 2"
     },
     "shanghai-6-2word": {
-      "name": "Shanghai (new) G6 Vol. 2",
-      "description": "Shanghai (new edition) Grade 6 Vol. 2"
+      "name": "Shanghai Grade 6 Vol. 2 (new)",
+      "description": "Shanghai Grade 6 Vol. 2 (five-four school system), new edition from spring 2025"
+    },
+    "shanghai-2024-qi1": {
+      "name": "Shanghai Grade 7 Vol. 1 (new)",
+      "description": "Shanghai Grade 7 Vol. 1 (five-four school system), new edition from autumn 2024"
+    },
+    "shanghai-2024-qi2": {
+      "name": "Shanghai Grade 7 Vol. 2 (new)",
+      "description": "Shanghai Grade 7 Vol. 2 (five-four school system), new edition from spring 2025"
     },
     "Yilin1": {
       "name": "High Compulsory 1",
@@ -1728,6 +1874,266 @@
       "name": "PEP Jingtong Grade 6 Vol. 1 (new)",
       "description": "PEP Jingtong Grade 6 Vol. 1, new edition from autumn 2026"
     },
+    "beijing-2024-san1": {
+      "name": "Beijing Grade 3 Vol. 1 (new)",
+      "description": "Beijing edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "beijing-2024-san2": {
+      "name": "Beijing Grade 3 Vol. 2 (new)",
+      "description": "Beijing edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "beijing-2024-si1": {
+      "name": "Beijing Grade 4 Vol. 1 (new)",
+      "description": "Beijing edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "beijing-2024-si2": {
+      "name": "Beijing Grade 4 Vol. 2 (new)",
+      "description": "Beijing edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "beijing-2024-wu1": {
+      "name": "Beijing Grade 5 Vol. 1 (new)",
+      "description": "Beijing edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "beijing-2024-liu1": {
+      "name": "Beijing Grade 6 Vol. 1 (new)",
+      "description": "Beijing edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "guangzhou-2024-san1": {
+      "name": "Guangzhou Grade 3 Vol. 1 (new)",
+      "description": "Guangzhou edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "guangzhou-2024-san2": {
+      "name": "Guangzhou Grade 3 Vol. 2 (new)",
+      "description": "Guangzhou edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "guangzhou-2024-si1": {
+      "name": "Guangzhou Grade 4 Vol. 1 (new)",
+      "description": "Guangzhou edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "guangzhou-2024-si2": {
+      "name": "Guangzhou Grade 4 Vol. 2 (new)",
+      "description": "Guangzhou edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "guangzhou-2024-wu1": {
+      "name": "Guangzhou Grade 5 Vol. 1 (new)",
+      "description": "Guangzhou edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "guangzhou-2024-liu1": {
+      "name": "Guangzhou Grade 6 Vol. 1 (new)",
+      "description": "Guangzhou edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "shanlv-2024-san1": {
+      "name": "Shaanxi Grade 3 Vol. 1 (new)",
+      "description": "Shaanxi edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "shanlv-2024-san2": {
+      "name": "Shaanxi Grade 3 Vol. 2 (new)",
+      "description": "Shaanxi edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "shanlv-2024-si1": {
+      "name": "Shaanxi Grade 4 Vol. 1 (new)",
+      "description": "Shaanxi edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "shanlv-2024-si2": {
+      "name": "Shaanxi Grade 4 Vol. 2 (new)",
+      "description": "Shaanxi edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "shanlv-2024-wu1": {
+      "name": "Shaanxi Grade 5 Vol. 1 (new)",
+      "description": "Shaanxi edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "shanlv-2024-liu1": {
+      "name": "Shaanxi Grade 6 Vol. 1 (new)",
+      "description": "Shaanxi edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "chuanjiao-2024-san1": {
+      "name": "Sichuan Grade 3 Vol. 1 (new)",
+      "description": "Sichuan edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "chuanjiao-2024-san2": {
+      "name": "Sichuan Grade 3 Vol. 2 (new)",
+      "description": "Sichuan edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "chuanjiao-2024-si1": {
+      "name": "Sichuan Grade 4 Vol. 1 (new)",
+      "description": "Sichuan edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "chuanjiao-2024-si2": {
+      "name": "Sichuan Grade 4 Vol. 2 (new)",
+      "description": "Sichuan edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "chuanjiao-2024-wu1": {
+      "name": "Sichuan Grade 5 Vol. 1 (new)",
+      "description": "Sichuan edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "chuanjiao-2024-liu1": {
+      "name": "Sichuan Grade 6 Vol. 1 (new)",
+      "description": "Sichuan edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "kepu-2024-san1": {
+      "name": "Popular Science Grade 3 Vol. 1 (new)",
+      "description": "Popular Science edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "kepu-2024-san2": {
+      "name": "Popular Science Grade 3 Vol. 2 (new)",
+      "description": "Popular Science edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "kepu-2024-si1": {
+      "name": "Popular Science Grade 4 Vol. 1 (new)",
+      "description": "Popular Science edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "kepu-2024-si2": {
+      "name": "Popular Science Grade 4 Vol. 2 (new)",
+      "description": "Popular Science edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "kepu-2024-wu1": {
+      "name": "Popular Science Grade 5 Vol. 1 (new)",
+      "description": "Popular Science edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "kepu-2024-liu1": {
+      "name": "Popular Science Grade 6 Vol. 1 (new)",
+      "description": "Popular Science edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "xianglu-2024-san1": {
+      "name": "Hunan–Shandong Grade 3 Vol. 1 (new)",
+      "description": "Hunan–Shandong edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "xianglu-2024-san2": {
+      "name": "Hunan–Shandong Grade 3 Vol. 2 (new)",
+      "description": "Hunan–Shandong edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "xianglu-2024-si1": {
+      "name": "Hunan–Shandong Grade 4 Vol. 1 (new)",
+      "description": "Hunan–Shandong edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "xianglu-2024-si2": {
+      "name": "Hunan–Shandong Grade 4 Vol. 2 (new)",
+      "description": "Hunan–Shandong edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "xianglu-2024-wu1": {
+      "name": "Hunan–Shandong Grade 5 Vol. 1 (new)",
+      "description": "Hunan–Shandong edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "xianglu-2024-liu1": {
+      "name": "Hunan–Shandong Grade 6 Vol. 1 (new)",
+      "description": "Hunan–Shandong edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "luke-wusi-2024-san1": {
+      "name": "Shandong Science and Technology (5–4) Grade 3 Vol. 1 (new)",
+      "description": "Shandong Science and Technology (5–4) edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "luke-wusi-2024-san2": {
+      "name": "Shandong Science and Technology (5–4) Grade 3 Vol. 2 (new)",
+      "description": "Shandong Science and Technology (5–4) edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "luke-wusi-2024-si1": {
+      "name": "Shandong Science and Technology (5–4) Grade 4 Vol. 1 (new)",
+      "description": "Shandong Science and Technology (5–4) edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "luke-wusi-2024-si2": {
+      "name": "Shandong Science and Technology (5–4) Grade 4 Vol. 2 (new)",
+      "description": "Shandong Science and Technology (5–4) edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "luke-wusi-2024-wu1": {
+      "name": "Shandong Science and Technology (5–4) Grade 5 Vol. 1 (new)",
+      "description": "Shandong Science and Technology (5–4) edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "chongda-2024-san1": {
+      "name": "Chongqing University Grade 3 Vol. 1 (new)",
+      "description": "Chongqing University edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "chongda-2024-san2": {
+      "name": "Chongqing University Grade 3 Vol. 2 (new)",
+      "description": "Chongqing University edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "chongda-2024-si1": {
+      "name": "Chongqing University Grade 4 Vol. 1 (new)",
+      "description": "Chongqing University edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "chongda-2024-si2": {
+      "name": "Chongqing University Grade 4 Vol. 2 (new)",
+      "description": "Chongqing University edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "chongda-2024-wu1": {
+      "name": "Chongqing University Grade 5 Vol. 1 (new)",
+      "description": "Chongqing University edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "chongda-2024-liu1": {
+      "name": "Chongqing University Grade 6 Vol. 1 (new)",
+      "description": "Chongqing University edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "liaoshida-2024-san1": {
+      "name": "Liaoning Normal University Grade 3 Vol. 1 (new)",
+      "description": "Liaoning Normal University edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "liaoshida-2024-san2": {
+      "name": "Liaoning Normal University Grade 3 Vol. 2 (new)",
+      "description": "Liaoning Normal University edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "liaoshida-2024-si1": {
+      "name": "Liaoning Normal University Grade 4 Vol. 1 (new)",
+      "description": "Liaoning Normal University edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "liaoshida-2024-si2": {
+      "name": "Liaoning Normal University Grade 4 Vol. 2 (new)",
+      "description": "Liaoning Normal University edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "liaoshida-2024-wu1": {
+      "name": "Liaoning Normal University Grade 5 Vol. 1 (new)",
+      "description": "Liaoning Normal University edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "liaoshida-2024-liu1": {
+      "name": "Liaoning Normal University Grade 6 Vol. 1 (new)",
+      "description": "Liaoning Normal University edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "jieli-2024-san1": {
+      "name": "Jieli Grade 3 Vol. 1 (new)",
+      "description": "Jieli edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "jieli-2024-san2": {
+      "name": "Jieli Grade 3 Vol. 2 (new)",
+      "description": "Jieli edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "jieli-2024-si1": {
+      "name": "Jieli Grade 4 Vol. 1 (new)",
+      "description": "Jieli edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "jieli-2024-si2": {
+      "name": "Jieli Grade 4 Vol. 2 (new)",
+      "description": "Jieli edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "jieli-2024-wu1": {
+      "name": "Jieli Grade 5 Vol. 1 (new)",
+      "description": "Jieli edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "jieli-2024-liu1": {
+      "name": "Jieli Grade 6 Vol. 1 (new)",
+      "description": "Jieli edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
+    "yuehuwai-2024-san1": {
+      "name": "Guangdong–Shanghai Grade 3 Vol. 1 (new)",
+      "description": "Guangdong–Shanghai edition Grade 3 Volume 1, new edition from autumn 2024"
+    },
+    "yuehuwai-2024-san2": {
+      "name": "Guangdong–Shanghai Grade 3 Vol. 2 (new)",
+      "description": "Guangdong–Shanghai edition Grade 3 Volume 2, new edition from spring 2025"
+    },
+    "yuehuwai-2024-si1": {
+      "name": "Guangdong–Shanghai Grade 4 Vol. 1 (new)",
+      "description": "Guangdong–Shanghai edition Grade 4 Volume 1, new edition from autumn 2025"
+    },
+    "yuehuwai-2024-si2": {
+      "name": "Guangdong–Shanghai Grade 4 Vol. 2 (new)",
+      "description": "Guangdong–Shanghai edition Grade 4 Volume 2, new edition from spring 2026"
+    },
+    "yuehuwai-2024-wu1": {
+      "name": "Guangdong–Shanghai Grade 5 Vol. 1 (new)",
+      "description": "Guangdong–Shanghai edition Grade 5 Volume 1, new edition from autumn 2026"
+    },
+    "yuehuwai-2024-liu1": {
+      "name": "Guangdong–Shanghai Grade 6 Vol. 1 (new)",
+      "description": "Guangdong–Shanghai edition Grade 6 Volume 1, new edition from autumn 2026"
+    },
     "fltrp-2024-san1": {
       "name": "FLTRP Grade 3 Vol. 1 (new)",
       "description": "FLTRP (editor Sun Youzhong) Grade 3 Vol. 1, new edition from autumn 2024"
@@ -1823,6 +2229,10 @@
     "bnu-2019-xuanbi3": {
       "name": "High Elective Compulsory 3 (new)",
       "description": "BNU Senior High Elective Compulsory 3, 2019 edition"
+    },
+    "bnu-2019-xuanbi4": {
+      "name": "High Elective Compulsory 4 (new)",
+      "description": "BNU Senior High Elective Compulsory 4, 2019 edition"
     },
     "jijiao1": {
       "name": "Jijiao Grade 3 Vol. 1",
@@ -2240,6 +2650,498 @@
       "name": "English to German",
       "description": "English words with German translations"
     },
+    "goethe-a1": {
+      "name": "Goethe A1",
+      "description": "Words for the German A1 exam by topic"
+    },
+    "goethe-a2": {
+      "name": "Goethe A2",
+      "description": "Words that the German A2 exam adds to A1, by topic"
+    },
+    "goethe-b1": {
+      "name": "Goethe B1",
+      "description": "Words that the German B1 exam adds to A1 and A2"
+    },
+    "german-b2": {
+      "name": "German B2",
+      "description": "Words for level B2 that are not in the B1 word list"
+    },
+    "german-academic": {
+      "name": "Academic German and TestDaF",
+      "description": "Words for lectures, charts, papers and the TestDaF exam"
+    },
+    "german-irregular-verbs": {
+      "name": "German Irregular Verbs",
+      "description": "Type the infinitive, the past tense and the past participle together"
+    },
+    "german-verb-prepositions": {
+      "name": "German Verbs with Prepositions",
+      "description": "Verbs with the prepositions that belong to them, and the case that follows"
+    },
+    "german-adjective-noun-prepositions": {
+      "name": "German Adjectives and Nouns with Prepositions",
+      "description": "Adjectives and nouns with the prepositions that belong to them, and the case that follows"
+    },
+    "german-noun-verb-phrases": {
+      "name": "German Noun-Verb Phrases",
+      "description": "Fixed phrases of a noun and a verb, common in writing and in exams"
+    },
+    "german-verb-families": {
+      "name": "German Verb Families",
+      "description": "Mostly known verbs, side by side to tell their prefixes apart"
+    },
+    "german-idioms": {
+      "name": "Common German Idioms",
+      "description": "Idioms of everyday speech"
+    },
+    "german-office-visits": {
+      "name": "German Offices and Paperwork",
+      "description": "Words for registration, visas, renting, banks, insurance and taxes"
+    },
+    "german-doctor": {
+      "name": "At the Doctor in Germany",
+      "description": "Words for appointments, symptoms, examinations, medicines and insurance"
+    },
+    "german-food": {
+      "name": "German Food and Restaurants",
+      "description": "Words for shopping, labels, cooking and eating out"
+    },
+    "german-driving": {
+      "name": "Driving in Germany",
+      "description": "Words for driving lessons, the theory test, road signs, repairs and accidents"
+    },
+    "german-work": {
+      "name": "German at Work",
+      "description": "Words for applications, interviews, contracts, meetings and emails"
+    },
+    "german-nursing": {
+      "name": "German for Nursing",
+      "description": "Words for care on the ward, vital signs, medicines and handovers"
+    },
+    "german-engineering": {
+      "name": "German for Engineering",
+      "description": "Words for machines, cars, electrical work and factories"
+    },
+    "german-business": {
+      "name": "German for Business and Trade",
+      "description": "Words for economic news, companies, finance, contracts and foreign trade"
+    },
+    "german-studienkolleg": {
+      "name": "German for the Studienkolleg",
+      "description": "Words for mathematics, physics, chemistry, computing and economics in preparatory courses"
+    },
+    "german-gaozhong": {
+      "name": "German for High School",
+      "description": "Words that the German curriculum of Chinese high schools requires"
+    },
+    "french-common": {
+      "name": "Common French Words",
+      "description": "1,888 common French words"
+    },
+    "french-advanced-1": {
+      "name": "French Words after the Basics 1",
+      "description": "1,538 words to learn after the common ones, the more frequent first"
+    },
+    "french-advanced-2": {
+      "name": "French Words after the Basics 2",
+      "description": "1,588 words from news and novels, with B2 words by theme at the end"
+    },
+    "french-conjugation": {
+      "name": "French Verb Forms",
+      "description": "523 forms of common verbs that are easy to get wrong, grouped by tense"
+    },
+    "french-verb-prepositions": {
+      "name": "French Verbs with Prepositions",
+      "description": "Which verbs take à and which take de: 342 patterns"
+    },
+    "french-connectors": {
+      "name": "French Connectors",
+      "description": "266 words and phrases to link, concede and conclude in essays and talks"
+    },
+    "french-expressions": {
+      "name": "French Idioms",
+      "description": "277 everyday idioms that do not mean what they say"
+    },
+    "french-colloquial": {
+      "name": "Colloquial French",
+      "description": "288 words from chats with friends that textbooks seldom teach"
+    },
+    "french-false-friends": {
+      "name": "French Words That Look English",
+      "description": "258 words that look like English ones but differ in meaning or spelling"
+    },
+    "french-genders": {
+      "name": "French Nouns and Their Genders",
+      "description": "417 nouns grouped by the rules of their endings and the exceptions, typed with their article"
+    },
+    "french-travel": {
+      "name": "French for Travel",
+      "description": "342 words and phrases for airports, trains, hotels, directions and shops"
+    },
+    "french-food": {
+      "name": "French for Food and Cooking",
+      "description": "346 words for menus, ordering, groceries and recipes"
+    },
+    "french-settling": {
+      "name": "Settling in France",
+      "description": "344 words for enrolling, renting, banking and residence permits"
+    },
+    "french-health": {
+      "name": "French for Health",
+      "description": "341 words for the body, symptoms, appointments, tests and medicine"
+    },
+    "french-work": {
+      "name": "French for Work",
+      "description": "396 words for applications, interviews, meetings, e-mails and contracts"
+    },
+    "french-canada": {
+      "name": "French in Canada",
+      "description": "330 words for immigration, work and life in Quebec, with notes on what is different in France"
+    },
+    "french-university": {
+      "name": "French for University",
+      "description": "345 words for lectures, discussions, research, theses and defences"
+    },
+    "french-home": {
+      "name": "French around the House",
+      "description": "356 words for furniture, the kitchen, the bathroom, stationery, cleaning and children"
+    },
+    "french-news": {
+      "name": "French in the News",
+      "description": "436 words from news about elections, justice, the economy, the environment and disasters"
+    },
+    "french-gaozhong": {
+      "name": "French for High School",
+      "description": "Words that the French curriculum of Chinese high schools requires"
+    },
+    "spanish-common": {
+      "name": "Common Spanish Words",
+      "description": "2,864 common Spanish words"
+    },
+    "spanish-advanced-1": {
+      "name": "Spanish Words after the Basics 1",
+      "description": "1,711 words to learn after the common ones, the more frequent first"
+    },
+    "spanish-advanced-2": {
+      "name": "Spanish Words after the Basics 2",
+      "description": "1,687 words from news and novels, with B2 words by theme at the end"
+    },
+    "spanish-conjugation": {
+      "name": "Spanish Verb Forms",
+      "description": "521 forms of common verbs that are easy to get wrong, grouped by tense"
+    },
+    "spanish-verb-prepositions": {
+      "name": "Spanish Verbs with Prepositions",
+      "description": "Which verbs take a, de, en or con: 354 patterns"
+    },
+    "spanish-connectors": {
+      "name": "Spanish Connectors",
+      "description": "268 words and phrases to link, concede and conclude in essays and talks"
+    },
+    "spanish-expressions": {
+      "name": "Spanish Idioms",
+      "description": "275 everyday idioms that do not mean what they say"
+    },
+    "spanish-colloquial": {
+      "name": "Colloquial Spanish",
+      "description": "296 words from chats with friends in Spain"
+    },
+    "spanish-false-friends": {
+      "name": "Spanish Words That Look English",
+      "description": "259 words that look like English ones but differ in meaning or spelling"
+    },
+    "spanish-genders": {
+      "name": "Spanish Nouns: Genders and Plurals",
+      "description": "333 nouns grouped by the rules of their endings and the exceptions, typed with their article"
+    },
+    "spanish-latin-america": {
+      "name": "Latin American Spanish",
+      "description": "303 words that are different from those in Spain, with notes on where they are used"
+    },
+    "spanish-travel": {
+      "name": "Spanish for Travel",
+      "description": "338 words and phrases for airports, trains, hotels, directions and shops"
+    },
+    "spanish-food": {
+      "name": "Spanish for Food and Cooking",
+      "description": "359 words for menus, ordering, groceries and recipes"
+    },
+    "spanish-settling": {
+      "name": "Settling in Spain",
+      "description": "341 words for enrolling, renting, banking and residence permits"
+    },
+    "spanish-health": {
+      "name": "Spanish for Health",
+      "description": "347 words for the body, symptoms, appointments, tests and medicine"
+    },
+    "spanish-business": {
+      "name": "Spanish for Business",
+      "description": "390 words for quotes, orders, shipping, payments, meetings and trade fairs"
+    },
+    "spanish-university": {
+      "name": "Spanish for University",
+      "description": "366 words for lectures, discussions, research, theses and defences"
+    },
+    "spanish-home": {
+      "name": "Spanish around the House",
+      "description": "372 words for furniture, the kitchen, the bathroom, stationery, cleaning and children"
+    },
+    "spanish-news": {
+      "name": "Spanish in the News",
+      "description": "415 words from news about elections, justice, the economy, the environment and disasters"
+    },
+    "spanish-gaozhong": {
+      "name": "Spanish for High School",
+      "description": "Words that the Spanish curriculum of Chinese high schools requires"
+    },
+    "russian-gaozhong": {
+      "name": "Russian for High School",
+      "description": "Words that the Russian curriculum of Chinese high schools requires, with their stress, Chinese translations and an example sentence for each. Words from junior high school are not included"
+    },
+    "russian-chuzhong": {
+      "name": "Russian for Junior High School",
+      "description": "Words that the Russian curriculum of Chinese junior high schools requires, with their stress. Also a first dictionary for beginners"
+    },
+    "russian-a1": {
+      "name": "Russian Level A1",
+      "description": "Words for the elementary level of the Russian exam TORFL, by topic, with their stress"
+    },
+    "russian-a2": {
+      "name": "Russian Level A2",
+      "description": "Words that the basic level of the Russian exam TORFL adds to A1"
+    },
+    "russian-b1": {
+      "name": "Russian Level B1",
+      "description": "Words that the first level of the Russian exam TORFL adds to A1 and A2"
+    },
+    "russian-daxue-3": {
+      "name": "University Russian 3 (New Edition)",
+      "description": "New words of the twelve lessons of the third volume, in the order of the lessons, with their stress"
+    },
+    "russian-verbs-aspect": {
+      "name": "Russian Aspect and Verbs of Motion",
+      "description": "Phrases that tell walking from riding, one way from there and back, and once from often"
+    },
+    "russian-cases": {
+      "name": "Russian Verbs and Adjectives with Their Cases",
+      "description": "Type whole phrases to learn which case and which preposition a word takes"
+    },
+    "russian-forms": {
+      "name": "Irregular Russian Forms",
+      "description": "Forms of verbs, nouns, comparatives, numbers and pronouns that have to be learned one by one"
+    },
+    "russian-upper": {
+      "name": "Russian Beyond B1",
+      "description": "Common words to learn after B1, by topics such as thinking, character, work and society"
+    },
+    "russian-idioms": {
+      "name": "Russian Idioms and Proverbs",
+      "description": "Idioms and proverbs that people still use, with what they mean and when to say them"
+    },
+    "russian-travel": {
+      "name": "Travelling in Russia",
+      "description": "What to say, and what the signs say, at the border, in the metro, in restaurants and at ticket offices"
+    },
+    "russian-life": {
+      "name": "Everyday Life in Russian",
+      "description": "Words for renting, the kitchen, the supermarket, repairs, bills and the hairdresser"
+    },
+    "russian-medical": {
+      "name": "Seeing a Doctor in Russian",
+      "description": "Words for appointments, symptoms, tests, medicines and the dentist, in the order of a visit"
+    },
+    "russian-study": {
+      "name": "Studying in Russia",
+      "description": "Words for visas, registration, dormitories, courses and exams, in the order they come up"
+    },
+    "russian-prep-science": {
+      "name": "Russian for Science Students",
+      "description": "Words to follow classes in mathematics, physics, chemistry and computing, by topic"
+    },
+    "russian-business": {
+      "name": "Business and Trade Russian",
+      "description": "Words for quotations, contracts, customs, payment, transport and claims, in the order of a deal"
+    },
+    "russian-engineering": {
+      "name": "Engineering Russian",
+      "description": "Words for building sites, drawings, cranes, machines, electricity, safety and handover, for interpreters on site"
+    },
+    "russian-news": {
+      "name": "Russian in the News",
+      "description": "Words for diplomacy, economy, law and society, with the usual translations of Chinese political terms"
+    },
+    "russian-culture": {
+      "name": "Russia: Places, People and Traditions",
+      "description": "Cities, history, writers and their works, holidays and food that Russian texts mention"
+    },
+    "portuguese-basic": {
+      "name": "First Portuguese words",
+      "description": "About a thousand words of everyday life, as written and spoken in Portugal, with the words that Brazil uses instead"
+    },
+    "portuguese-a2": {
+      "name": "Portuguese A2 vocabulary",
+      "description": "About a thousand words for errands, travel, housework and work after the first dictionary, also for the CIPLE exam"
+    },
+    "portuguese-b1": {
+      "name": "Portuguese B1 vocabulary",
+      "description": "Close to 1,500 words for opinions, work, society and culture after A2, also for the DEPLE exam"
+    },
+    "portuguese-b2": {
+      "name": "Portuguese B2 vocabulary and connectors",
+      "description": "More than 800 words for news, official texts and essays, with the connectors of written Portuguese, also for the DIPLE exam"
+    },
+    "portuguese-c1": {
+      "name": "Portuguese C1 vocabulary",
+      "description": "More than 800 formal and abstract words of commentary, essays and literature, also for the DAPLE exam"
+    },
+    "portuguese-verb-forms": {
+      "name": "Portuguese irregular verb forms",
+      "description": "Six hundred forms of the most common irregular verbs, with the tense and the person of each"
+    },
+    "portuguese-verb-prepositions": {
+      "name": "Portuguese verbs with prepositions",
+      "description": "Close to 400 fixed pairs such as gostar de and pensar em, with those of the same verb next to each other"
+    },
+    "portuguese-confusing-words": {
+      "name": "Confusing Portuguese words",
+      "description": "More than 300 words that look like English ones, mean almost the same or differ between Portugal and Brazil"
+    },
+    "portuguese-idioms": {
+      "name": "Portuguese idioms and sayings",
+      "description": "450 set phrases of everyday Portuguese in Portugal, with a few dozen proverbs"
+    },
+    "portuguese-news": {
+      "name": "Portuguese for news and politics",
+      "description": "More than 600 words for following the news and translating, with the usual terms for Chinese politics"
+    },
+    "portuguese-paperwork": {
+      "name": "Renting and paperwork in Portugal",
+      "description": "About 500 words for renting, utilities, residence permits, tax numbers, banks, schools and forms in Portugal"
+    },
+    "portuguese-health": {
+      "name": "Portuguese for the doctor and the body",
+      "description": "Close to 600 words for the body, appointments, symptoms, tests and medicine, with malaria and other tropical diseases"
+    },
+    "portuguese-travel": {
+      "name": "Portuguese for travel",
+      "description": "Five hundred words for airports, transport, hotels, menus, sights and emergencies, with the words of Brazil"
+    },
+    "portuguese-brazil": {
+      "name": "Everyday Brazilian Portuguese",
+      "description": "More than 600 everyday words and phrases of Brazil, read with a Brazilian accent, with the words of Portugal"
+    },
+    "portuguese-trade-brazil": {
+      "name": "Trade and business with Brazil",
+      "description": "More than 700 words for quotes, contracts, payment, customs, online shops and mail, in Brazilian Portuguese"
+    },
+    "portuguese-shop": {
+      "name": "Portuguese for running a shop",
+      "description": "More than 400 words for shops in Angola and Mozambique: customers, prices, stock and inspections"
+    },
+    "portuguese-construction": {
+      "name": "Portuguese for building sites and mines",
+      "description": "Close to 700 words for drawings, concrete, machines, safety and crews, with a part on mining"
+    },
+    "portuguese-power-cars-brazil": {
+      "name": "Power and car plants in Brazil",
+      "description": "Five hundred words for power lines, hydro and solar plants and car factories, in Brazilian Portuguese"
+    },
+    "portuguese-office": {
+      "name": "Portuguese for the office and staff",
+      "description": "Close to 500 words for hiring, pay, attendance, labour law, meetings and mail"
+    },
+    "portuguese-law-macau": {
+      "name": "Law and administration in Macau",
+      "description": "More than 500 words for courts, official papers, public service and contracts, with the official Chinese of Macau"
+    },
+    "italian-basic": {
+      "name": "First Italian words",
+      "description": "About a thousand words of everyday life"
+    },
+    "italian-a2": {
+      "name": "Italian A2 words",
+      "description": "About nine hundred words to learn after the first Italian words, for offices, travel, housework, health, and school"
+    },
+    "italian-b1": {
+      "name": "Italian B1 words",
+      "description": "About thirteen hundred words to learn after Italian A2, for opinions, work and money, society, health, technology, and culture"
+    },
+    "italian-verb-forms": {
+      "name": "Italian verb forms",
+      "description": "Forms of the most common Italian verbs that have to be learned one by one: present, past participles, future, subjunctive, and more"
+    },
+    "italian-driving": {
+      "name": "Italian driving theory",
+      "description": "Over six hundred words for the Italian driving theory exam: signs, junctions, car parts, penalties, and first aid"
+    },
+    "italian-paperwork": {
+      "name": "Italian for offices and paperwork",
+      "description": "Over four hundred words and phrases for residence permits, taxes, banks, and post offices in Italy"
+    },
+    "italian-restaurant": {
+      "name": "Italian for restaurants and cafés",
+      "description": "About five hundred words for working or ordering in Italian restaurants and cafés"
+    },
+    "italian-music-terms": {
+      "name": "Italian in musical scores",
+      "description": "About four hundred Italian words in scores and rehearsals: tempo, dynamics, expression, form, instruments, and voices"
+    },
+    "italian-health": {
+      "name": "Italian for health",
+      "description": "Over three hundred words for seeing a doctor and buying medicine in Italy: symptoms, illnesses, tests, and leaflets"
+    },
+    "italian-home": {
+      "name": "Italian for renting and home",
+      "description": "About three hundred words for renting and living in an Italian home: contracts, repairs, furniture, and cleaning"
+    },
+    "italian-shop": {
+      "name": "Italian for shopkeepers",
+      "description": "Over two hundred words for running or working in a shop in Italy: greeting customers, taking payments, returns, and stock"
+    },
+    "italian-fashion": {
+      "name": "Italian for fashion and leather",
+      "description": "Over two hundred words for clothing and leather goods: styles, fabrics, cutting, sewing, bags, and shoes"
+    },
+    "italian-university": {
+      "name": "Italian for university",
+      "description": "Over two hundred words for studying at an Italian university: enrolment, courses, exams, and theses"
+    },
+    "italian-travel": {
+      "name": "Italian for travel and museums",
+      "description": "Over three hundred words for travelling in Italy: tickets, museums, churches, hotels, trains, and directions"
+    },
+    "italian-art": {
+      "name": "Italian for art and design",
+      "description": "Over three hundred words for studying art and design in Italian: drawing, painting, sculpture, graphics, interiors, and exhibitions"
+    },
+    "italian-trade": {
+      "name": "Italian for trade and machinery",
+      "description": "Over three hundred words for trading with Italian companies and buying machines: quotes, contracts, customs, machine tools, and parts"
+    },
+    "italian-news": {
+      "name": "Italian for the news",
+      "description": "About three hundred words for following Italian news: elections, the economy, crime, disasters, and social issues"
+    },
+    "italian-spoken": {
+      "name": "Spoken Italian, idioms, and gestures",
+      "description": "About three hundred expressions heard in conversation but rare in textbooks: fillers, idioms, gestures, and texting short forms"
+    },
+    "italian-opera": {
+      "name": "Italian for opera lyrics",
+      "description": "Over 280 words for reading opera and art song texts: poetic forms, plus theatre and singing terms"
+    },
+    "italian-b2": {
+      "name": "Italian B2 words",
+      "description": "Words to learn after Italian B1: words from essays and news, plus connectives and set phrases"
+    },
+    "indonesian-basic": {
+      "name": "First Indonesian words",
+      "description": "About a thousand words of everyday life"
+    },
+    "topik-1": {
+      "name": "TOPIK Beginner (levels 1–2)",
+      "description": "Words for the beginner level of the Korean proficiency test by topic, with Chinese translations"
+    },
     "NewGenerationCollegeGerman1": {
       "name": "New College German 1",
       "description": "New Generation College German 1, with Chinese translations"
@@ -2248,6 +3150,82 @@
       "name": "New College German 2",
       "description": "New Generation College German 2, with Chinese translations"
     },
+    "topik-2": {
+      "name": "TOPIK II Intermediate (levels 3–4)",
+      "description": "Words for the intermediate level of the Korean proficiency test, with Chinese translations"
+    },
+    "topik-3": {
+      "name": "TOPIK II Advanced (grades 5–6)",
+      "description": "Words for the hardest grades of the Korean proficiency test, with Chinese translations"
+    },
+    "korean-campus": {
+      "name": "Korean for Living and Studying in Korea",
+      "description": "Visas, courses, renting, bills, banks and part-time jobs in Korean, with Chinese translations"
+    },
+    "korean-food": {
+      "name": "Korean for Eating Out",
+      "description": "Menus, orders, Korean dishes, coffee and delivery in Korean, with Chinese translations"
+    },
+    "korean-shopping": {
+      "name": "Korean for Shopping, Clothes and Make-up",
+      "description": "Clothes, skin care, make-up, returns and online shopping in Korean, with Chinese translations"
+    },
+    "korean-doctor": {
+      "name": "Korean at the Doctor",
+      "description": "Appointments, symptoms, medicine, insurance and skin clinics in Korean, with Chinese translations"
+    },
+    "korean-drama": {
+      "name": "Korean of Dramas and Idols",
+      "description": "Words of Korean dramas, shows, concerts and fans, with Chinese translations"
+    },
+    "korean-academic": {
+      "name": "Academic Korean",
+      "description": "Classes, presentations, theses and research in Korean, with Chinese translations"
+    },
+    "korean-work": {
+      "name": "Korean at Work",
+      "description": "Applications, contracts, meetings, mails and trade in Korean, with Chinese translations"
+    },
+    "korean-idioms": {
+      "name": "Korean Idioms and Proverbs",
+      "description": "525 idioms and 145 proverbs of Korean, with their literal and real meanings in Chinese"
+    },
+    "korean-loanwords": {
+      "name": "Loanwords in Korean",
+      "description": "Loanwords in Korean by topic, with the original words and Chinese translations"
+    },
+    "korean-hanja-words": {
+      "name": "Korean Words That Mislead Chinese Readers",
+      "description": "Korean words whose Chinese characters mean something else in Chinese"
+    },
+    "korean-irregular": {
+      "name": "Irregular Korean Verbs and Adjectives",
+      "description": "Forms of irregular Korean verbs and adjectives as they are used in sentences, with Chinese translations"
+    },
+    "yonsei-korean-1": {
+      "name": "Yonsei Korean 1",
+      "description": "Yonsei Korean, volume 1, with Chinese translations"
+    },
+    "yonsei-korean-2": {
+      "name": "Yonsei Korean 2",
+      "description": "Yonsei Korean, volume 2, with Chinese translations"
+    },
+    "yonsei-korean-3": {
+      "name": "Yonsei Korean 3",
+      "description": "Yonsei Korean, volume 3, with Chinese translations"
+    },
+    "yonsei-korean-4": {
+      "name": "Yonsei Korean 4",
+      "description": "Yonsei Korean, volume 4, with Chinese translations"
+    },
+    "yonsei-korean-5": {
+      "name": "Yonsei Korean 5",
+      "description": "Yonsei Korean, volume 5, with Chinese translations"
+    },
+    "yonsei-korean-6": {
+      "name": "Yonsei Korean 6",
+      "description": "Yonsei Korean, volume 6, with Chinese translations"
+    },
     "kazakh_basic_3000_arabic_hapin": {
       "name": "3000 basic words (Arabic)",
       "description": "3000 basic Kazakh words (Hapin, Arabic script)"
@@ -2255,6 +3233,82 @@
     "kazakh_basic_3000_cyrillic_hapin": {
       "name": "3000 basic words (Cyrillic)",
       "description": "3000 basic Kazakh words (Hapin, Cyrillic script)"
+    },
+    "indonesian-a2": {
+      "name": "Indonesian A2 words",
+      "description": "Words to learn after the first Indonesian words, for feelings, weather, errands, campus, and the body, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-b1": {
+      "name": "Indonesian B1 words",
+      "description": "Words to learn after Indonesian A2, for work, education, travel, hobbies, and stories, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-b2": {
+      "name": "Indonesian B2 words",
+      "description": "Words to learn after Indonesian B1, for opinions, essays, fiction, and film reviews, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-affixes": {
+      "name": "Indonesian prefixes and suffixes",
+      "description": "Words of the same root side by side, to see what me-, ber-, pe-, -kan, and -i add, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-colloquial": {
+      "name": "Everyday spoken Indonesian",
+      "description": "What textbooks leave out: particles, forms of address, and short forms in messages, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-idioms": {
+      "name": "Indonesian idioms and set phrases",
+      "description": "Idioms, word pairs, and sixty proverbs that are still in use, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-news": {
+      "name": "Indonesian for the news",
+      "description": "Words of newspapers and TV news: state bodies, elections, courts, the economy, disasters, and diplomacy, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-travel": {
+      "name": "Indonesian for travel",
+      "description": "Airports, drivers, ferries, hotels, volcanoes, snorkelling, temples, bargaining, and the police, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-food": {
+      "name": "Indonesian for eating out and markets",
+      "description": "Dishes, cooking, tastes, and diets in restaurants and street stalls, and shopping at the market, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-paperwork": {
+      "name": "Indonesian for renting and paperwork",
+      "description": "Renting, utilities, residence permits, banks, parcels, driving licences, landlords, and drivers, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-health": {
+      "name": "Indonesian for doctors and pharmacies",
+      "description": "Appointments, symptoms, tests, hospital stays, medicines, insurance, and common tropical diseases, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-customs": {
+      "name": "Indonesian religions, holidays, and customs",
+      "description": "Prayer, Ramadan, Eid, weddings, funerals, and local customs, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-factory": {
+      "name": "Indonesian for factories",
+      "description": "Teams, tools, repairs, quality, and warehouses on the shop floor, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-safety": {
+      "name": "Indonesian for safety at work",
+      "description": "Protective gear, warning signs, accidents, fire, first aid, and work permits, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-smelter": {
+      "name": "Indonesian for nickel mines and smelters",
+      "description": "Mines, furnaces, power plants, jetties, laboratories, and life in the industrial parks, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-construction": {
+      "name": "Indonesian for building sites",
+      "description": "Drawings, earthworks, concrete, steel, finishing, plumbing, and handover, with the slang of the site, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-business": {
+      "name": "Indonesian for offices and business",
+      "description": "Meetings, emails, quotations, contracts, clients, and company registration, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-hr-tax": {
+      "name": "Indonesian for HR, accounting, and tax",
+      "description": "Hiring, pay, social insurance, leaving a job, bookkeeping, and tax returns, with Chinese translations and an example sentence for each"
+    },
+    "indonesian-trade": {
+      "name": "Indonesian for trade and logistics",
+      "description": "Purchasing, documents, customs, shipping, warehouses, and customer service for online shops, with Chinese translations and an example sentence for each"
     },
     "indonesian_highFrequency_3043": {
       "name": "Frequent Indonesian words",
@@ -2311,6 +3365,38 @@
       "name": "Shanghai Education Senior High Selective 3 (new)",
       "description": "Shanghai Educational Publishing House Senior High selective compulsory book 3, 2020 edition"
     },
+    "shangjiao-2020-xuanbi4": {
+      "name": "Shanghai Education Senior High Selective 4 (new)",
+      "description": "Shanghai Educational Publishing House Senior High selective compulsory book 4, 2020 edition"
+    },
+    "huwai-2020-bixiu1": {
+      "name": "Shanghai Foreign Language Senior High Compulsory 1 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High compulsory book 1, 2020 edition"
+    },
+    "huwai-2020-bixiu2": {
+      "name": "Shanghai Foreign Language Senior High Compulsory 2 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High compulsory book 2, 2020 edition"
+    },
+    "huwai-2020-bixiu3": {
+      "name": "Shanghai Foreign Language Senior High Compulsory 3 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High compulsory book 3, 2020 edition"
+    },
+    "huwai-2020-xuanbi1": {
+      "name": "Shanghai Foreign Language Senior High Selective 1 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High selective compulsory book 1, 2020 edition"
+    },
+    "huwai-2020-xuanbi2": {
+      "name": "Shanghai Foreign Language Senior High Selective 2 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High selective compulsory book 2, 2020 edition"
+    },
+    "huwai-2020-xuanbi3": {
+      "name": "Shanghai Foreign Language Senior High Selective 3 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High selective compulsory book 3, 2020 edition"
+    },
+    "huwai-2020-xuanbi4": {
+      "name": "Shanghai Foreign Language Senior High Selective 4 (new)",
+      "description": "Shanghai Foreign Language Education Press Senior High selective compulsory book 4, 2020 edition"
+    },
     "error-book": {
       "name": "Mistake book",
       "description": "Words you mistyped"
@@ -2326,6 +3412,18 @@
     "kaoyan-phrases": {
       "name": "Kaoyan phrases",
       "description": "Common phrases and collocations in the Kaoyan exam, in alphabetical order"
+    },
+    "cet-kaoyan-writing": {
+      "name": "CET and Kaoyan writing",
+      "description": "332 phrases for the essays of CET and the postgraduate exam: pictures, charts, reasons, advice, letters, and common topics"
+    },
+    "kaoyan-interview": {
+      "name": "Kaoyan interview",
+      "description": "301 phrases for the English interview of the postgraduate exam: yourself, your major, thesis, research interests, and plans"
+    },
+    "linguistics-literature": {
+      "name": "Linguistics and literature",
+      "description": "452 terms of linguistics, poetry, fiction, drama, and criticism, for postgraduate exams in English studies"
     },
     "kaoyan-rare-senses": {
       "name": "Kaoyan lesser-known senses",
@@ -2351,6 +3449,18 @@
       "name": "Modern TypeScript & React APIs",
       "description": "TypeScript utility types, React 18/19 hooks, and modern Web/ECMAScript built-in APIs"
     },
+    "irregular-verbs": {
+      "name": "Irregular verbs",
+      "description": "Base form, past simple and past participle typed together, grouped by pattern"
+    },
+    "commonly-misspelled-words": {
+      "name": "Commonly misspelled words",
+      "description": "403 words grouped by why they go wrong: double letters, silent letters, ie or ei, -able or -ible, each with a spelling tip"
+    },
+    "countries-capitals-cities": {
+      "name": "Countries, capitals and major cities",
+      "description": "504 countries, capitals and big cities by continent, with the adjective of each country, such as France and French"
+    },
     "phrasal-verbs-core": {
       "name": "Essential English phrasal verbs",
       "description": "High-frequency phrasal verbs organized by theme and core verb, with definitions and phonetics"
@@ -2375,6 +3485,10 @@
       "name": "Finance & accounting core",
       "description": "545 practical terms covering financial statements, valuation, markets, and risk control"
     },
+    "accounting-audit": {
+      "name": "Accounting and auditing",
+      "description": "456 terms of bookkeeping, statements, consolidation, costing, auditing, and tax"
+    },
     "product-design-growth": {
       "name": "Product design & growth",
       "description": "441 terms for UX research, interaction design, growth experiments, and monetization"
@@ -2382,6 +3496,10 @@
     "legal-contracts-compliance": {
       "name": "Legal contracts & compliance",
       "description": "391 practical terms for contract clauses, IP, data privacy, and corporate compliance"
+    },
+    "legal-english": {
+      "name": "Legal English",
+      "description": "451 terms of courts, crime, the constitution, contracts, torts, property, evidence, wills, arbitration, and legal Latin"
     },
     "ja-travel-survival": {
       "name": "Japan travel survival",
@@ -2399,6 +3517,22 @@
       "name": "Travel survival English",
       "description": "473 high-frequency travel terms for airports, hotels, dining, transit, and emergencies"
     },
+    "home-daily-life": {
+      "name": "Home & daily life",
+      "description": "560 everyday words for cooking, kitchens, cleaning, laundry, small repairs, and clothes; basic words like fork and pillow are left out"
+    },
+    "food-cooking-menu": {
+      "name": "Food, cooking and menus",
+      "description": "532 words for ingredients, cooking, textures, menus, drinks, allergies, and Chinese dishes"
+    },
+    "beauty-shopping": {
+      "name": "Beauty and online shopping",
+      "description": "417 words for skincare, make-up, hair, nails, sizes, online orders, discounts, returns, and reviews"
+    },
+    "internet-slang": {
+      "name": "Internet slang",
+      "description": "404 chat abbreviations, social media words, and informal phrases of American and British English"
+    },
     "study-abroad-campus-life": {
       "name": "Study abroad & campus life",
       "description": "478 practical terms for courses, housing, banking, campus life, and internships"
@@ -2406,6 +3540,10 @@
     "health-clinic-fitness": {
       "name": "Health, clinic & fitness",
       "description": "393 practical terms for symptoms, clinics, pharmacy, insurance, nutrition, and workouts"
+    },
+    "parenting-childcare": {
+      "name": "Raising kids",
+      "description": "261 everyday words for pregnancy, feeding, sleep, illness, toys, and preschool"
     },
     "global-media-idioms": {
       "name": "Global media & idioms",
@@ -2427,9 +3565,21 @@
       "name": "Job interviews & career growth",
       "description": "307 workplace expressions for self-introductions, STAR interviews, leadership, executive updates, and compensation"
     },
+    "office-daily-english": {
+      "name": "Everyday office English",
+      "description": "389 everyday words for meetings, email, phone calls, leave, expenses, and HR"
+    },
     "cross-border-ecommerce": {
       "name": "Cross-border e-commerce & DTC",
       "description": "327 practical terms for storefronts, paid ads ROAS, retention, supply chain, Amazon FBA, and global compliance"
+    },
+    "foreign-trade-logistics": {
+      "name": "Foreign trade and logistics",
+      "description": "414 terms and email phrases of foreign trade: enquiries, quotations, Incoterms, letters of credit, shipping, customs, insurance, and claims"
+    },
+    "hotel-restaurant-service": {
+      "name": "Hotel and restaurant service",
+      "description": "410 words and phrases for hotel and restaurant staff: bookings, rooms, orders, drinks, banquets, and complaints"
     },
     "ja-anime-daily-spoken": {
       "name": "Japanese anime, drama & daily life",
@@ -2455,6 +3605,18 @@
       "name": "Semiconductors, hardware & EV engineering",
       "description": "332 core hardware terms covering wafer fab, IC design, embedded PCB, EV batteries/BMS, ADAS, and robotics"
     },
+    "mechanical-automotive": {
+      "name": "Mechanical engineering & automotive",
+      "description": "514 common terms for parts, machine tools, machining, measuring, drawings, production, and cars"
+    },
+    "electrical-automation": {
+      "name": "Electrical and automation",
+      "description": "438 terms of motors, transformers, power distribution, protection, earthing, PLCs, instruments, drives, safety, and testing"
+    },
+    "construction-site": {
+      "name": "Construction site",
+      "description": "447 terms for building sites: surveying, earthworks, concrete, steel, roads, services, quality, safety, contracts, and handover"
+    },
     "biotech-pharma-clinical": {
       "name": "Biotech, pharma & clinical trials",
       "description": "291 life-science R&D terms covering molecular assays, drug discovery, biologics, pharmacology, clinical trials, and regulatory affairs"
@@ -2479,6 +3641,42 @@
       "name": "University math, statistics & physics STEM English",
       "description": "289 core STEM terms covering calculus, linear algebra, probability & statistics, mechanics, thermodynamics, electromagnetism, and quantum physics"
     },
+    "intl-mathematics": {
+      "name": "International school mathematics",
+      "description": "323 subject terms for A-Level, IGCSE, and AP students: numbers, algebra, geometry, trigonometry, calculus, and statistics"
+    },
+    "intl-physics": {
+      "name": "International school physics",
+      "description": "298 subject terms for A-Level, IGCSE, and AP students: mechanics, heat, waves, light, electricity, magnetism, quantum, nuclear, and space physics"
+    },
+    "intl-chemistry": {
+      "name": "International school chemistry",
+      "description": "284 subject terms for A-Level, IGCSE, and AP students: bonding, amounts, energetics, kinetics, equilibria, acids, electrochemistry, organic chemistry, and lab equipment"
+    },
+    "intl-biology": {
+      "name": "International school biology",
+      "description": "318 subject terms for A-Level, IGCSE, and AP students: cells, enzymes, genetics, plants, the human body, immunity, evolution, ecology, and gene technology"
+    },
+    "intl-economics": {
+      "name": "International school economics",
+      "description": "256 subject terms for A-Level, IGCSE, and AP students: supply and demand, elasticity, market structures, national income, inflation, policy, and trade"
+    },
+    "intl-business": {
+      "name": "International school business",
+      "description": "249 subject terms for A-Level and IGCSE students: types of business, people, marketing, production, finance, accounts, and the economy"
+    },
+    "intl-computer-science": {
+      "name": "International school computer science",
+      "description": "339 subject terms for A-Level and IGCSE students: data, networks, hardware, software, security, algorithms, programming, databases, and logic circuits"
+    },
+    "intl-geography": {
+      "name": "International school geography",
+      "description": "379 subject terms for A-Level and IGCSE students: maps, rivers, coasts, climate, tectonics, ecosystems, population, cities, farming, and energy"
+    },
+    "ap-psychology": {
+      "name": "AP Psychology",
+      "description": "401 terms for AP Psychology: research, the brain, perception, memory, development, learning, social psychology, personality, and mental health"
+    },
     "film-music-art-photography": {
       "name": "Film, photography, music & visual arts English",
       "description": "286 creative-industry terms covering cinematography, editing, camera exposure, color grading, music theory, visual arts, and literary criticism"
@@ -2491,12 +3689,105 @@
       "name": "Sports, outdoor adventures & gaming English",
       "description": "296 everyday interest terms covering basketball/football/F1 commentary, hiking, camping, skiing, esports, and console/PC gaming"
     },
+    "game-farm-life": {
+      "name": "Game English: farm life",
+      "description": "510 words for farming games: crops, animals, fishing, mining, cooking, and town life; an independent list, not official for any game"
+    },
+    "game-block-building": {
+      "name": "Game English: block building",
+      "description": "525 words for block-building games: terrain, ores, crafting, building, circuits, monsters, and exploring; an independent list, not official for any game"
+    },
+    "ja-numbers-counters": {
+      "name": "Japanese numbers, dates and counters",
+      "description": "301 readings of numbers, dates, times, ages and counters, with the sound changes and the irregular ones"
+    },
+    "ja-part-time-job": {
+      "name": "Japanese for part-time jobs",
+      "description": "300 words and phrases for interviews, shifts, restaurants, convenience stores, supermarkets, payslips and quitting"
+    },
+    "ja-living-in-japan": {
+      "name": "Japanese for living in Japan",
+      "description": "350 words and phrases for the ward office, renting, utilities, banking, rubbish, clinics, emergencies and raising children"
+    },
+    "ja-special-readings": {
+      "name": "Japanese words with special kanji readings",
+      "description": "131 words such as 大人 and 今日 that cannot be read character by character, with prefectures"
+    },
+    "ja-loanwords": {
+      "name": "Japanese loanwords",
+      "description": "594 katakana words: false friends of English, shortened forms, and words used at work, in the news and online"
+    },
+    "ja-false-friends": {
+      "name": "Japanese–Chinese false friends",
+      "description": "200 words written like Chinese words but used differently, with the Japanese for the Chinese meaning"
+    },
+    "ja-yojijukugo": {
+      "name": "Japanese four-character idioms",
+      "description": "250 four-character idioms, grouped by how they differ from Chinese in characters and meaning"
+    },
+    "ja-transitive-pairs": {
+      "name": "Japanese transitive and intransitive verbs",
+      "description": "220 verbs in pairs such as 開く and 開ける, grouped by how their endings change"
+    },
+    "ja-anime-novels": {
+      "name": "Japanese in anime and light novels",
+      "description": "254 words and phrases from anime and light novels: pronouns, sentence endings, battles, other worlds, school and fan slang"
+    },
+    "ja-news": {
+      "name": "Japanese for the news",
+      "description": "484 words for the news: politics, the economy, world affairs, crime, disasters, society and the style of headlines"
+    },
+    "ja-eju-science": {
+      "name": "EJU mathematics and science",
+      "description": "554 Japanese terms for mathematics, physics, chemistry and biology in the EJU, by topic, with the words that exam questions use"
+    },
+    "ja-eju-japan-world": {
+      "name": "EJU Japan and the World",
+      "description": "351 Japanese terms for politics, the economy, society, geography and history in the EJU, with the words that exam questions use"
+    },
     "ja-compound-verbs-idioms": {
       "name": "Japanese compound verbs & everyday idioms",
       "description": "312 practical Japanese compound verbs (~komu/~dasu/~kiru/~au) and high-frequency body/daily idioms"
+    },
+    "biaori-chuji-1": {
+      "name": "Biaori Elementary 1",
+      "description": "Words of Standard Japanese (2nd ed.) Elementary, lessons 1–24, with Chinese translations"
+    },
+    "biaori-chuji-2": {
+      "name": "Biaori Elementary 2",
+      "description": "Words of Standard Japanese (2nd ed.) Elementary, lessons 25–48, with Chinese translations"
+    },
+    "biaori-zhongji-1": {
+      "name": "Biaori Intermediate 1",
+      "description": "Words of Standard Japanese (2nd ed.) Intermediate, lessons 1–16, with Chinese translations"
+    },
+    "biaori-zhongji-2": {
+      "name": "Biaori Intermediate 2",
+      "description": "Words of Standard Japanese (2nd ed.) Intermediate, lessons 17–32, with Chinese translations"
+    },
+    "minna-no-nihongo-1": {
+      "name": "Minna no Nihongo Elementary 1",
+      "description": "Words of Minna no Nihongo Elementary 1 (2nd ed.), lessons 1–25, with verbs in the masu form and Chinese translations"
+    },
+    "minna-no-nihongo-2": {
+      "name": "Minna no Nihongo Elementary 2",
+      "description": "Words of Minna no Nihongo Elementary 2 (2nd ed.), lessons 26–50, with verbs in the masu form and Chinese translations"
+    },
+    "gaokao-japanese-1": {
+      "name": "Gaokao Japanese: basic words",
+      "description": "Words of the junior high Japanese curriculum (2022), with Chinese translations"
+    },
+    "gaokao-japanese-2": {
+      "name": "Gaokao Japanese: senior high words",
+      "description": "Words of the senior high Japanese curriculum (2017), with Chinese translations"
     }
   },
   "shelves": {
+    "西班牙语进阶词": "Spanish words after the basics",
+    "法语进阶词": "French words after the basics",
+    "生活": "Everyday life",
+    "学习和工作": "Study and work",
+    "词汇和变化": "Words and forms",
     "中小学": "School",
     "小学": "Primary school",
     "初中": "Middle school",
@@ -2520,6 +3811,8 @@
     "北师大版 新教材": "BNU, new edition",
     "上教版 新教材": "Shanghai Education (senior high), new edition",
     "沪外教版 新教材": "Shanghai Foreign Language, new edition",
+    "鲁教版 新教材": "Lujiao, new edition",
+    "五四学制": "Five-four school system",
     "新概念英语 青少版": "New Concept English Junior",
     "入门级 A": "Starter A",
     "入门级 B": "Starter B",
@@ -2557,6 +3850,7 @@
     "全新版": "New edition",
     "第二版": "2nd edition",
     "第三版": "3rd edition",
+    "第四版": "4th edition",
     "雅思 · 托福": "Study abroad",
     "雅思": "IELTS",
     "托福": "TOEFL",
@@ -2571,9 +3865,15 @@
     "xdf 雅思中级直通车": "xdf IELTS intermediate",
     "听力": "Listening",
     "商务 · 托业": "Business · TOEIC",
+    "国际课程": "International schools",
     "多邻国": "Duolingo",
     "多邻国分级词汇": "Duolingo by level",
     "CEFR 词汇": "CEFR words",
+    "剑桥少儿 · KET · PET · FCE": "Cambridge exams",
+    "剑桥少儿英语": "Cambridge Young Learners",
+    "一级 Starters": "Starters",
+    "二级 Movers": "Movers",
+    "三级 Flyers": "Flyers",
     "日常英语": "Everyday English",
     "常用词": "Common words",
     "超频单词": "Very common words",
@@ -2611,9 +3911,28 @@
     "片假名": "Katakana",
     "中文释义": "Chinese meanings",
     "英文释义": "English meanings",
+    "英语": "English",
+    "其他": "Other",
     "其他语言": "Other languages",
+    "入门": "First steps",
+    "教材": "Textbooks",
+    "考试": "Exams",
+    "常用词和用法": "Common words and usage",
+    "生活和工作": "Life and work",
+    "新一代大学德语": "New College German",
     "德语": "German",
+    "法语": "French",
+    "西班牙语": "Spanish",
+    "俄语": "Russian",
+    "西语": "Spanish",
+    "俄语": "Russian",
+    "葡萄牙语": "Portuguese",
+    "葡语": "Portuguese",
+    "意大利语": "Italian",
+    "意语": "Italian",
     "哈萨克语": "Kazakh",
+    "韩语": "Korean",
+    "延世韩国语": "Yonsei Korean",
     "印尼语": "Indonesian",
     "一上": "1A",
     "一下": "1B",
@@ -2633,6 +3952,19 @@
     "八下": "8B",
     "九上": "9A",
     "九下": "9B",
+    "标准日本语": "Standard Japanese (Biaori)",
+    "大家的日语": "Minna no Nihongo",
+    "日语留考": "EJU",
+    "数学和理科": "Mathematics and science",
+    "综合科目": "Japan and the World",
+    "高考日语": "Gaokao Japanese",
+    "初级上": "Elementary 1",
+    "初级下": "Elementary 2",
+    "中级上": "Intermediate 1",
+    "中级下": "Intermediate 2",
+    "初级 {n}": "Elementary {n}",
+    "基础词": "Basic words",
+    "高中词": "Senior high words",
     "日语单词": "Japanese words",
     "日语高频单词": "Frequent Japanese words",
     "译林版 旧版": "Yilin, old edition",
@@ -2643,7 +3975,18 @@
     "湘少版 新教材": "Xiangshao, new edition",
     "闽教版 新教材": "Minjiao, new edition",
     "人教精通版 新教材": "PEP Jingtong, new edition",
-    "短语 · 句型": "Phrases & sentences",
+    "北京版 新教材": "Beijing, new edition",
+    "教科版（广州） 新教材": "Guangzhou, new edition",
+    "陕旅版 新教材": "Shaanxi, new edition",
+    "川教版 新教材": "Sichuan, new edition",
+    "科普版 新教材": "Popular Science, new edition",
+    "湘鲁版 新教材": "Hunan–Shandong, new edition",
+    "鲁科版 新教材": "Shandong Science and Technology, new edition",
+    "重大版 新教材": "Chongqing University, new edition",
+    "辽师大版 新教材": "Liaoning Normal University, new edition",
+    "接力版 新教材": "Jieli, new edition",
+    "粤教沪外教版 新教材": "Guangdong–Shanghai, new edition",
+    "动词变化 · 拼写 · 短语 · 句型": "Verb forms, spelling, phrases & sentences",
     "生活 · 场景": "Everyday scenes"
   }
 }

@@ -197,7 +197,7 @@ test('on the first day, the missed words come once more', async ({ page }) => {
   await page.goto('/')
   await start(page)
   await typeChapter(page, CHAPTER, ['cancel', 'kettle'])
-  await expect(page.getByText('第 1 章的新词打完了，把打错的 2 个再打一遍，看中文打出来。')).toBeVisible()
+  await expect(page.getByText('第 1 章的新词打完了，把没记牢的 2 个再打一遍，看中文打出来。')).toBeVisible()
   await typeReview(page, ['cancel', 'kettle'])
   await expect(result(page).getByText('复习 2 个，全想起来了')).toBeVisible()
 })
@@ -254,6 +254,20 @@ test('turning it off in the middle shows the results at once, and it stays off',
   await typeChapter(page)
   await expect(result(page)).toBeVisible()
   expect(await readTable(page, 'chapterRecords')).toHaveLength(2)
+})
+
+test('the switch says what a click has done, for a moment', async ({ page }) => {
+  await page.goto('/')
+  await expect.poll(() => readWord(page)).toBe('cancel')
+  const on = page.getByText('自动复习已打开，每章后面接着复习几个词', { exact: true }).first()
+  const off = page.getByText('自动复习已关', { exact: true }).first()
+  await switchButton(page).click()
+  await expect(on).toBeVisible()
+  await switchButton(page).click()
+  await expect(off).toBeVisible()
+  await expect(on).toHaveCount(0)
+  // The pointer is still on the button.
+  await expect(off).toHaveCount(0)
 })
 
 test('in a narrow window, the switch is in the menu', async ({ page }) => {
@@ -320,7 +334,7 @@ test('someone who listens gets the review by its meaning, and the chapter is cou
     await expect.poll(() => readWord(page)).not.toBe(word)
   }
 
-  await expect(page.getByText('第 1 章的新词打完了，把打错的 1 个再打一遍，看中文打出来。')).toBeVisible()
+  await expect(page.getByText('第 1 章的新词打完了，把没记牢的 1 个再打一遍，看中文打出来。')).toBeVisible()
   await expect(meaning(page, 'remote')).toBeVisible()
   await expect(listen).toBeHidden()
   await typeReview(page, ['remote'])
@@ -506,7 +520,7 @@ test.describe('on a phone', () => {
       if (word === 'remote') await page.waitForTimeout(700)
       await typePhoneWord(page, word)
     }
-    await expect(page.getByText('新词打完了，把打错的 1 个再打一遍，看中文打出来')).toBeVisible()
+    await expect(page.getByText('新词打完了，把没记牢的 1 个再打一遍，看中文打出来')).toBeVisible()
     await touchKeys(page, 'remote')
     await expect(page.getByTestId('phone-results').getByText('复习 1 个，')).toBeVisible()
   })

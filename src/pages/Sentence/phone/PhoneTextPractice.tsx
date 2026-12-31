@@ -1,3 +1,4 @@
+import { useTextLanguage } from '../textLanguage'
 import type { ReadAloud } from '../useReadAloud'
 import type { FlowLine } from './PhoneFlow'
 import PhoneFlow from './PhoneFlow'
@@ -13,8 +14,9 @@ import { allowSound } from '@/pages/Typing/phone/allowSound'
 import { usePhoneKeyboard } from '@/pages/Typing/phone/usePhoneKeyboard'
 import { keySoundsConfigAtom } from '@/store'
 import { hasPeekedOnPhoneAtom } from '@/store/phoneAtom'
+import { HANGUL_KEYS } from '@/utils/hangul'
 import { useAtom, useAtomValue } from 'jotai'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -42,13 +44,39 @@ type PhoneTextPracticeProps = {
   onForward: () => void
 }
 
+type DueKeyboardProps = Omit<ComponentProps<typeof Keyboard>, 'labels' | 'nextKey' | 'nextLabel' | 'twice'> & {
+  typer: PhoneTyper
+  keyboardRef: Ref<KeyboardRef>
+}
+
+/** The keys. In a Korean or Russian text they show its letters, and which one is next, unless the word is hidden. */
+function DueKeyboard({ typer, keyboardRef, ...props }: DueKeyboardProps) {
+  const language = useTextLanguage()
+  const isKorean = language === 'ko'
+  const hasNextKey = isKorean || language === 'ru'
+  useSyncExternalStore(typer.subscribe, () => (hasNextKey ? typer.nextKeys : ''))
+  const { due } = typer
+  const isGiven = hasNextKey && typer.isDueGiven
+  const letter = isGiven ? due.dueHangul : null
+  return (
+    <Keyboard
+      {...props}
+      ref={keyboardRef}
+      labels={isKorean ? HANGUL_KEYS : undefined}
+      nextKey={isGiven ? due.due : undefined}
+      nextLabel={letter?.letter ?? (isGiven ? due.dueRussian : undefined)}
+      twice={letter?.isTwice ? (letter.isAgain ? 'again' : 'first') : undefined}
+    />
+  )
+}
+
 /** The sentences right above the keys, for those of a dictionary and of an article. */
 export default function PhoneTextPractice(props: PhoneTextPracticeProps) {
   const { typer, later, getLine, heading, dots, action, notice, readAloud, onListen, onBack, onForward } = props
   const { t } = useTranslation()
   useSyncExternalStore(typer.subscribe, () => typer.place)
   const keyboardRef = useRef<KeyboardRef>(null)
-  const { areaRef, layout, noteTouch, learn } = usePhoneKeyboard()
+  const { areaRef, layout, noteTouch, learn } = usePhoneKeyboard(useTextLanguage() === 'ru' ? 'russian' : 'latin')
   const [playKeySound] = useKeySounds()
   const { isOpen: isKeySoundOpen, isOpenClickSound } = useAtomValue(keySoundsConfigAtom)
   const [hasPeeked, setHasPeeked] = useAtom(hasPeekedOnPhoneAtom)
@@ -122,8 +150,9 @@ export default function PhoneTextPractice(props: PhoneTextPracticeProps) {
           </RowButton>
         </div>
       </KeyRow>
-      <Keyboard
-        ref={keyboardRef}
+      <DueKeyboard
+        typer={typer}
+        keyboardRef={keyboardRef}
         layout={layout}
         getWord={() => typer.due}
         onPress={onPress}

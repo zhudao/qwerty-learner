@@ -4,6 +4,7 @@ import { CurrentWordContext } from '@/pages/Typing/store'
 import { currentDictInfoAtom } from '@/store'
 import { isImeText, isLegal } from '@/utils'
 import { canReadKeys } from '@/utils/inputMethod'
+import { hasLatinAccents, readKeyOfLanguage } from '@/utils/letterKeys'
 import { useAtomValue } from 'jotai'
 import { useContext, useLayoutEffect, useRef } from 'react'
 
@@ -21,7 +22,9 @@ export default function KeyEventHandler({
   const { isTyping } = useContext(CurrentWordContext)!
 
   const { language } = useAtomValue(currentDictInfoAtom)
-  const isLatin = canReadKeys(language)
+  const isReadByPlace = language === 'ko' || language === 'ru'
+  const isLatin = canReadKeys(language) || isReadByPlace
+  const hasAccents = hasLatinAccents(language)
   const readKeysRef = useRef(readKeys)
 
   // The listeners stay in place while the word changes, and always call the latest handlers.
@@ -42,6 +45,15 @@ export default function KeyEventHandler({
         return
       }
 
+      // The place of the key is enough. A Korean, Russian or Chinese input method may be on, and may think that it composes something.
+      const letter = !e.altKey && !e.ctrlKey && !e.metaKey ? readKeyOfLanguage(e, language) : undefined
+      if (letter) {
+        // Firefox uses the key of э for find-as-you-type.
+        if (e.code === 'Quote' || e.code === 'Slash') e.preventDefault()
+        if (!e.repeat) handlersRef.current.updateInput({ type: 'add', value: letter, event: e })
+        return
+      }
+
       // Composition and auto-repeat are not committed letters.
       if (e.isComposing || e.repeat) return
       const isTaken = e.keyCode === 229 || e.key === 'Process'
@@ -54,7 +66,9 @@ export default function KeyEventHandler({
         return
       }
 
-      if (isLegal(char) && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      // Option+S on a Mac gives ß, and so does AltGr+S on the international keyboard. Windows reports AltGr as Ctrl+Alt.
+      const isAccented = hasAccents && !e.metaKey && e.altKey && /^[\u00c0-\u024f]$/.test(char)
+      if (isLegal(char) && ((!e.altKey && !e.ctrlKey && !e.metaKey) || isAccented)) {
         // Firefox uses these unmodified keys for find-as-you-type.
         if (char === "'" || char === '/') e.preventDefault()
         handlersRef.current.updateInput({ type: 'add', value: char, event: e })
@@ -72,7 +86,7 @@ export default function KeyEventHandler({
       window.removeEventListener('keydown', onKeydown)
       window.removeEventListener('compositionend', onCompositionEnd)
     }
-  }, [isTyping, isLatin])
+  }, [isTyping, isLatin, hasAccents, language])
 
   return <></>
 }

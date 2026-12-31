@@ -1,10 +1,13 @@
 import Tooltip from '@/components/Tooltip'
+import WrittenWord from '@/components/WrittenWord'
 import { FOCUS_RING, ICON_BUTTON, ROW_ICON_BUTTON } from '@/components/ui/styles'
 import { useIsPhone } from '@/hooks/useIsPhone'
-import { generateWordSoundSrc } from '@/hooks/usePronunciation'
+import { generateWordSoundSrc, getTwinSoundSrc, prepareVoice, speakWord } from '@/hooks/usePronunciation'
 import { LANG_PRON_MAP } from '@/resources/soundResource'
 import { pronunciationConfigAtom } from '@/store'
-import type { LanguageType } from '@/typings'
+import type { LanguageType, PronunciationType } from '@/typings'
+import { stopSpeaking } from '@/utils/systemVoice'
+import { getPlainWord } from '@/utils/writtenWord'
 import { useAtomValue } from 'jotai'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -14,9 +17,10 @@ import IconVolume from '~icons/tabler/volume'
 
 type BookRowProps = {
   word: string
+  /** How the word is written, when that is not how it is typed. */
   notation?: string
   /** What to read aloud, and in which language. Romaji alone does not tell every Japanese reading. */
-  sound: { text: string; language: LanguageType; notation?: string }
+  sound: { text: string; language: LanguageType; accent?: PronunciationType; notation?: string }
   meaning: ReactNode
   /** The column before the last: the dictionary, or something else about the word. */
   note: ReactNode
@@ -32,12 +36,13 @@ type BookRowProps = {
 let audio: HTMLAudioElement | undefined
 
 /** Plays the first of the sounds that the service has. Safari lets only the element that a click has started play another one later. */
-function playFirst(player: HTMLAudioElement, [src, ...others]: string[], rate: number) {
+function playFirst(player: HTMLAudioElement, [src, ...others]: string[], rate: number, speak: () => boolean) {
   player.src = src
   // A new source sets it back.
   player.playbackRate = rate
   player.play().catch((error) => {
-    if (audio === player && error.name === 'NotSupportedError' && others.length > 0) playFirst(player, others, rate)
+    if (audio === player && error.name === 'NotSupportedError' && others.length > 0) playFirst(player, others, rate, speak)
+    else if (audio === player && error.name === 'NotSupportedError' && speak()) return
     else console.error('Failed to play the word:', error)
   })
 }
@@ -54,23 +59,23 @@ export default function BookRow({ word, notation, sound, meaning, note, value, o
   const play = () => {
     // The setting follows the dictionary in practice, which can be another language.
     const { pronunciation, defaultPronIndex } = LANG_PRON_MAP[sound.language]
-    const pron = pronunciation.some((item) => item.pron === type) ? type : pronunciation[defaultPronIndex].pron
+    const pron = sound.accent ?? (pronunciation.some((item) => item.pron === type) ? type : pronunciation[defaultPronIndex].pron)
     // Youdao has らけっと but not ラケット.
-    const sources = [generateWordSoundSrc(sound.text, pron, sound.notation), generateWordSoundSrc(sound.text, pron)]
+    const twin = getTwinSoundSrc(pron, sound.notation)
+    const sources = twin ? [twin] : [generateWordSoundSrc(sound.text, pron, sound.notation), generateWordSoundSrc(sound.text, pron)]
     const found = Array.from(new Set(sources)).filter(Boolean)
     if (found.length === 0) return
     audio?.pause()
+    stopSpeaking()
+    prepareVoice(pron)
     audio = new Audio()
     audio.volume = volume
-    playFirst(audio, found, rate)
+    playFirst(audio, found, rate, () => speakWord(sound.text, pron, { volume, rate }))
   }
 
-  const name = (
-    <>
-      {word}
-      {notation && <span className="ml-2 font-sans text-sm text-muted-foreground">{notation}</span>}
-    </>
-  )
+  const { language } = sound
+  const name = <WrittenWord name={word} notation={notation} language={language} isStacked={!isPhone} />
+  const playLabel = t('wordBook.playWord', { word: getPlainWord({ name: word, notation }, language) })
 
   if (isPhone) {
     return (
@@ -94,12 +99,7 @@ export default function BookRow({ word, notation, sound, meaning, note, value, o
           </span>
           {isExpanded && <span className="mt-0.5 block text-[13px] text-muted-foreground">{note}</span>}
         </button>
-        <button
-          type="button"
-          onClick={play}
-          aria-label={t('wordBook.playWord', { word })}
-          className={`mt-1 ${ICON_BUTTON} ${remove ? '' : '-mr-3'}`}
-        >
+        <button type="button" onClick={play} aria-label={playLabel} className={`mt-1 ${ICON_BUTTON} ${remove ? '' : '-mr-3'}`}>
           <IconVolume className="h-5 w-5" />
         </button>
         {remove && (
@@ -132,7 +132,7 @@ export default function BookRow({ word, notation, sound, meaning, note, value, o
             <span className="min-w-0 font-mono text-base wrap-break-word text-foreground">{name}</span>
           )}
           <Tooltip content={t('common.playPronunciation')}>
-            <button type="button" onClick={play} aria-label={t('wordBook.playWord', { word })} className={ROW_ICON_BUTTON}>
+            <button type="button" onClick={play} aria-label={playLabel} className={ROW_ICON_BUTTON}>
               <IconVolume className="h-[18px] w-[18px]" />
             </button>
           </Tooltip>

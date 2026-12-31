@@ -739,6 +739,8 @@ test.describe('the ways to type', () => {
     await open(page)
     await openArticle(page)
     await type(page, FOX.slice(0, 1))
+    // The button says it, so the marks of the sentences do not.
+    await expect(page.getByText('看着打')).toHaveCount(1)
     await button(page, '提示：看着打').click()
     await page.getByRole('menuitemradio', { name: /只看中文/ }).click()
     await expect(current(page)).toHaveAttribute('data-mode', 'translation')
@@ -1020,6 +1022,10 @@ test.describe('what is saved', () => {
     await openArticle(page)
     await type(page, FOX.slice(2))
     await expect(results(page)).toContainText(/8句/)
+    // A moment later, the page reads the records to choose whether to ask for a donation. That fails without a trace.
+    await page.waitForTimeout(1500)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(results(page)).toBeVisible()
   })
 
   test('the folder keeps the articles, and brings them back to a cleared browser', async ({ page, browserName }) => {

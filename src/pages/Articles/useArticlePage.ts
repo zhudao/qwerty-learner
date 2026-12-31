@@ -1,30 +1,21 @@
 import type { LineResult } from '../Sentence/SentenceTyper'
 import { useReadAloud } from '../Sentence/useReadAloud'
 import type { Article, Results } from './article'
-import {
-  createProgress,
-  editArticle,
-  findUntyped,
-  isStarted,
-  loadArticle,
-  pickBlanks,
-  placeAt,
-  startOver,
-  toResults,
-  touch,
-} from './article'
+import { createProgress, editArticle, findUntyped, isStarted, loadArticle, placeAt, startOver, toResults, touch } from './article'
 import type { ArticleLocationState, ArticleNotice } from './articleState'
-import { articleNoticeAtom, getArticleUrl } from './articleState'
+import { articleNoticeAtom } from './articleState'
 import type { CleanLine } from './cleanText'
 import { createPastedArticle } from './pasteArticle'
 import { savePasteDraft } from './pasteDraft'
-import { finishRound } from './rounds'
+import { pickBlanks } from './pickBlanks'
+import { finishRound, recordFinishedArticle } from './rounds'
 import { useArticleSaving } from './useArticleSaving'
 import { useArticleInvite } from '@/components/Donation'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useLatestState } from '@/hooks/useLatestState'
 import { useLeaveArticle } from '@/hooks/useLeaveArticle'
 import { ARTICLE_MODES, articleConfigAtom } from '@/store/articleAtom'
+import { getArticleUrl } from '@/utils/articleUrl'
 import type { IArticleProgress } from '@/utils/db/articles'
 import {
   createRoundId,
@@ -36,7 +27,6 @@ import {
   saveProgress,
 } from '@/utils/db/articles'
 import type { SentenceMode } from '@/utils/db/sentences'
-import { recordFinishedText } from '@/utils/mixpanel'
 import { useAtom } from 'jotai'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -66,13 +56,14 @@ export function useArticlePage({ id, isBlocked = false, onEditAgain }: ArticlePa
   const { isFromList, outcome } = (location.state as ArticleLocationState | null) ?? {}
   const leave = useLeaveArticle()
   const { hasFailed: hasSaveFailed, retry: saveAgain } = useArticleSaving()
-  const readAloud = useReadAloud()
   const [hasAskedForVoice, setHasAskedForVoice] = useState(false)
   const [config, setConfig] = useAtom(articleConfigAtom)
   const [message, setMessage] = useAtom(articleNoticeAtom)
   const showNotice = (notice: ArticleNotice, articleId = id) => setMessage({ id: articleId, notice })
 
   const [article, setArticle] = useState<Article>()
+  const language = article?.library?.chapterText?.language ?? 'en'
+  const readAloud = useReadAloud(language)
   // One key can end a sentence and begin the next one, so both have to see the latest results.
   const [round, setRound, roundRef] = useLatestState<Round>()
   const [exercise, setExercise, exerciseRef] = useLatestState<Exercise>()
@@ -99,7 +90,7 @@ export function useArticlePage({ id, isBlocked = false, onEditAgain }: ArticlePa
   const endRound = (article: Article, { progress, results }: Round, mode: SentenceMode) => {
     const end = finishRound(article, progress, results, mode)
     const isOver = end.progress.round !== progress.round
-    if (isOver) recordFinishedText('article')
+    if (isOver) recordFinishedArticle(article)
     saveProgress(end.progress)
     setRest(undefined)
     setRound({ progress: end.progress, results: isOver ? NO_RESULTS : results })
@@ -274,7 +265,7 @@ export function useArticlePage({ id, isBlocked = false, onEditAgain }: ArticlePa
     if (!article) return []
     const { id, text } = article.lines[at]
     const missed = exercise?.kind === 'missed' ? shown?.results.get(id)?.mistakes.map(({ word }) => word.toLowerCase()) : missedWords
-    return pickBlanks(text, missed ?? [])
+    return pickBlanks(text, missed ?? [], article.library?.chapterText?.words, language !== 'en')
   }
   const allIndexes = useMemo(() => article?.lines.map((_, index) => index) ?? [], [article])
 
@@ -343,6 +334,7 @@ export function useArticlePage({ id, isBlocked = false, onEditAgain }: ArticlePa
 
   return {
     article,
+    language,
     status,
     reload: () => setTryCount((count) => count + 1),
     round,

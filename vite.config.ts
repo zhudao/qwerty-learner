@@ -1,4 +1,6 @@
 import { articleWordsPlugin } from './scripts/articleWords'
+import { readNewDictionaries } from './scripts/changelogPage'
+import { chapterTextsPlugin } from './scripts/chapterTexts'
 import { examplesPlugin, notesPlugin, sensesPlugin } from './scripts/examples'
 import { introductionPlugin } from './scripts/introduction'
 import { meaningsPlugin } from './scripts/meanings'
@@ -41,6 +43,7 @@ export default defineConfig(async ({ mode }) => {
       meaningsPlugin() as PluginOption,
       wordLibraryPlugin() as PluginOption,
       articleWordsPlugin() as PluginOption,
+      chapterTextsPlugin() as PluginOption,
       introductionPlugin() as PluginOption,
       searchPagesPlugin() as PluginOption,
       plainPreviewPlugin(),
@@ -68,6 +71,7 @@ export default defineConfig(async ({ mode }) => {
     },
     define: {
       REACT_APP_DEPLOY_ENV: JSON.stringify(process.env.REACT_APP_DEPLOY_ENV),
+      NEW_DICTIONARIES: JSON.stringify(readNewDictionaries()),
       LATEST_COMMIT_HASH: JSON.stringify(latestCommitHash + (process.env.NODE_ENV === 'production' ? '' : ' (dev)')),
     },
     resolve: {

@@ -130,7 +130,7 @@
   {
     "name": "marine",
     "trans": [
-      "adj. 海生的；航海的，海运的；船舶的；海产的 n. （海军）士兵或军官；舰队；水兵；海运业"
+      "adj. 海洋的；海生的；海产的；航海的，海运的；船舶的 n. （海军）士兵或军官；舰队；水兵；海运业"
     ],
     "usphone": "məˈriːn",
     "ukphone": "məˈriːn"
@@ -1684,7 +1684,7 @@
   {
     "name": "quantum",
     "trans": [
-      "n. 量子论；额"
+      "n. 量子；定量"
     ],
     "usphone": "ˈkwɑːntəm",
     "ukphone": "ˈkwɒntəm"
@@ -15575,7 +15575,7 @@
   {
     "name": "forager",
     "trans": [
-      "n. 抢劫者；强征队员"
+      "n. 觅食者；搜寻（食物）的人"
     ],
     "usphone": "ˈfɔːrɪdʒɚ",
     "ukphone": "'fɒrɪdʒə"
@@ -35439,7 +35439,7 @@
   {
     "name": "resourceful",
     "trans": [
-      "adj. 资源丰富的;富于机智的;有策略的"
+      "adj. 富于机智的;有策略的;资源丰富的"
     ],
     "usphone": "rɪˈsɔːrsfl",
     "ukphone": "rɪˈsɔːsfl"
@@ -37561,7 +37561,7 @@
   {
     "name": "unscrupulousness",
     "trans": [
-      "n. 狂妄"
+      "n. 不择手段，肆无忌惮"
     ],
     "usphone": "ʌn'skru:pjuləsnis",
     "ukphone": "ʌn'skruːpjələsnəs"
@@ -46583,7 +46583,7 @@
   {
     "name": "installment",
     "trans": [
-      "n.安装；分期付款；部分；就职"
+      "n.分期付款；部分；安装；就职"
     ],
     "usphone": "ɪnˈstɔːlmənt",
     "ukphone": "ɪnˈstɔːlmənt"
@@ -47440,7 +47440,7 @@
   {
     "name": "ignore",
     "trans": [
-      "vt. 驳回诉讼，忽视，不理睬"
+      "vt. 忽视，不理睬，驳回诉讼"
     ],
     "usphone": "ɪɡˈnɔːr",
     "ukphone": "ɪɡˈnɔː"
@@ -56431,7 +56431,7 @@
   {
     "name": "decimate",
     "trans": [
-      "vt. 十中抽一，取十分之一；大批杀害"
+      "vt. 大批杀害；十中抽一，取十分之一"
     ],
     "usphone": "ˈdesɪmeɪt",
     "ukphone": "ˈdesɪmeɪt"
@@ -56791,7 +56791,7 @@
   {
     "name": "plead",
     "trans": [
-      "vt. 为...辩护；托称；借口 vi. 恳求；辩护"
+      "vi. 恳求；辩护 vt. 为…辩护；借口；托称"
     ],
     "usphone": "plid",
     "ukphone": "pliːd"
@@ -60008,7 +60008,7 @@
   {
     "name": "balk",
     "trans": [
-      "n. 障碍；错误 vt. 阻止；推诿；错过"
+      "vi. 畏缩，不愿做 vt. 阻碍 n. 障碍"
     ],
     "usphone": "bɔk",
     "ukphone": "bɔːk"

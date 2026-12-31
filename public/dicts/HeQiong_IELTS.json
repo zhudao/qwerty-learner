@@ -835,7 +835,7 @@
   },
   {
     "name": "venue",
-    "trans": ["n. 审判地，集合地，场所"],
+    "trans": ["n. 举办场所，集合地，审判地"],
     "usphone": "ˈvenjuː",
     "ukphone": "ˈvenjuː"
   },
@@ -1321,7 +1321,7 @@
   },
   {
     "name": "outfit",
-    "trans": ["n. 机构，配备，用具"],
+    "trans": ["n. 整套服装；配备，用具；机构"],
     "usphone": "ˈaʊtfɪt",
     "ukphone": "ˈaʊtfɪt"
   },
@@ -5359,7 +5359,7 @@
   },
   {
     "name": "baby",
-    "trans": ["adj. sitter/baby-sitter，临时照顾孩子的"],
+    "trans": ["n. 婴儿（baby-sitter 指临时照看孩子的人）"],
     "usphone": "ˈbeɪbi",
     "ukphone": "ˈbeɪbi"
   },
@@ -7759,7 +7759,7 @@
   },
   {
     "name": "relative",
-    "trans": ["adj. 相对的；n. 亲戚"],
+    "trans": ["n. 亲戚；adj. 相对的"],
     "usphone": "ˈrelətɪv",
     "ukphone": "ˈrelətɪv"
   },
@@ -14376,8 +14376,8 @@
     "ukphone": "liːp"
   },
   {
-    "name": "vigour/",
-    "trans": ["vigor，精力"],
+    "name": "vigour",
+    "trans": ["精力，活力（美式拼写 vigor）"],
     "usphone": "ˈvɪɡər",
     "ukphone": "ˈvɪɡə(r)"
   },
