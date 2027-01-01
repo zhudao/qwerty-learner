@@ -47,7 +47,7 @@ export function speakWord(word: string, type: PronunciationType, options: VoiceO
 /** The address of a sound that is on this site. */
 const getOwnSound = (spoken: string, type: string) => `${import.meta.env.BASE_URL}sounds/${type}/${toSoundFile(spoken)}`
 
-export function generateWordSoundSrc(word: string, pronunciation: Exclude<PronunciationType, false>, notation?: string): string {
+function generateWordSoundSrc(word: string, pronunciation: Exclude<PronunciationType, false>, notation?: string): string {
   const cleaned = toSpoken(word, pronunciation)
   if (!cleaned) return ''
   const spoken = pronunciation === 'romaji' ? kanaReading(cleaned, notation) : cleaned
@@ -100,9 +100,18 @@ const canBegin = ({ readyState }: HTMLAudioElement) => readyState >= HTMLMediaEl
 
 const isReadyToPlay = (howl: Howl) => howl.state() === 'loaded' && getElements(howl).some(canBegin)
 
+/**
+ * Many files do not say how long they are. WebKit can then report a length of 0 when it is ready to play one, and Howler takes
+ * the sound for one that is already over. Without an end, it waits until the browser says that the sound has ended.
+ */
+function playWithoutLength(howl: Howl) {
+  if (howl.duration() === 0) Object.assign(howl, { _sprite: { __default: [0, Infinity] } })
+}
+
 function playNow(howl: Howl) {
   // Howler would open a second player for it, which plays when it has loaded, whatever word it belongs to by then.
   if (howl.playing()) return
+  playWithoutLength(howl)
   // After a failed download, `load` gives it another player. Howler would still choose the first one, which has no sound.
   const players = getPlayers(howl)
   howl.play(players.length > 1 ? players.find(({ _node }) => _node && canBegin(_node))?._id : undefined)
@@ -126,8 +135,9 @@ const missingSounds = new Set<string>()
  */
 type Sounds = { src: string; fallback: string; replaced?: string; isTwin?: boolean }
 
-/** The sound of this site for a word whose letters can be read in two ways, or nothing for other words. */
-export function getTwinSoundSrc(type: PronunciationType, notation?: string): string {
+/** The sound of this site for a word whose letters can be read in two ways, or for an exam answer. Nothing for other words. */
+function getTwinSoundSrc(word: string, type: PronunciationType, notation?: string): string {
+  if (notation && (type === 'us' || type === 'uk')) return getOwnSound(word, 'en')
   const twin = toTwin(type, notation)
   return twin ? getOwnSound(twin, 'ru') : ''
 }
@@ -135,7 +145,7 @@ export function getTwinSoundSrc(type: PronunciationType, notation?: string): str
 /** The sound to begin with, and the one to try when Youdao does not have it. */
 function chooseSounds(word: string, type: PronunciationType, notation?: string): Sounds {
   // There is no word while its sound is not wanted.
-  const twin = word && getTwinSoundSrc(type, notation)
+  const twin = word && getTwinSoundSrc(word, type, notation)
   if (twin) return { src: twin, fallback: '', isTwin: true }
   const src = generateWordSoundSrc(word, type, notation)
   if (type && SITE_SOUND_LANGUAGES.has(type) && src) {
@@ -145,6 +155,13 @@ function chooseSounds(word: string, type: PronunciationType, notation?: string):
   // Youdao has らけっと but not ラケット. Retry a rejected notation as romaji.
   const romaji = generateWordSoundSrc(word, type)
   return { src, fallback: romaji === src ? '' : romaji }
+}
+
+/** The addresses of the sound, the best one first, for a list that plays a word by itself. */
+export function getSoundSources(word: string, type: PronunciationType, notation?: string): string[] {
+  const { src, fallback, replaced = '' } = chooseSounds(word, type, notation)
+  // What Youdao did not have a moment ago may only have failed for once.
+  return Array.from(new Set([src, fallback, replaced])).filter(Boolean)
 }
 
 function createSound(src: string, isMissing = false): Howl {
@@ -438,7 +455,7 @@ export function usePreloadPronunciationSound(
 ) {
   const type = useWordAccent(source)
   const isOpen = useAtomValue(pronunciationIsOpenAtom)
-  const src = word && isOpen ? getTwinSoundSrc(type, notation) || generateWordSoundSrc(word, type, notation) : ''
+  const src = word && isOpen ? getTwinSoundSrc(word, type, notation) || generateWordSoundSrc(word, type, notation) : ''
   const getSounds = useStableCallback(() => {
     const sounds = chooseSounds(word ?? '', type, notation)
     // The romaji of a Japanese word is only seldom needed.

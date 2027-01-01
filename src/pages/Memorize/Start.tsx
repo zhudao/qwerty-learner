@@ -14,15 +14,16 @@ import { idDictionaryMap } from '@/resources/dictionary'
 import { memorizeConfigAtom } from '@/store/memorizeAtom'
 import type { PlanSettings } from '@/utils/memorize'
 import { useAtomValue } from 'jotai'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** A look and a click for most words, and typing the forgotten ones, which come again. New ones are mostly forgotten. */
 const SECONDS = { review: 11, new: 24 }
 
-type StartProps = { session: LoadedSession; settings: PlanSettings; onStart: () => void }
+type StartProps = { session: LoadedSession; settings: PlanSettings; otherReview?: ReactNode; onStart: () => void }
 
 /** What there is to do today, before the first card. */
-export default function Start({ session, settings, onStart }: StartProps) {
+export default function Start({ session, settings, otherReview, onStart }: StartProps) {
   const { t } = useTranslation()
   const isPhone = useIsPhone()
   const { goal, source } = useAtomValue(memorizeConfigAtom)
@@ -60,7 +61,7 @@ export default function Start({ session, settings, onStart }: StartProps) {
           <p className="mt-2 text-[15px] text-secondary-foreground tabular-nums">{parts.join(t('common.comma'))}</p>
           <div className="mt-6 space-y-3 border-t border-border pt-5 text-[15px] leading-relaxed text-secondary-foreground">
             <p>{t(goal === 'spell' ? 'memorize.start.howSpell' : 'memorize.start.how')}</p>
-            {isBehind && <p>{t('memorize.start.behind')}</p>}
+            {isBehind && settings.newPerDay > 0 && <p>{t('memorize.start.behind')}</p>}
             {hasSource && (
               <div className="flex flex-wrap items-center gap-x-3">
                 <p>{t('memorize.start.source', { name: sourceName })}</p>
@@ -81,6 +82,7 @@ export default function Start({ session, settings, onStart }: StartProps) {
               <Kbd isOnColor>Enter</Kbd>
             </Button>
           )}
+          {otherReview}
         </div>
       </div>
       {isPhone && (

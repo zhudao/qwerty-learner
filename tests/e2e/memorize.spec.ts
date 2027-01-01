@@ -440,7 +440,7 @@ test.describe('a new word that the user knows makes room for another one', () =>
     await expect(page.getByText('1 / 5')).toBeVisible()
     for (const name of WORDS.slice(7, 12)) await answer(page, name, true)
     await expect(page.getByRole('heading', { name: '今天的 5 个词记完了' })).toBeVisible()
-    await expect(page.getByText(/共 \d+ 个词，用卡片或默写记过 5\s个，熟词 7 个/)).toBeVisible()
+    await expect(page.getByText(/共 [\d,]+ 个词，练过 5\s个，另有没练过的熟词 7 个/)).toBeVisible()
     expect((await answers(page)).map(([name]) => name)).toEqual(WORDS.slice(7, 12))
   })
 
@@ -466,7 +466,7 @@ test.describe('a new word that the user knows makes room for another one', () =>
 
 test('another dictionary is chosen from the start page, and leads back to it', async ({ page }) => {
   await openWith(page)
-  await expect(page.getByText(/共 \d+ 个词，用卡片或默写记过 0\s个，每天 10 个，大约要 \d+ 个月/)).toBeVisible()
+  await expect(page.getByText(/共 [\d,]+ 个词，练过 0\s个$/)).toBeVisible()
   await button(page, '换词典').click()
   await expect(page).toHaveURL(/\/gallery/)
   await page.keyboard.press('Escape')
@@ -552,26 +552,35 @@ test('the review of today has its name on the page too, and its words are not ca
   await expect(page.getByText(/^练过的词 3 个，新词 7 个/)).toBeVisible()
 })
 
-test('English cards sound English, also for who practices Japanese, which keeps its sounds', async ({ page, context }) => {
-  const sounds: string[] = []
-  context.on('request', (request) => request.url().includes('audio=cancel') && sounds.push(request.url()))
-  const readAccent = () => page.evaluate(() => JSON.parse(localStorage.getItem('pronunciation') ?? '{}').type as string)
-  await page.addInitScript(() => localStorage.setItem('currentDict', '"japanese001"'))
-  await openWith(page, { cards: [cardRecord('cancel', daysAgo(5))] }, {}, '/')
-  await expect.poll(readAccent).toBe('romaji')
-  await page.getByRole('link', { name: '记单词' }).click()
-  await begin(page)
-  await expect(word(page, 'cancel')).toBeVisible()
-  await expect(page.getByText(/^美 \[/)).toBeVisible()
-  await expect.poll(() => sounds.length).toBeGreaterThan(0)
-  expect(sounds.filter((url) => !url.includes('type=2'))).toEqual([])
-  // Another tab may be on the practice, so the setting stays.
-  expect(await readAccent()).toBe('romaji')
+test('without new words, only the practiced ones come', async ({ page }) => {
+  await openWith(
+    page,
+    { wordRecords: WORDS.slice(0, 3).map((name) => wordRecord(name, daysAgo(3))), knownWords: [entry(WORDS[0]), entry(WORDS[9])] },
+    { memorizeConfig: { newPerDay: 0, goal: 'know', source: 'dict', hasStarted: false } },
+  )
+  await expect(page.getByRole('heading', { name: '今天 2 个词' })).toBeVisible()
+  await expect(page.getByText(/共 [\d,]+ 个词，练过 3\s个，其中熟词 1 个，另有没练过的熟词 1 个$/)).toBeVisible()
 })
 
-test('a time of many years is not shown', async ({ page }) => {
-  await openWith(page, {}, { memorizeConfig: { newPerDay: 5, goal: 'know', source: 'dict', hasStarted: false } })
-  await expect(page.getByText(/^共 \d+ 个词，用卡片或默写记过 0\s个$/)).toBeVisible()
+test('without new words, more of them are only offered while there are practiced ones', async ({ page }) => {
+  await openWith(
+    page,
+    { wordRecords: WORDS.slice(0, 7).map((name) => wordRecord(name, daysAgo(3))) },
+    { memorizeConfig: { newPerDay: 0, goal: 'know', source: 'dict', hasStarted: false } },
+  )
+  await begin(page)
+  const finish = async (count: number) => {
+    for (let i = 0; i < count; i++) {
+      await button(page, /^看答案/).waitFor()
+      await page.keyboard.press(' ')
+      await page.keyboard.press('j')
+    }
+  }
+  await finish(5)
+  await press(page, '再来 2 个')
+  await finish(2)
+  await expect(page.getByRole('heading', { name: '今天的 7 个词记完了' })).toBeVisible()
+  await expect(button(page, /^再来/)).toHaveCount(0)
 })
 
 test('the back of the card saves a word, Space remembers it, and the last page opens the forgotten ones', async ({ page }) => {
@@ -842,12 +851,24 @@ test.describe('the practice from before', () => {
     await expect(word(page, 'salary')).toBeVisible()
   })
 
-  test('once the user has begun with the cards, the button of the practice has the new words too', async ({ page }) => {
+  test('new words alone are no review, also when the user has begun with the cards', async ({ page }) => {
     await openWith(page)
     await begin(page)
-    await answer(page, 'cancel', true)
+    await expect(word(page, 'cancel')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(reviewButton(page, 9)).toBeVisible()
+    await expect(page.getByText('按任意键开始')).toBeVisible()
+    // Longer than the count takes.
+    await page.waitForTimeout(1000)
+    await expect(button(page, /^今日复习/)).toHaveCount(0)
+    await page.goto('/memorize')
+    await expect(page.getByRole('heading', { name: '今天 10 个词' })).toBeVisible()
+  })
+
+  test('once the user has begun with the cards, the review still has only practiced words', async ({ page }) => {
+    const memorizeConfig = { newPerDay: 10, goal: 'spell', source: 'dict', hasStarted: true }
+    await openWith(page, { cards: [cardRecord('remote', daysAgo(4))] }, { memorizeConfig }, '/')
+    await reviewButton(page, 1).click()
+    await expect(word(page, 'remote')).toBeVisible()
   })
 
   test('new words begin at the chapter of the user', async ({ page }) => {
@@ -862,12 +883,10 @@ test.describe('the practice from before', () => {
   })
 })
 
-test('a dictionary in another language says so, and the review of its words stays as it was', async ({ page }) => {
+test('the words of a code dictionary have their own review', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('currentDict', '"coder"'))
   await openWith(page, { wordRecords: [wordRecord('python', daysAgo(3), { dict: 'coder' })] })
-  await expect(page.getByText('记单词现在只支持英语')).toBeVisible()
-  await press(page, '去词库')
-  await expect(page).toHaveURL(/\/gallery/)
+  await expect(page.getByRole('heading', { name: '今天有 1 个编程词要复习' })).toBeVisible()
 })
 
 test('without a connection, the page says so and tries again', async ({ page }) => {
@@ -991,6 +1010,60 @@ test.describe('the answers are not lost', () => {
   })
 })
 
+/** Enough records for a reminder to save them, all of today, so that they are not asked. */
+const manyRecords = () => Array.from({ length: 250 }, () => wordRecord('cancel', now()))
+const oneDue = () => ({ cards: [cardRecord('remote', daysAgo(4))], wordRecords: manyRecords() })
+const RECORDS_REMINDER = /你的 [\d,]+ 条练习记录/
+
+test('the end of the cards reminds of a backup as the other results do, but not who only comes back to the page', async ({ page }) => {
+  // As in the browsers that can't save to a folder.
+  await page.addInitScript(() => delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker)
+  await openWith(page, oneDue(), {}, '/')
+  await reviewButton(page, 1).click()
+  await answer(page, 'remote', true)
+  await expect(page.getByRole('heading', { name: '今天的 1 个词记完了' })).toBeVisible()
+  await expect(page.getByText(RECORDS_REMINDER)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '今天的 1 个词记完了' })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(page.getByText(RECORDS_REMINDER)).toHaveCount(0)
+})
+
+test.describe('on an iPhone', () => {
+  test.use({
+    ...PHONE_OPTIONS,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  })
+
+  test('the end of the cards has the tips of the other results, and the weekly backup can be turned off again', async ({ page }) => {
+    await emulatePhone(page)
+    await page.addInitScript(() => delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker)
+    await setBefore(page, { hasStartedOnPhone: true, hasSeenReviewIntro: true })
+    await page.goto('/')
+    await expect.poll(() => readPhoneWord(page)).toBe('cancel')
+    await addData(page, oneDue())
+    await page.goto('/memorize?review')
+    await press(page, /^看答案/)
+    await press(page, /^想起来了/)
+    await expect(page.getByRole('heading', { name: '今天的 1 个词记完了' })).toBeVisible()
+    await expect(page.getByText('把网站加到主屏幕，记录不会被清掉')).toBeVisible()
+    await expect(page.getByText(RECORDS_REMINDER)).toBeVisible()
+    await expectToFitPhone(page)
+    const download = page.waitForEvent('download')
+    await button(page, '开启').click()
+    await download
+    await expect(page.getByText(/^已开启，以后每周最多一份/)).toBeVisible()
+
+    await page.goto('/settings#data')
+    const weekly = page.getByRole('switch', { name: '每周自动下载一份备份' })
+    await expect(weekly).toBeChecked()
+    await weekly.click()
+    await expect(weekly).not.toBeChecked()
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('backupInfo') ?? '{}').isAutoDownload)).toBe(false)
+  })
+})
+
 test.describe('on a phone', () => {
   test.use(PHONE_OPTIONS)
 
@@ -1089,8 +1162,8 @@ test.describe('on a phone', () => {
 })
 
 test.describe('the learned words', () => {
-  const list = (page: Page) => page.getByRole('list', { name: '背过的词' }).getByRole('listitem')
-  const link = (page: Page) => page.getByRole('link', { name: '背过的词' })
+  const list = (page: Page) => page.getByRole('list', { name: '考过的词' }).getByRole('listitem')
+  const link = (page: Page) => page.getByRole('link', { name: '考过的词' })
   const search = (page: Page) => page.getByRole('searchbox', { name: '搜索单词或释义' })
   /** Due since long ago, due tomorrow, and in some days. */
   const learned = () => [
@@ -1106,7 +1179,7 @@ test.describe('the learned words', () => {
     await expect(button(page, /^开始/)).toBeVisible()
     await expect(link(page)).toHaveCount(0)
     await page.goto('/learned-words')
-    await expect(page.getByText('还没有背过的词')).toBeVisible()
+    await expect(page.getByText('还没有考过的词')).toBeVisible()
     await button(page, '去记单词').click()
     await expect(button(page, /^开始/)).toBeVisible()
   })
@@ -1115,7 +1188,7 @@ test.describe('the learned words', () => {
     await openWith(page, { cards: learned() })
     await link(page).click()
     await expect(page).toHaveURL(/learned-words$/)
-    await expect(page).toHaveTitle(/背过的词/)
+    await expect(page).toHaveTitle(/考过的词/)
     await expect(list(page)).toHaveCount(4)
     await expect(list(page).nth(0)).toContainText('该复习了')
     await expect(list(page).nth(1)).toContainText('该复习了')

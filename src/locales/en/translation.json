@@ -606,6 +606,11 @@
       "continue": "Continue",
       "continueName": "Continue {{name}}"
     },
+    "startHere": {
+      "label": "Start here",
+      "start": "Start",
+      "startName": "Start {{name}}"
+    },
     "languages": "Language",
     "moreLanguages": "More",
     "fewerLanguages": "Less",
@@ -688,7 +693,7 @@
     "it": "Italian",
     "pt": "Portuguese",
     "pt-br": "Portuguese (Brazil)",
-    "romaji": "Romaji",
+    "romaji": "Japanese",
     "hapin": "Hapin",
     "zh": "Mandarin",
     "ja": "Japanese",
@@ -985,6 +990,7 @@
     },
     "start": "Start practicing",
     "slogan": "Words learning and English muscle memory training software designed for keyboard workers",
+    "otherLanguages": "Also for Japanese, Korean, German, French and 5 more languages",
     "freeFor": "Open source, non-profit, and free for {{days, number}} days."
   },
   "keyboard": {
@@ -1201,6 +1207,8 @@
     "typed": "Typed before",
     "empty": "No example sentences in this dictionary yet",
     "notEnglish": "Typing sentences is for English only for now",
+    "backToWords": "Back to the words",
+    "otherLanguageDetail": "The words still come with their examples.",
     "emptyDetail": "Choose another dictionary, or type the sentences of CET-4. Most English dictionaries have sentences.",
     "chooseDictionary": "Change dictionary",
     "openDefault": "Type the CET-4 sentences",
@@ -1362,6 +1370,9 @@
     "showAll": "Show all {{total}}",
     "picks": "Articles with words you have practiced",
     "practicedWords": "{{total}} practiced words: {{words}}",
+    "chapterTexts": "Texts for {{name}}",
+    "libraryEnglish": "Articles in English",
+    "introOther": "The library below is in English. You can also paste an English text of your own.",
     "library": "Library",
     "kind": "Kind",
     "kinds": {
@@ -1764,6 +1775,7 @@
   },
   "dailyWords": {
     "title": "Daily Five",
+    "titleEnglish": "Daily Five (English)",
     "place": "Word {{number}} of {{total}}",
     "more": "More words",
     "menu": {
@@ -1847,6 +1859,19 @@
   },
   "memorize": {
     "title": "Memorize",
+    "language": {
+      "title": "{{total}} words to review today ({{name}})",
+      "titleNone": "No words to review today ({{name}})",
+      "how": "Type each word from its meaning. One that you forget comes back tomorrow.",
+      "none": "New words are in the chapters. The ones you have typed come back here after some days, up to 20 at a time.",
+      "start": "Start the review",
+      "titleDone": "The review of today is done ({{name}})",
+      "done": "The words you forgot come back tomorrow.",
+      "doneMore": "More words are due, if you have time for another set.",
+      "more": "Another set",
+      "code": "Code",
+      "other": "{{total}} more words to review ({{name}})"
+    },
     "loadFailed": "The words did not load",
     "loadFailedDetail": "Check your connection and try again. What you have done is kept.",
     "saveFailed": "The browser could not save the last answer. It will be tried again with the next word",
@@ -1903,7 +1928,7 @@
       "back": "Back to practice",
       "noMore": "You have been through this dictionary. Choose another one in the library.",
       "noMoreWordBook": "There are no more new English words in your word book.",
-      "notEnglish": "This page is for English words only, and you are practicing another language. Choose an English dictionary to get new words.",
+      "notEnglish": "This page is for English words only, and your dictionary has none for it. Choose an English dictionary to get new words.",
       "gallery": "Open the library",
       "open": "Details of {{word}}",
       "wordBookEmpty": "There are no English words in the word book yet. Words that you save during practice go there. Until then, new words can come from a dictionary.",
@@ -1912,6 +1937,7 @@
     "settings": {
       "title": "Settings",
       "newPerDay": "New words a day",
+      "load0": "No new words, only the ones that you have practiced.",
       "load5": "If you come every day, about 30 reviews a day after two months, or 6 minutes. With many reviews, there are fewer new words.",
       "load10": "If you come every day, about 60 reviews a day after two months, or 12 minutes. With many reviews, there are fewer new words.",
       "load20": "If you come every day, about 120 reviews a day after two months, or 24 minutes. With many reviews, there are fewer new words.",
@@ -1930,16 +1956,11 @@
       "soundDetail": "First the word, and then the example with the answer. The practice has the same setting."
     },
     "pace": {
-      "learned": "{{learned}} / {{total}} words of {{name}} learned from cards or memory",
-      "measured": "About {{time}} to go at this speed",
-      "planned": "With {{count}} new words a day, it takes about {{time}}",
-      "finished": "All of them are learned",
-      "days_one": "1 day",
-      "days_other": "{{count}} days",
-      "months_one": "1 month",
-      "months_other": "{{count}} months",
-      "learnedOnly": "{{learned}} / {{total}} words learned from cards or memory",
-      "known": "{{total}} marked as known"
+      "practiced": "{{name}}: {{practiced}} of {{total}} words practiced",
+      "practicedOnly": "{{practiced}} of {{total}} words practiced",
+      "finished": "All of them are practiced",
+      "known": "{{total}} of these are marked as known",
+      "otherKnown": "Others marked as known: {{total}}"
     },
     "list": {
       "title": "Learned words",

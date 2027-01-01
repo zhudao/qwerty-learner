@@ -11,12 +11,15 @@ import { Kbd } from '@/components/ui/kbd'
 import { FOCUS_RING } from '@/components/ui/styles'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { loadPracticeWords } from '@/pages/ErrorBook/loadPracticeWords'
+import BackupReminder from '@/pages/Typing/components/ResultScreen/BackupReminder'
+import HomeScreenTip from '@/pages/Typing/phone/HomeScreenTip'
 import { memorizeConfigAtom } from '@/store/memorizeAtom'
 import type { PracticeWord } from '@/store/wordBookAtom'
 import type { DaySummary, PlanSettings } from '@/utils/memorize'
 import { isEnglish } from '@/utils/memorize'
 import { MORE_NEW_WORDS } from '@/utils/memorize/plan'
 import { useSetAtom } from 'jotai'
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import IconChevronRight from '~icons/tabler/chevron-right'
@@ -24,6 +27,12 @@ import IconChevronRight from '~icons/tabler/chevron-right'
 type SummaryProps = {
   summary: DaySummary
   settings: PlanSettings
+  /** The way to the words of another language. */
+  otherReview?: ReactNode
+  /** Whether another language is practiced, and only the English words that are due were asked. */
+  isBesideLanguage?: boolean
+  /** Whether the user has just done the last card, and does not only come back to the page. */
+  hasFinished: boolean
   /** Returns whether there were more words. */
   onMore: () => Promise<boolean>
   /** The last word, when it was marked as known. */
@@ -34,19 +43,31 @@ type SummaryProps = {
 }
 
 /** All of today is done, or there was nothing to do. */
-export default function Summary({ summary, settings, known, onMore, onUndo, onClose }: SummaryProps) {
+export default function Summary({
+  summary,
+  settings,
+  otherReview,
+  isBesideLanguage = false,
+  hasFinished,
+  known,
+  onMore,
+  onUndo,
+  onClose,
+}: SummaryProps) {
   const { t, i18n } = useTranslation()
   const isPhone = useIsPhone()
   const setConfig = useSetAtom(memorizeConfigAtom)
   const [opened, setOpened] = useState<PracticeWord>()
   const [hasNoMore, setHasNoMore] = useState(false)
   const forgotten = useForgotten(summary.forgotten)
-  const { todayCount, recalledCount, newCount, tomorrowCount, streak, leftCount } = summary
+  const { todayCount, recalledCount, newCount, tomorrowCount, streak, leftCount, metCount } = summary
   const gap = i18n.language === 'zh' ? '' : ' '
 
   const canHaveNew = settings.source === 'wordBook' || isEnglish(settings.place?.dictId)
   const isWordBookEmpty = settings.source === 'wordBook' && summary.progress?.totalCount === 0
-  const canHaveMore = leftCount > 0 || (canHaveNew && !hasNoMore && !isWordBookEmpty)
+  // Those who want no new words only get the ones that they have practiced.
+  const wantsNew = settings.newPerDay > 0
+  const canHaveMore = leftCount > 0 || (wantsNew ? canHaveNew && !hasNoMore && !isWordBookEmpty : metCount > 0)
   const isLoadingRef = useRef(false)
   const more = async () => {
     if (isLoadingRef.current) return
@@ -70,19 +91,24 @@ export default function Summary({ summary, settings, known, onMore, onUndo, onCl
   const note =
     leftCount > 0
       ? t('memorize.done.left', { total: leftCount })
-      : isWordBookEmpty
-        ? t('memorize.done.wordBookEmpty')
-        : !canHaveNew
-          ? t('memorize.done.notEnglish')
-          : hasNoMore
-            ? t(settings.source === 'wordBook' ? 'memorize.done.noMoreWordBook' : 'memorize.done.noMore')
-            : undefined
+      : !wantsNew
+        ? undefined
+        : isWordBookEmpty
+          ? t('memorize.done.wordBookEmpty')
+          : !canHaveNew && !isBesideLanguage
+            ? t('memorize.done.notEnglish')
+            : hasNoMore
+              ? t(settings.source === 'wordBook' ? 'memorize.done.noMoreWordBook' : 'memorize.done.noMore')
+              : undefined
   const tomorrow = tomorrowCount > 0 ? t('memorize.done.tomorrow', { total: tomorrowCount }) : t('memorize.done.tomorrowNone')
-  const isGalleryOffered = settings.source === 'dict' && !canHaveMore
-  const moreText = leftCount > 0 ? t('memorize.done.moreReviews') : t('memorize.done.more', { total: MORE_NEW_WORDS })
+  const isGalleryOffered = settings.source === 'dict' && wantsNew && !canHaveMore && !isBesideLanguage
+  const moreText =
+    leftCount > 0
+      ? t('memorize.done.moreReviews')
+      : t('memorize.done.more', { total: wantsNew ? MORE_NEW_WORDS : Math.min(MORE_NEW_WORDS, metCount) })
   const other = canHaveMore
     ? { text: moreText, onClick: more }
-    : isWordBookEmpty
+    : wantsNew && isWordBookEmpty
       ? { text: t('memorize.done.useDict'), onClick: () => setConfig({ source: 'dict' }) }
       : isGalleryOffered
         ? { text: t('memorize.done.gallery'), onClick: openGallery }
@@ -126,6 +152,7 @@ export default function Summary({ summary, settings, known, onMore, onUndo, onCl
             <p className="mt-3 text-[15px] leading-relaxed text-secondary-foreground">{note ?? tomorrow}</p>
             {summary.hasLearned && <LearnedLink className="mt-3 text-[15px]" />}
             {buttons}
+            {otherReview}
           </div>
         ) : (
           <div className="mx-auto my-auto w-full max-w-[560px] py-4">
@@ -171,6 +198,13 @@ export default function Summary({ summary, settings, known, onMore, onUndo, onCl
             )}
             {summary.hasLearned && <LearnedLink className="mt-2 text-[15px]" />}
             {buttons}
+            {otherReview}
+            {hasFinished && (
+              <>
+                {isPhone && <HomeScreenTip />}
+                <BackupReminder className={isPhone ? 'mt-4' : 'mt-7'} />
+              </>
+            )}
           </div>
         )}
       </div>

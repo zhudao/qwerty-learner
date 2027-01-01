@@ -606,6 +606,11 @@
       "continue": "继续",
       "continueName": "继续 {{name}}"
     },
+    "startHere": {
+      "label": "从这本开始",
+      "start": "开始练",
+      "startName": "开始练 {{name}}"
+    },
     "languages": "语言",
     "moreLanguages": "更多",
     "fewerLanguages": "收起",
@@ -688,7 +693,7 @@
     "it": "意大利语",
     "pt": "葡萄牙语",
     "pt-br": "葡萄牙语（巴西）",
-    "romaji": "罗马音",
+    "romaji": "日语",
     "hapin": "哈拼",
     "zh": "普通话",
     "ja": "日语",
@@ -985,6 +990,7 @@
     },
     "start": "开始练习",
     "slogan": "为键盘工作者设计的单词记忆与英语肌肉记忆锻炼软件",
+    "otherLanguages": "也能练日、韩、德、法等 9 种外语",
     "freeFor": "开源、非盈利，已经免费开了 {{days, number}} 天。"
   },
   "keyboard": {
@@ -1201,6 +1207,8 @@
     "typed": "打过了",
     "empty": "这本词典还没有例句",
     "notEnglish": "打句子现在只支持英语",
+    "backToWords": "回到单词",
+    "otherLanguageDetail": "单词练习里照常能看例句。",
     "emptyDetail": "请换一本词典，或练习 CET-4 的例句。大多数英语词典都有例句。",
     "chooseDictionary": "换词典",
     "openDefault": "打 CET-4 的例句",
@@ -1362,6 +1370,9 @@
     "showAll": "全部 {{total}} 篇",
     "picks": "练过的词，在这些文章里",
     "practicedWords": "{{total}} 个练过的词：{{words}}",
+    "chapterTexts": "「{{name}}」的短文",
+    "libraryEnglish": "英语文章",
+    "introOther": "下面的文章库都是英语的。也可以粘贴自己的英文。",
     "library": "文章库",
     "kind": "题材",
     "kinds": {
@@ -1764,6 +1775,7 @@
   },
   "dailyWords": {
     "title": "每日五词",
+    "titleEnglish": "每日五词（英语）",
     "place": "第 {{number}} 个，共 {{total}} 个",
     "more": "继续玩",
     "menu": {
@@ -1847,6 +1859,19 @@
   },
   "memorize": {
     "title": "记单词",
+    "language": {
+      "title": "今天有 {{total}} 个{{name}}词要复习",
+      "titleNone": "今天不用复习{{name}}",
+      "how": "看中文把词打出来，想不起来的明天再来。",
+      "none": "新词在「单词」里按章节学。打过的词会隔几天回到这里，每次最多 20 个。",
+      "start": "开始复习",
+      "titleDone": "今天的{{name}}复习做完了",
+      "done": "没想起来的词明天会再来。",
+      "doneMore": "还有到期的词，有空可以再来一组。",
+      "more": "再来一组",
+      "code": "编程",
+      "other": "还有 {{total}} 个{{name}}词要复习"
+    },
     "loadFailed": "单词没有加载出来",
     "loadFailedDetail": "请检查网络，再试一次。已经记过的不会丢。",
     "saveFailed": "浏览器没能存下刚才的记录，会在下一个词时再试一次",
@@ -1903,7 +1928,7 @@
       "back": "回到练习",
       "noMore": "这本词典的词都学过了，可以去词库换一本。",
       "noMoreWordBook": "生词本里没有新的英语单词了。",
-      "notEnglish": "记单词现在只支持英语。你正在练的不是英语词典，换一本英语词典就有新词了。",
+      "notEnglish": "记单词现在只支持英语单词。你正在练的词典没有这样的词，换一本英语单词词典就有新词了。",
       "gallery": "去词库",
       "open": "{{word}} 的详情",
       "wordBookEmpty": "生词本里还没有英语单词。练习时收藏的词会放在那里，也可以先从词典里选新词。",
@@ -1912,6 +1937,7 @@
     "settings": {
       "title": "记单词设置",
       "newPerDay": "每天新词",
+      "load0": "不学新词，只复习练过的词。",
       "load5": "每天坚持的话，两个月后每天复习 30 个左右，约 6 分钟。到期的词多了，新词会自动减少。",
       "load10": "每天坚持的话，两个月后每天复习 60 个左右，约 12 分钟。到期的词多了，新词会自动减少。",
       "load20": "每天坚持的话，两个月后每天复习 120 个左右，约 24 分钟。到期的词多了，新词会自动减少。",
@@ -1930,19 +1956,14 @@
       "soundDetail": "先读单词，翻开答案后再读例句。和练习页是同一个设置。"
     },
     "pace": {
-      "learned": "「{{name}}」共 {{total}} 个词，用卡片或默写记过 {{learned}}\u00a0个",
-      "measured": "照现在的速度，大约还要 {{time}}",
-      "planned": "每天 {{count}} 个，大约要 {{time}}",
-      "finished": "全部记过了",
-      "days_one": "{{count}} 天",
-      "days_other": "{{count}} 天",
-      "months_one": "{{count}} 个月",
-      "months_other": "{{count}} 个月",
-      "learnedOnly": "共 {{total}} 个词，用卡片或默写记过 {{learned}}\u00a0个",
-      "known": "熟词 {{total}} 个"
+      "practiced": "「{{name}}」共 {{total}} 个词，练过 {{practiced}}\u00a0个",
+      "practicedOnly": "共 {{total}} 个词，练过 {{practiced}}\u00a0个",
+      "finished": "全部练过了",
+      "known": "其中熟词 {{total}} 个",
+      "otherKnown": "另有没练过的熟词 {{total}} 个"
     },
     "list": {
-      "title": "背过的词",
+      "title": "考过的词",
       "sorted": "按下次复习的时间排列",
       "search": "搜索单词或释义",
       "clear": "清除搜索",
@@ -1954,7 +1975,7 @@
       "inDays_one": "{{count}} 天后",
       "inDays_other": "{{count}} 天后",
       "next": "下次复习：{{date}}",
-      "empty": "还没有背过的词",
+      "empty": "还没有考过的词",
       "emptyDetail": "在「记单词」里考过的词会排在这里，能看到每个词下次什么时候复习。",
       "begin": "去记单词",
       "back": "返回记单词",
